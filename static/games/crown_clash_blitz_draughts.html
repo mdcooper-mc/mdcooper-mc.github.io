@@ -1,0 +1,2161 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>CROWN CLASH // BLITZ DRAUGHTS</title>
+  <style>
+    :root {
+      --bg-deep: #070a14;
+      --hud-bg: rgba(12, 16, 28, 0.94);
+      --border: rgba(148, 184, 232, 0.22);
+      --p1: #00f0ff;
+      --p1-glow: rgba(0, 240, 255, 0.52);
+      --p2: #ff2e93;
+      --p2-glow: rgba(255, 46, 147, 0.52);
+      --gold: #facc15;
+      --gold-glow: rgba(250, 204, 21, 0.65);
+      --ice: #38bdf8;
+      --violet: #a855f7;
+      --amber: #f59e0b;
+      --crimson: #ff2a55;
+      --emerald: #10b981;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --mono: 'SF Mono', 'Fira Code', 'Consolas', 'Courier New', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background:
+        radial-gradient(circle at 20% 85%, rgba(0, 240, 255, 0.10) 0%, transparent 45%),
+        radial-gradient(circle at 80% 15%, rgba(255, 46, 147, 0.10) 0%, transparent 45%),
+        var(--bg-deep);
+      color: var(--text);
+      font-family: var(--sans);
+      touch-action: none;
+    }
+
+    #app {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      max-width: 640px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      padding:
+        max(4px, env(safe-area-inset-top))
+        max(4px, env(safe-area-inset-right))
+        max(4px, env(safe-area-inset-bottom))
+        max(4px, env(safe-area-inset-left));
+      gap: 4px;
+    }
+
+    /* Pulsing Crown Frenzy Border */
+    #app.frenzy-active::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 30;
+      box-shadow: inset 0 0 36px rgba(250, 204, 21, 0.85), inset 0 0 80px rgba(255, 46, 147, 0.45);
+      animation: frenzyPulse 0.35s infinite alternate;
+    }
+
+    @keyframes frenzyPulse {
+      from { opacity: 0.55; }
+      to { opacity: 1; }
+    }
+
+    /* ============================================================
+       FACE-TO-FACE HUD STRIPS (P2 TOP 180deg, P1 BOTTOM UPRIGHT)
+    ============================================================ */
+    .hud-strip {
+      width: 100%;
+      flex-shrink: 0;
+      border-radius: 14px;
+      padding: 6px 8px;
+      background: var(--hud-bg);
+      border: 1.5px solid var(--border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      position: relative;
+      z-index: 15;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #hud-p2 {
+      transform: rotate(180deg);
+      border-color: rgba(255, 46, 147, 0.38);
+    }
+
+    #hud-p1 {
+      border-color: rgba(0, 240, 255, 0.38);
+    }
+
+    #hud-p1.active-turn {
+      border-color: var(--p1);
+      box-shadow: 0 0 18px var(--p1-glow);
+    }
+
+    #hud-p2.active-turn {
+      border-color: var(--p2);
+      box-shadow: 0 0 18px var(--p2-glow);
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .p-badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 900;
+      padding: 3px 6px;
+      border-radius: 6px;
+      letter-spacing: 0.8px;
+      white-space: nowrap;
+    }
+    .p1-badge { color: #04131c; background: var(--p1); box-shadow: 0 0 8px var(--p1-glow); }
+    .p2-badge { color: #200412; background: var(--p2); box-shadow: 0 0 8px var(--p2-glow); }
+
+    .count-box {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .count-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .status-pill {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.7px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 132px;
+    }
+    .status-pill.p1-live { color: var(--p1); border-color: var(--p1); background: rgba(0, 240, 255, 0.12); }
+    .status-pill.p2-live { color: var(--p2); border-color: var(--p2); background: rgba(255, 46, 147, 0.12); }
+    .status-pill.frenzy-live { color: #070a14; border-color: #fff; background: linear-gradient(90deg, var(--gold), #ff8800); }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .tease-btn {
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 1.5px solid var(--gold);
+      background: linear-gradient(180deg, rgba(250, 204, 21, 0.28), rgba(180, 83, 9, 0.45));
+      color: #ffffff;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      touch-action: manipulation;
+      white-space: nowrap;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .tease-btn:active { transform: scale(0.92); }
+    .tease-btn.cooling {
+      border-color: rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      flex-shrink: 0;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+
+    /* ============================================================
+       CENTRE CANVAS ARENA
+    ============================================================ */
+    .arena-wrap {
+      flex: 1 1 auto;
+      min-height: 240px;
+      width: 100%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #090d1a;
+      border: 1.5px solid rgba(148, 184, 232, 0.18);
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Dual-Oriented Floating Announcement Banners */
+    .banner {
+      position: absolute;
+      left: 50%;
+      z-index: 22;
+      padding: 5px 13px;
+      border-radius: 99px;
+      background: rgba(8, 12, 24, 0.94);
+      border: 1.5px solid var(--gold);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 900;
+      letter-spacing: 0.9px;
+      color: #ffffff;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    #banner-p1 { bottom: 8px; transform: translateX(-50%) scale(0.86); }
+    #banner-p2 { top: 8px; transform: translateX(-50%) rotate(180deg) scale(0.86); }
+    #banner-p1.show { opacity: 1; transform: translateX(-50%) scale(1); }
+    #banner-p2.show { opacity: 1; transform: translateX(-50%) rotate(180deg) scale(1); }
+
+    /* ============================================================
+       SEMI-TRANSPARENT OVERLAYS (LIVE BOARD VISIBLE BEHIND MENU)
+    ============================================================ */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(8, 12, 22, 0.78);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+      overflow-y: auto;
+    }
+    .overlay.hidden {
+      display: none !important;
+      pointer-events: none !important;
+    }
+
+    .half-card {
+      width: 100%;
+      max-width: 480px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: rgba(13, 19, 34, 0.94);
+      border: 1.5px solid var(--border);
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    }
+    .half-card.p2-card { transform: rotate(180deg); border-color: var(--p2); }
+    .half-card.p1-card { border-color: var(--p1); }
+
+    .ov-kicker {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      margin-bottom: 2px;
+    }
+    .ov-title {
+      font-size: 19px;
+      font-weight: 900;
+      letter-spacing: 1.4px;
+      color: var(--gold);
+      text-shadow: 0 2px 10px rgba(250, 204, 21, 0.35);
+      margin-bottom: 4px;
+    }
+    .ov-desc {
+      font-size: 11px;
+      line-height: 1.4;
+      color: #cbd5e1;
+    }
+
+    .centre-panel {
+      width: 100%;
+      max-width: 400px;
+      background: rgba(13, 19, 34, 0.95);
+      border: 1.5px solid var(--gold);
+      border-radius: 18px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin: 6px 0;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+    }
+
+    .seg {
+      display: flex;
+      background: #070a13;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg button {
+      flex: 1;
+      padding: 7px 5px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seg button.active {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #ffffff;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 12px 18px;
+      border-radius: 99px;
+      border: 1.5px solid rgba(255, 255, 255, 0.42);
+      background: linear-gradient(135deg, var(--p1), var(--gold), var(--p2));
+      color: #050811;
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 1.8px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+    }
+    .primary-btn:active { transform: scale(0.96); }
+
+    .sec-btn {
+      width: 100%;
+      padding: 9px 14px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+    }
+
+    .modal-card {
+      width: min(410px, 94vw);
+      margin: auto;
+      border-radius: 20px;
+      padding: 15px 16px;
+      background: rgba(13, 19, 34, 0.98);
+      border: 1.5px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .toggle-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .tog-btn {
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .tog-btn.on {
+      border-color: var(--p1);
+      color: var(--p1);
+      background: rgba(0, 240, 255, 0.14);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 10.5px;
+      line-height: 1.35;
+      color: #cbd5e1;
+    }
+    .leg-ic { font-size: 16px; flex-shrink: 0; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .stat-box {
+      padding: 6px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .stat-k { font-family: var(--mono); font-size: 8px; color: var(--muted); }
+    .stat-v { font-family: var(--mono); font-size: 14px; font-weight: 900; color: #fff; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- PLAYER 2 HUD (TOP, ROTATED 180deg — PEARL-ROSE) -->
+    <header class="hud-strip" id="hud-p2">
+      <div class="hud-left">
+        <span class="p-badge p2-badge" id="tag-p2">P2</span>
+        <div class="count-box">
+          <span class="count-pill" id="cnt-p2">● 12</span>
+          <span class="count-pill" style="color:var(--gold)" id="kng-p2">♛ 0</span>
+        </div>
+      </div>
+      <div class="status-pill" id="stat-p2">BLITZ LIVE</div>
+      <div class="hud-right">
+        <button type="button" class="tease-btn" id="tease-p2">⚡ TEASE</button>
+        <button type="button" class="icon-btn" id="leg-p2" title="Twist Legend">?</button>
+      </div>
+    </header>
+
+    <!-- CENTRE DRAUGHTS ARENA -->
+    <main class="arena-wrap" id="arena-wrap">
+      <canvas id="game-canvas"></canvas>
+      <div id="banner-p2" class="banner">CROWN FRENZY!</div>
+      <div id="banner-p1" class="banner">CROWN FRENZY!</div>
+    </main>
+
+    <!-- PLAYER 1 HUD (BOTTOM, UPRIGHT — OBSIDIAN-CYAN) -->
+    <footer class="hud-strip" id="hud-p1">
+      <div class="hud-left">
+        <span class="p-badge p1-badge">P1</span>
+        <div class="count-box">
+          <span class="count-pill" id="cnt-p1">● 12</span>
+          <span class="count-pill" style="color:var(--gold)" id="kng-p1">♛ 0</span>
+        </div>
+      </div>
+      <div class="status-pill p1-live" id="stat-p1">BLITZ LIVE</div>
+      <div class="hud-right">
+        <button type="button" class="tease-btn" id="tease-p1">⚡ TEASE</button>
+        <button type="button" class="icon-btn" id="leg-p1" title="Twist Legend">?</button>
+        <button type="button" class="icon-btn" id="btn-menu" title="Settings &amp; Pause">☰</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- SEMI-TRANSPARENT START OVERLAY -->
+  <div id="start-overlay" class="overlay">
+    <div class="half-card p2-card">
+      <div class="ov-kicker" style="color:var(--p2)">PLAYER 2 • PEARL-ROSE</div>
+      <div class="ov-title">CROWN CLASH // BLITZ DRAUGHTS</div>
+      <div class="ov-desc">
+        Drag or tap your pieces in simultaneous <strong>Blitz Contact</strong> or <strong>Classic Turns</strong>! Trigger Warp Portals, shatter Cryo Ice, dodge Mines, and clash hands in <strong>Crown Frenzy</strong>!
+      </div>
+    </div>
+
+    <div class="centre-panel">
+      <div class="seg" id="seg-style">
+        <button type="button" data-st="blitz" class="active">BLITZ CONTACT</button>
+        <button type="button" data-st="classic">CLASSIC TURNS</button>
+      </div>
+      <div class="seg" id="seg-opp">
+        <button type="button" data-ai="0" class="active">2P FACE-TO-FACE</button>
+        <button type="button" data-ai="2">1P vs AI RIVAL</button>
+      </div>
+      <div class="seg" id="seg-size">
+        <button type="button" data-sz="8" class="active">8×8 CLASSIC</button>
+        <button type="button" data-sz="10">10×10 GRAND</button>
+      </div>
+      <button type="button" id="btn-start" class="primary-btn">START CLASH</button>
+      <button type="button" id="btn-start-legend" class="sec-btn">TWIST TILES &amp; CROWN FRENZY LEGEND</button>
+    </div>
+
+    <div class="half-card p1-card">
+      <div class="ov-kicker" style="color:var(--p1)">PLAYER 1 • OBSIDIAN-CYAN</div>
+      <div class="ov-title">CROWN CLASH // BLITZ DRAUGHTS</div>
+      <div class="ov-desc">
+        Drag or tap your pieces in simultaneous <strong>Blitz Contact</strong> or <strong>Classic Turns</strong>! Trigger Warp Portals, shatter Cryo Ice, dodge Mines, and clash hands in <strong>Crown Frenzy</strong>!
+      </div>
+    </div>
+  </div>
+
+  <!-- DUAL-ORIENTED VICTORY OVERLAY -->
+  <div id="victory-overlay" class="overlay hidden">
+    <div class="half-card p2-card">
+      <div class="ov-kicker" id="vic-k-p2" style="color:var(--p2)">CROWN VICTORY</div>
+      <div class="ov-title" id="vic-t-p2">P2 WINS!</div>
+      <div class="stats-grid">
+        <div class="stat-box"><div class="stat-k">CAPTURES</div><div class="stat-v" id="vs-cap-p2">0</div></div>
+        <div class="stat-box"><div class="stat-k">KINGS</div><div class="stat-v" id="vs-kng-p2">0</div></div>
+        <div class="stat-box"><div class="stat-k">FRENZIES</div><div class="stat-v" id="vs-frz-p2">0</div></div>
+      </div>
+    </div>
+
+    <div class="centre-panel" style="text-align:center">
+      <div id="vic-sub" style="font-family:var(--mono);font-size:13px;font-weight:900;color:var(--gold)">MATCH COMPLETE</div>
+      <button type="button" id="btn-play-again" class="primary-btn">PLAY AGAIN</button>
+      <button type="button" id="btn-vic-menu" class="sec-btn">MAIN MENU</button>
+    </div>
+
+    <div class="half-card p1-card">
+      <div class="ov-kicker" id="vic-k-p1" style="color:var(--p1)">CROWN VICTORY</div>
+      <div class="ov-title" id="vic-t-p1">P1 WINS!</div>
+      <div class="stats-grid">
+        <div class="stat-box"><div class="stat-k">CAPTURES</div><div class="stat-v" id="vs-cap-p1">0</div></div>
+        <div class="stat-box"><div class="stat-k">KINGS</div><div class="stat-v" id="vs-kng-p1">0</div></div>
+        <div class="stat-box"><div class="stat-k">FRENZIES</div><div class="stat-v" id="vs-frz-p1">0</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE & SETTINGS OVERLAY -->
+  <div id="pause-overlay" class="overlay hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span style="font-family:var(--mono);font-size:14px;font-weight:900;color:var(--gold);letter-spacing:1.4px">PAUSED &amp; SETTINGS</span>
+        <button type="button" class="icon-btn" id="btn-close-pause">✕</button>
+      </div>
+      <div class="toggle-row">
+        <button type="button" id="btn-audio" class="tog-btn on">🔊 AUDIO: ON</button>
+        <button type="button" id="btn-haptics" class="tog-btn on">📳 HAPTICS: ON</button>
+      </div>
+      <div class="seg" id="pause-ai-seg">
+        <button type="button" data-ai="0">2P LIVE</button>
+        <button type="button" data-ai="1">AI EASY</button>
+        <button type="button" data-ai="2">AI TACTIC</button>
+        <button type="button" data-ai="3">AI RUTH</button>
+      </div>
+      <button type="button" id="btn-resume" class="primary-btn">RESUME CLASH</button>
+      <button type="button" id="btn-restart" class="sec-btn">RESTART MATCH</button>
+      <button type="button" id="btn-pause-menu" class="sec-btn">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- TWIST TILES & CROWN FRENZY LEGEND MODAL -->
+  <div id="legend-overlay" class="overlay hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span style="font-family:var(--mono);font-size:13px;font-weight:900;color:var(--gold);letter-spacing:1.2px">TWIST TILES &amp; CROWN FRENZY</span>
+        <button type="button" class="icon-btn" id="btn-close-legend">✕</button>
+      </div>
+      <div class="legend-item"><span class="leg-ic">🌀</span><div><strong>Warp Portals:</strong> Paired vortex tiles that teleport your piece straight to the twin wormhole with a lightning arc.</div></div>
+      <div class="legend-item"><span class="leg-ic">❄️</span><div><strong>Cryo Freeze Trap:</strong> Freezes a piece in blue ice for 6s. Rapid-tap your frozen piece <strong>3 times</strong> to shatter out early!</div></div>
+      <div class="legend-item"><span class="leg-ic">💣</span><div><strong>Volatile Blast Mine:</strong> Arms a 2.8s radial fuse! Drag pieces out of the 3×3 zone before it detonates.</div></div>
+      <div class="legend-item"><span class="leg-ic">⚡</span><div><strong>Board Quake:</strong> Shakes the board and slides all un-anchored pieces 1 diagonal square toward the centre!</div></div>
+      <div class="legend-item"><span class="leg-ic">🎲</span><div><strong>Mystery Rune:</strong> Grants Aegis Armour, Cheeky Swap, Back-Row Reinforcement, or Rival Stun.</div></div>
+      <div class="legend-item"><span class="leg-ic">🔥</span><div><strong>Crown Frenzy (4.5s):</strong> Erupts on double-jumps or 100% Gauge! Cross hands in the centre to tap your Sparks &amp; the Golden Crown for an <strong>Armoured Super King</strong>!</div></div>
+      <div class="legend-item"><span class="leg-ic">✨</span><div><strong>⚡ TEASE:</strong> Fires banter + holographic glitter clouds onto your rival's half—rub the screen to wipe them away!</div></div>
+      <button type="button" id="btn-legend-ok" class="primary-btn">GOT IT</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ============================================================
+         1. CONFIGURATION & CONSTANTS (SINGLE SOURCE OF TRUTH)
+      ============================================================ */
+      const CFG = Object.freeze({
+        STAMINA_CD: 1.6,
+        CRYO_DUR: 6.0,
+        MINE_FUSE: 2.8,
+        FRENZY_DUR: 4.5,
+        TEASE_CD: 12.0,
+        GLITTER_DUR: 3.5,
+        PORTAL_CD: 2.5,
+        SUPER_KING_RANGE: 3,
+        BANTER: [
+          'Hands off my King!',
+          'Too slow!',
+          'Catch me if you can!',
+          'Sneaky flank!',
+          'Nice try, champ!',
+          'Ooh, cheeky!'
+        ],
+        TWIST_META: {
+          portal: { icon: '🌀', col: '#a855f7', name: 'WARP PORTAL' },
+          cryo:   { icon: '❄️', col: '#38bdf8', name: 'CRYO TRAP' },
+          mine:   { icon: '💣', col: '#f59e0b', name: 'BLAST MINE' },
+          quake:  { icon: '⚡', col: '#facc15', name: 'BOARD QUAKE' },
+          rune:   { icon: '🎲', col: '#fb7185', name: 'MYSTERY RUNE' }
+        }
+      });
+
+      /* ============================================================
+         2. CROSS-BROWSER CANVAS HELPERS (NO ctx.roundRect)
+      ============================================================ */
+      function drawRoundRect(c, x, y, w, h, r) {
+        const rad = Math.max(0, Math.min(r || 0, Math.abs(w) * 0.5, Math.abs(h) * 0.5));
+        c.beginPath();
+        c.moveTo(x + rad, y);
+        c.arcTo(x + w, y, x + w, y + h, rad);
+        c.arcTo(x + w, y + h, x, y + h, rad);
+        c.arcTo(x, y + h, x, y, rad);
+        c.arcTo(x, y, x + w, y, rad);
+        c.closePath();
+      }
+
+      function safeArc(c, x, y, r, s, e, ccw) {
+        c.arc(x, y, Number.isFinite(r) ? Math.max(0.1, r) : 0.1, s, e, !!ccw);
+      }
+
+      /* ============================================================
+         3. SAFE PROCEDURAL WEB AUDIO SYNTHESISER & HAPTICS
+      ============================================================ */
+      const Sound = {
+        ctx: null,
+        enabled: true,
+        haptics: true,
+        unlock() {
+          try {
+            if (!this.ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) this.ctx = new AC();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(() => {});
+            }
+          } catch (_) { this.ctx = null; }
+        },
+        vibrate(p) {
+          if (!this.haptics || !navigator.vibrate) return;
+          try { navigator.vibrate(p); } catch (_) {}
+        },
+        tone(f1, f2, dur, type, vol) {
+          if (!this.enabled) return;
+          this.unlock();
+          if (!this.ctx) return;
+          try {
+            const t = this.ctx.currentTime;
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = type || 'triangle';
+            o.frequency.setValueAtTime(f1, t);
+            o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+            g.gain.setValueAtTime(vol || 0.14, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+            o.connect(g);
+            g.connect(this.ctx.destination);
+            o.start(t);
+            o.stop(t + dur + 0.01);
+          } catch (_) {}
+        },
+        clack() { this.tone(360, 140, 0.06, 'triangle', 0.15); },
+        capture() {
+          this.tone(520, 160, 0.10, 'sawtooth', 0.14);
+          this.tone(820, 420, 0.08, 'sine', 0.12);
+        },
+        warp() { this.tone(240, 1120, 0.24, 'sine', 0.14); },
+        iceCrack() { this.tone(1420, 520, 0.07, 'square', 0.10); },
+        iceShatter() {
+          this.tone(1850, 340, 0.12, 'sawtooth', 0.14);
+          setTimeout(() => this.tone(1200, 260, 0.10, 'triangle', 0.12), 40);
+        },
+        mineTick() { this.tone(880, 660, 0.045, 'square', 0.08); },
+        mineBoom() { this.tone(125, 28, 0.36, 'sawtooth', 0.22); },
+        quake() { this.tone(90, 36, 0.42, 'sawtooth', 0.18); },
+        crown() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            setTimeout(() => this.tone(f, f * 1.02, 0.24, 'triangle', 0.14), i * 65);
+          });
+        },
+        frenzyStart() {
+          this.tone(440, 880, 0.18, 'sawtooth', 0.14);
+          setTimeout(() => this.tone(880, 1320, 0.22, 'triangle', 0.14), 160);
+        },
+        sparkTap(isP1) { this.tone(isP1 ? 660 : 540, isP1 ? 980 : 820, 0.06, 'triangle', 0.12); },
+        tease() {
+          this.tone(480, 920, 0.12, 'sine', 0.13);
+          setTimeout(() => this.tone(920, 640, 0.12, 'triangle', 0.11), 80);
+        }
+      };
+
+      /* ============================================================
+         4. MULTI-STAGE CANVAS VIEWPORT MANAGER (ANTI-BLACK-SCREEN)
+      ============================================================ */
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const View = {
+        w: 360,
+        h: 460,
+        dpr: 1,
+        boardX: 20,
+        boardY: 20,
+        boardSize: 320,
+        cell: 40,
+
+        resize() {
+          try {
+            const wrap = document.getElementById('arena-wrap');
+            const rect = wrap ? wrap.getBoundingClientRect() : { width: 0, height: 0 };
+            const fbW = window.innerWidth || document.documentElement.clientWidth || 360;
+            const fbH = Math.max(260, (window.innerHeight || document.documentElement.clientHeight || 640) - 110);
+
+            const w = Math.max(240, Math.floor(rect.width > 20 ? rect.width : fbW));
+            const h = Math.max(240, Math.floor(rect.height > 20 ? rect.height : fbH));
+
+            this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+            this.w = w;
+            this.h = h;
+
+            canvas.style.width = w + 'px';
+            canvas.style.height = h + 'px';
+            canvas.width = Math.max(240, Math.floor(w * this.dpr));
+            canvas.height = Math.max(240, Math.floor(h * this.dpr));
+
+            if (ctx) ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+            const gaugeMargin = 22;
+            const avail = Math.max(200, Math.min(w - gaugeMargin * 2, h - 16));
+            const N = Game.settings.size || 8;
+            this.cell = Math.max(18, Math.floor(avail / N));
+            this.boardSize = this.cell * N;
+            this.boardX = Math.floor((w - this.boardSize) / 2);
+            this.boardY = Math.floor((h - this.boardSize) / 2);
+          } catch (err) {
+            console.error('View.resize error:', err);
+          }
+        },
+
+        cellCentre(r, c) {
+          return {
+            x: this.boardX + (c + 0.5) * this.cell,
+            y: this.boardY + (r + 0.5) * this.cell
+          };
+        },
+
+        pxToCell(px, py) {
+          const c = Math.floor((px - this.boardX) / Math.max(1, this.cell));
+          const r = Math.floor((py - this.boardY) / Math.max(1, this.cell));
+          return { r, c };
+        }
+      };
+
+      /* ============================================================
+         5. GAME STATE & DRAUGHTS ENGINE
+      ============================================================ */
+      const Game = {
+        mode: 'menu', // 'menu' | 'playing' | 'frenzy' | 'paused' | 'victory'
+        _prevMode: 'playing',
+        settings: {
+          style: 'blitz', // 'blitz' | 'classic'
+          aiLevel: 0,     // 0 = 2P, 1 = Easy, 2 = Tactical, 3 = Ruthless
+          size: 8         // 8 | 10
+        },
+        time: 0,
+        lastTs: 0,
+        shake: 0,
+        turn: 0, // Used in Classic Turns mode (0 = P1, 1 = P2)
+
+        pieces: [],     // [{id, owner, r, c, x, y, king, shield, cd, freezeT, freezeTaps, chainJumping}]
+        twists: [],     // [{r, c, type, pairId, cd, armedT, tickCD}]
+        frenzyGauge: 0, // 0..100
+        frenzy: { timer: 0, scoreP1: 0, scoreP2: 0, sparks: [], aiTapCD: 0.35 },
+        teaseCD: [0, 0],
+        glitters: [],   // [{x, y, r, alpha, col, life}]
+        arcs: [],       // [{x1, y1, x2, y2, col, life}]
+        particles: [],
+        banters: [],    // [{x, y, text, col, rot, life}]
+        selectedId: [null, null], // For tap-to-select + tap-to-move per player
+        stats: { captures: [0, 0], kings: [0, 0], frenzies: [0, 0] },
+        aiTimer: 0.7,
+        nextPieceId: 1,
+
+        inBounds(r, c) {
+          return r >= 0 && r < this.settings.size && c >= 0 && c < this.settings.size;
+        },
+
+        isDark(r, c) {
+          return (r + c) % 2 === 1;
+        },
+
+        pieceAt(r, c) {
+          return this.pieces.find((p) => p.r === r && p.c === c) || null;
+        },
+
+        twistAt(r, c) {
+          return this.twists.find((t) => t.r === r && t.c === c) || null;
+        },
+
+        initMatch(keepMenu) {
+          const N = this.settings.size;
+          this.pieces = [];
+          this.twists = [];
+          this.glitters = [];
+          this.arcs = [];
+          this.particles = [];
+          this.banters = [];
+          this.frenzyGauge = 0;
+          this.teaseCD = [0, 0];
+          this.selectedId = [null, null];
+          this.stats = { captures: [0, 0], kings: [0, 0], frenzies: [0, 0] };
+          this.turn = 0;
+          this.nextPieceId = 1;
+          this.aiTimer = 0.7;
+
+          View.resize();
+
+          // Spawn 3 rows of pieces per player on dark squares (12 on 8x8, 15 on 10x10)
+          for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < N; c++) {
+              if (this.isDark(r, c)) this.spawnPiece(1, r, c, false);
+            }
+          }
+          for (let r = N - 3; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+              if (this.isDark(r, c)) this.spawnPiece(0, r, c, false);
+            }
+          }
+
+          this.populateSymmetricalTwists();
+
+          document.getElementById('app').classList.remove('frenzy-active');
+          document.getElementById('victory-overlay').classList.add('hidden');
+          document.getElementById('pause-overlay').classList.add('hidden');
+          document.getElementById('legend-overlay').classList.add('hidden');
+
+          if (keepMenu) {
+            this.mode = 'menu';
+            document.getElementById('start-overlay').classList.remove('hidden');
+          } else {
+            this.mode = 'playing';
+            document.getElementById('start-overlay').classList.add('hidden');
+            this.showBanner(this.settings.style === 'blitz' ? 'BLITZ CONTACT! DRAG & CLASH!' : 'CLASSIC TURNS — P1 GOES FIRST!', '#00f0ff', 1700);
+          }
+          this.syncHUD();
+        },
+
+        spawnPiece(owner, r, c, isKing) {
+          const pos = View.cellCentre(r, c);
+          const p = {
+            id: this.nextPieceId++,
+            owner, r, c,
+            x: pos.x, y: pos.y,
+            king: !!isKing,
+            shield: false,
+            cd: 0,
+            freezeT: 0,
+            freezeTaps: 0,
+            chainJumping: false
+          };
+          this.pieces.push(p);
+          return p;
+        },
+
+        populateSymmetricalTwists() {
+          const N = this.settings.size;
+          const midStart = 3;
+          const midEnd = N - 4;
+          const emptyDark = [];
+          for (let r = midStart; r <= midEnd; r++) {
+            for (let c = 0; c < N; c++) {
+              if (this.isDark(r, c) && !this.pieceAt(r, c)) emptyDark.push([r, c]);
+            }
+          }
+          for (let i = emptyDark.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = emptyDark[i]; emptyDark[i] = emptyDark[j]; emptyDark[j] = tmp;
+          }
+
+          const used = new Set();
+          const takePair = (type) => {
+            for (const [r, c] of emptyDark) {
+              const mr = N - 1 - r, mc = N - 1 - c;
+              const k1 = `${r},${c}`, k2 = `${mr},${mc}`;
+              if (!used.has(k1) && !used.has(k2) && k1 !== k2 && this.isDark(mr, mc)) {
+                used.add(k1); used.add(k2);
+                const pairId = type === 'portal' ? 1 : 0;
+                this.twists.push({ r, c, type, pairId, cd: 0, armedT: 0, tickCD: 0 });
+                this.twists.push({ r: mr, c: mc, type, pairId, cd: 0, armedT: 0, tickCD: 0 });
+                return;
+              }
+            }
+          };
+
+          takePair('portal');
+          takePair('cryo');
+          takePair('mine');
+          takePair('rune');
+          if (N >= 10) takePair('quake');
+          else {
+            // Place 1 central quake on 8x8
+            for (const [r, c] of emptyDark) {
+              const k = `${r},${c}`;
+              if (!used.has(k)) {
+                used.add(k);
+                this.twists.push({ r, c, type: 'quake', pairId: 0, cd: 0, armedT: 0, tickCD: 0 });
+                break;
+              }
+            }
+          }
+        },
+
+        respawnOneTwist() {
+          const N = this.settings.size;
+          const cands = [];
+          for (let r = 1; r < N - 1; r++) {
+            for (let c = 0; c < N; c++) {
+              if (this.isDark(r, c) && !this.pieceAt(r, c) && !this.twistAt(r, c)) cands.push([r, c]);
+            }
+          }
+          if (cands.length === 0) return;
+          const [r, c] = cands[Math.floor(Math.random() * cands.length)];
+          const pool = ['cryo', 'mine', 'quake', 'rune'];
+          const type = pool[Math.floor(Math.random() * pool.length)];
+          this.twists.push({ r, c, type, pairId: 0, cd: 0, armedT: 0, tickCD: 0 });
+        },
+
+        /* ============================================================
+           6. DRAUGHTS MOVE & SUPER-KING CAPTURE GENERATOR
+        ============================================================ */
+        canPieceMoveNow(p) {
+          if (!p || p.freezeT > 0) return false;
+          if (this.mode !== 'playing') return false;
+          if (this.settings.style === 'classic' && p.owner !== this.turn) return false;
+          if (this.settings.style === 'blitz' && p.cd > 0) return false;
+          return true;
+        },
+
+        getLegalMovesForPiece(p, jumpsOnly) {
+          const moves = [];
+          const dirs = p.king
+            ? [[-1, -1], [-1, 1], [1, -1], [1, 1]]
+            : (p.owner === 0 ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]]);
+          const maxStep = p.king ? CFG.SUPER_KING_RANGE : 1;
+
+          // 1. Diagonal Jump Captures
+          for (const [dr, dc] of dirs) {
+            for (let dist = 1; dist <= maxStep; dist++) {
+              const mr = p.r + dr * dist, mc = p.c + dc * dist;
+              if (!this.inBounds(mr, mc)) break;
+              const mid = this.pieceAt(mr, mc);
+              if (mid) {
+                if (mid.owner !== p.owner) {
+                  const lr = mr + dr, lc = mc + dc;
+                  if (this.inBounds(lr, lc) && !this.pieceAt(lr, lc)) {
+                    moves.push({ r: lr, c: lc, capture: mid });
+                  }
+                }
+                break; // Cannot jump over two pieces in one leap
+              }
+            }
+          }
+
+          if (jumpsOnly || p.chainJumping) return moves;
+
+          // In Classic Turns mode, enforce mandatory capture if any piece of current player can capture
+          if (this.settings.style === 'classic') {
+            const anyJump = this.pieces.some((op) => op.owner === p.owner && op.freezeT <= 0 && this.getLegalMovesForPiece(op, true).length > 0);
+            if (anyJump) return moves;
+          }
+
+          // 2. Normal Diagonal Steps / Super-King Slides
+          for (const [dr, dc] of dirs) {
+            for (let dist = 1; dist <= maxStep; dist++) {
+              const nr = p.r + dr * dist, nc = p.c + dc * dist;
+              if (!this.inBounds(nr, nc) || this.pieceAt(nr, nc)) break;
+              moves.push({ r: nr, c: nc, capture: null });
+            }
+          }
+
+          return moves;
+        },
+
+        executeMove(p, move) {
+          const N = this.settings.size;
+          const pCol = p.owner === 0 ? '#00f0ff' : '#ff2e93';
+
+          // Handle Aegis Shield Block on capture attempt!
+          if (move.capture && move.capture.shield) {
+            move.capture.shield = false;
+            Sound.iceShatter();
+            Sound.vibrate([15, 20, 15]);
+            const mp = View.cellCentre(move.capture.r, move.capture.c);
+            this.addParticles(mp.x, mp.y, '#facc15', 16, 150);
+            this.addBanter(mp.x, mp.y - 16, '🛡️ AEGIS BLOCKED!', '#facc15', move.capture.owner === 1);
+            if (this.settings.style === 'blitz') p.cd = CFG.STAMINA_CD;
+            else this.turn = 1 - this.turn;
+            this.selectedId[p.owner] = null;
+            this.syncHUD();
+            return;
+          }
+
+          p.r = move.r;
+          p.c = move.c;
+          const dest = View.cellCentre(p.r, p.c);
+          p.x = dest.x;
+          p.y = dest.y;
+
+          let didCapture = false;
+          let triggeredDoubleJump = false;
+
+          if (move.capture) {
+            didCapture = true;
+            const cap = move.capture;
+            const cp = View.cellCentre(cap.r, cap.c);
+            this.pieces = this.pieces.filter((x) => x.id !== cap.id);
+            this.stats.captures[p.owner]++;
+            Sound.capture();
+            Sound.vibrate(20);
+            this.shake = 7;
+            this.addParticles(cp.x, cp.y, cap.owner === 0 ? '#00f0ff' : '#ff2e93', 18, 160);
+            this.addFrenzyCharge(22);
+
+            if (p.chainJumping) triggeredDoubleJump = true;
+          } else {
+            Sound.clack();
+            Sound.vibrate(8);
+          }
+
+          // Back-row Promotion into Super King!
+          if (!p.king && ((p.owner === 0 && p.r === 0) || (p.owner === 1 && p.r === N - 1))) {
+            p.king = true;
+            this.stats.kings[p.owner]++;
+            Sound.crown();
+            Sound.vibrate([20, 20, 40]);
+            this.addParticles(p.x, p.y, '#facc15', 22, 170);
+            this.showBanner(`♛ P${p.owner + 1} SUPER KING CROWNED!`, '#facc15', 1600);
+          }
+
+          // Trigger Twist Tile if landed on one
+          this.checkTwistLanding(p);
+
+          // Check Chain Multi-Jump
+          if (didCapture && p.freezeT <= 0 && this.pieces.includes(p)) {
+            const followUps = this.getLegalMovesForPiece(p, true);
+            if (followUps.length > 0) {
+              p.chainJumping = true;
+              p.cd = 0; // Instant stamina refund for fluid multi-jump combos!
+              this.selectedId[p.owner] = p.id;
+              if (triggeredDoubleJump && this.mode === 'playing') {
+                this.startCrownFrenzy('🔥 DOUBLE-JUMP CROWN FRENZY!');
+              }
+              this.syncHUD();
+              this.checkVictory();
+              return;
+            }
+          }
+
+          p.chainJumping = false;
+          this.selectedId[p.owner] = null;
+
+          if (this.settings.style === 'blitz') {
+            p.cd = CFG.STAMINA_CD;
+          } else {
+            this.turn = 1 - this.turn;
+          }
+
+          if (triggeredDoubleJump && this.mode === 'playing') {
+            this.startCrownFrenzy('🔥 DOUBLE-JUMP CROWN FRENZY!');
+          }
+
+          this.syncHUD();
+          this.checkVictory();
+        },
+
+        /* ============================================================
+           7. BOARD TWISTS ENGINE
+        ============================================================ */
+        checkTwistLanding(p) {
+          const tw = this.twistAt(p.r, p.c);
+          if (!tw || tw.cd > 0) return;
+
+          if (tw.type === 'portal') {
+            const twin = this.twists.find((t) => t !== tw && t.type === 'portal' && t.pairId === tw.pairId);
+            if (twin && !this.pieceAt(twin.r, twin.c)) {
+              const fromPos = View.cellCentre(p.r, p.c);
+              const toPos = View.cellCentre(twin.r, twin.c);
+              p.r = twin.r; p.c = twin.c;
+              p.x = toPos.x; p.y = toPos.y;
+              tw.cd = CFG.PORTAL_CD;
+              twin.cd = CFG.PORTAL_CD;
+              Sound.warp();
+              Sound.vibrate(18);
+              this.arcs.push({ x1: fromPos.x, y1: fromPos.y, x2: toPos.x, y2: toPos.y, col: '#a855f7', life: 0.45 });
+              this.addParticles(toPos.x, toPos.y, '#a855f7', 16, 140);
+              this.showBanner('🌀 WARP PORTAL TELEPORT!', '#a855f7', 1300);
+            }
+          } else if (tw.type === 'cryo') {
+            p.freezeT = CFG.CRYO_DUR;
+            p.freezeTaps = 0;
+            this.twists = this.twists.filter((t) => t !== tw);
+            this.respawnOneTwist();
+            Sound.iceCrack();
+            Sound.vibrate([15, 20, 15]);
+            this.addParticles(p.x, p.y, '#38bdf8', 16, 120);
+            this.showBanner('❄️ FROZEN! RAPID-TAP 3× TO SHATTER!', '#38bdf8', 1700);
+          } else if (tw.type === 'mine') {
+            if (tw.armedT <= 0) {
+              tw.armedT = CFG.MINE_FUSE;
+              tw.tickCD = 0.35;
+              Sound.mineTick();
+              Sound.vibrate(14);
+              this.showBanner('💣 BLAST MINE ARMED! 2.8s!', '#f59e0b', 1500);
+            }
+          } else if (tw.type === 'quake') {
+            this.twists = this.twists.filter((t) => t !== tw);
+            this.respawnOneTwist();
+            this.triggerBoardQuake();
+          } else if (tw.type === 'rune') {
+            this.twists = this.twists.filter((t) => t !== tw);
+            this.respawnOneTwist();
+            this.triggerMysteryRune(p);
+          }
+        },
+
+        triggerBoardQuake() {
+          const N = this.settings.size;
+          const mid = (N - 1) / 2;
+          Sound.quake();
+          Sound.vibrate([30, 30, 50]);
+          this.shake = 13;
+          this.showBanner('⚡ BOARD QUAKE! PIECES SHIFTED!', '#facc15', 1600);
+
+          for (const pc of this.pieces) {
+            if (pc.freezeT > 0 || pc.shield) continue;
+            const dr = pc.r < mid ? 1 : (pc.r > mid ? -1 : 0);
+            const dc = pc.c < mid ? 1 : (pc.c > mid ? -1 : 0);
+            if (dr === 0 || dc === 0) continue;
+            const nr = pc.r + dr, nc = pc.c + dc;
+            if (this.inBounds(nr, nc) && this.isDark(nr, nc) && !this.pieceAt(nr, nc)) {
+              pc.r = nr; pc.c = nc;
+            }
+          }
+        },
+
+        triggerMysteryRune(p) {
+          const N = this.settings.size;
+          const roll = Math.floor(Math.random() * 4);
+          Sound.crown();
+          Sound.vibrate(20);
+
+          if (roll === 0) {
+            p.shield = true;
+            this.addParticles(p.x, p.y, '#facc15', 16, 130);
+            this.showBanner('🎲 RUNE: 🛡️ AEGIS ARMOUR!', '#facc15', 1500);
+          } else if (roll === 1) {
+            const rivals = this.pieces.filter((x) => x.owner !== p.owner && !x.king && x.freezeT <= 0);
+            if (rivals.length > 0) {
+              const tgt = rivals[Math.floor(Math.random() * rivals.length)];
+              const tr = tgt.r, tc = tgt.c;
+              tgt.r = p.r; tgt.c = p.c;
+              p.r = tr; p.c = tc;
+              this.arcs.push({ x1: p.x, y1: p.y, x2: tgt.x, y2: tgt.y, col: '#fb7185', life: 0.45 });
+              this.showBanner('🎲 RUNE: CHEEKY SWAP!', '#fb7185', 1500);
+            } else {
+              p.shield = true;
+              this.showBanner('🎲 RUNE: 🛡️ AEGIS ARMOUR!', '#facc15', 1500);
+            }
+          } else if (roll === 2) {
+            const backRow = p.owner === 0 ? N - 1 : 0;
+            for (let c = 0; c < N; c++) {
+              if (this.isDark(backRow, c) && !this.pieceAt(backRow, c)) {
+                this.spawnPiece(p.owner, backRow, c, false);
+                this.showBanner('🎲 RUNE: +1 REINFORCEMENT!', '#10b981', 1500);
+                return;
+              }
+            }
+            p.shield = true;
+            this.showBanner('🎲 RUNE: 🛡️ AEGIS ARMOUR!', '#facc15', 1500);
+          } else {
+            for (const pc of this.pieces) {
+              if (pc.owner !== p.owner) pc.cd = Math.max(pc.cd, 1.8);
+            }
+            this.showBanner('🎲 RUNE: RIVAL STUN (+1.8s)!', '#facc15', 1500);
+          }
+        },
+
+        detonateMine(tw) {
+          const mp = View.cellCentre(tw.r, tw.c);
+          Sound.mineBoom();
+          Sound.vibrate([30, 30, 60]);
+          this.shake = 14;
+          this.addParticles(mp.x, mp.y, '#f59e0b', 28, 210);
+          this.showBanner('💥 BLAST MINE DETONATED!', '#ff2a55', 1400);
+
+          for (let i = this.pieces.length - 1; i >= 0; i--) {
+            const pc = this.pieces[i];
+            if (Math.abs(pc.r - tw.r) <= 1 && Math.abs(pc.c - tw.c) <= 1) {
+              if (pc.king && pc.shield) {
+                pc.shield = false;
+                this.addParticles(pc.x, pc.y, '#facc15', 12, 120);
+              } else {
+                this.addParticles(pc.x, pc.y, pc.owner === 0 ? '#00f0ff' : '#ff2e93', 14, 150);
+                this.pieces.splice(i, 1);
+              }
+            }
+          }
+
+          this.twists = this.twists.filter((t) => t !== tw);
+          this.respawnOneTwist();
+          this.syncHUD();
+          this.checkVictory();
+        },
+
+        /* ============================================================
+           8. CROWN FRENZY HAND-CLASH PANIC MODE (4.5 SECONDS)
+        ============================================================ */
+        addFrenzyCharge(amount) {
+          if (this.mode !== 'playing') return;
+          this.frenzyGauge = Math.min(100, this.frenzyGauge + amount);
+          if (this.frenzyGauge >= 100) {
+            this.startCrownFrenzy('🔥 CROWN FRENZY! TAP SPARKS & CROWN!');
+          }
+        },
+
+        startCrownFrenzy(title) {
+          this.mode = 'frenzy';
+          this.frenzyGauge = 0;
+          this.frenzy = { timer: CFG.FRENZY_DUR, scoreP1: 0, scoreP2: 0, sparks: [], aiTapCD: 0.34 };
+          Input.drags.clear();
+          document.getElementById('app').classList.add('frenzy-active');
+          Sound.frenzyStart();
+          Sound.vibrate([25, 25, 45]);
+          this.showBanner(title || '🔥 CROWN FRENZY!', '#facc15', 2000);
+
+          // Spawn 6 tightly interleaved Cyan & Rose Sparks right around the board centre
+          const cx = View.boardX + View.boardSize * 0.5;
+          const cy = View.boardY + View.boardSize * 0.5;
+          const rad = View.cell * 1.45;
+          for (let i = 0; i < 6; i++) {
+            const a = (i * Math.PI * 2) / 6 + 0.3;
+            this.frenzy.sparks.push({
+              x: cx + Math.cos(a) * rad,
+              y: cy + Math.sin(a) * rad,
+              owner: i % 2, // Interleaved P1 Cyan & P2 Rose so hands MUST cross!
+              pulse: i
+            });
+          }
+          this.syncHUD();
+        },
+
+        handleFrenzyTap(px, py) {
+          const cx = View.boardX + View.boardSize * 0.5;
+          const cy = View.boardY + View.boardSize * 0.5;
+
+          // 1. Check Interleaved Sparks
+          for (let i = this.frenzy.sparks.length - 1; i >= 0; i--) {
+            const sp = this.frenzy.sparks[i];
+            if (Math.hypot(sp.x - px, sp.y - py) < 30) {
+              if (sp.owner === 0) this.frenzy.scoreP1 += 2;
+              else this.frenzy.scoreP2 += 2;
+              Sound.sparkTap(sp.owner === 0);
+              Sound.vibrate(12);
+              this.addParticles(sp.x, sp.y, sp.owner === 0 ? '#00f0ff' : '#ff2e93', 12, 140);
+              // Respawn spark at a fresh tightly clustered angle
+              const a = Math.random() * Math.PI * 2;
+              const rad = View.cell * (1.1 + Math.random() * 0.7);
+              sp.x = cx + Math.cos(a) * rad;
+              sp.y = cy + Math.sin(a) * rad;
+              return;
+            }
+          }
+
+          // 2. Check Dead-Centre 2-Zone Tug-of-War Golden Crown
+          if (Math.hypot(cx - px, cy - py) < 42) {
+            const isP1 = py >= cy;
+            if (isP1) this.frenzy.scoreP1++;
+            else this.frenzy.scoreP2++;
+            Sound.sparkTap(isP1);
+            Sound.vibrate(10);
+            this.addParticles(cx, cy, isP1 ? '#00f0ff' : '#ff2e93', 8, 120);
+          }
+        },
+
+        endCrownFrenzy() {
+          this.mode = 'playing';
+          document.getElementById('app').classList.remove('frenzy-active');
+
+          if (this.frenzy.scoreP1 !== this.frenzy.scoreP2) {
+            const winIdx = this.frenzy.scoreP1 > this.frenzy.scoreP2 ? 0 : 1;
+            this.stats.frenzies[winIdx]++;
+            Sound.crown();
+            Sound.vibrate([30, 30, 60]);
+
+            // Promote winner's most advanced pawn into an Armoured Super King!
+            const pawns = this.pieces.filter((p) => p.owner === winIdx && !p.king);
+            if (pawns.length > 0) {
+              pawns.sort((a, b) => winIdx === 0 ? a.r - b.r : b.r - a.r);
+              const hero = pawns[0];
+              hero.king = true;
+              hero.shield = true;
+              hero.freezeT = 0;
+              hero.cd = 0;
+              this.stats.kings[winIdx]++;
+              this.addParticles(hero.x, hero.y, '#facc15', 28, 190);
+              this.showBanner(`♛ P${winIdx + 1} WON FRENZY: ARMOURED SUPER KING!`, '#facc15', 2100);
+            } else {
+              // All pawns already Kings: convert closest rival pawn!
+              const rivalPawns = this.pieces.filter((p) => p.owner !== winIdx && !p.king);
+              if (rivalPawns.length > 0) {
+                const conv = rivalPawns[0];
+                conv.owner = winIdx;
+                conv.shield = true;
+                this.addParticles(conv.x, conv.y, '#facc15', 24, 180);
+                this.showBanner(`🔥 P${winIdx + 1} CONVERTED A RIVAL PAWN!`, '#facc15', 2000);
+              }
+            }
+          } else {
+            this.showBanner('CROWN FRENZY TIED!', '#facc15', 1300);
+          }
+          this.syncHUD();
+          this.checkVictory();
+        },
+
+        /* ============================================================
+           9. CHEEKY TEASE / BANTER SABOTAGE
+        ============================================================ */
+        fireTease(fromIdx) {
+          if (this.mode !== 'playing' || this.teaseCD[fromIdx] > 0) return;
+          this.teaseCD[fromIdx] = CFG.TEASE_CD;
+          Sound.tease();
+          Sound.vibrate([12, 20, 12]);
+
+          const cx = View.boardX + View.boardSize * 0.5;
+          const y1 = fromIdx === 0 ? View.boardY + View.boardSize - 10 : View.boardY + 10;
+          const y2 = fromIdx === 0 ? View.boardY + View.boardSize * 0.25 : View.boardY + View.boardSize * 0.75;
+          const col = fromIdx === 0 ? '#00f0ff' : '#ff2e93';
+
+          this.arcs.push({ x1: cx, y1, x2: cx, y2, col, life: 0.45 });
+          const line = CFG.BANTER[Math.floor(Math.random() * CFG.BANTER.length)];
+          this.addBanter(cx, y2, line, col, fromIdx === 0);
+
+          // Splash 3 translucent holographic glitter clouds onto rival's half (rub/wipe to clear!)
+          const yMin = fromIdx === 0 ? View.boardY + 26 : View.boardY + View.boardSize * 0.54;
+          const yMax = fromIdx === 0 ? View.boardY + View.boardSize * 0.46 : View.boardY + View.boardSize - 26;
+          for (let k = 0; k < 3; k++) {
+            this.glitters.push({
+              x: View.boardX + 34 + Math.random() * (View.boardSize - 68),
+              y: yMin + Math.random() * (yMax - yMin),
+              r: 32 + Math.random() * 14,
+              alpha: 0.85,
+              col,
+              life: CFG.GLITTER_DUR
+            });
+          }
+          this.syncHUD();
+        },
+
+        addParticles(x, y, col, count, spd) {
+          for (let i = 0; i < count; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const s = (spd || 120) * (0.3 + Math.random() * 0.9);
+            this.particles.push({
+              x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+              r: 2 + Math.random() * 3.2, col, life: 0.35 + Math.random() * 0.35
+            });
+          }
+        },
+
+        addBanter(x, y, text, col, rot) {
+          this.banters.push({ x, y, text, col, rot: !!rot, life: 2.2 });
+        },
+
+        showBanner(text, col, ms) {
+          ['banner-p1', 'banner-p2'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = text;
+            el.style.borderColor = col || '#facc15';
+            el.classList.add('show');
+            clearTimeout(el._t);
+            el._t = setTimeout(() => el.classList.remove('show'), ms || 1600);
+          });
+        },
+
+        checkVictory() {
+          const p1Count = this.pieces.filter((p) => p.owner === 0).length;
+          const p2Count = this.pieces.filter((p) => p.owner === 1).length;
+          if (p1Count === 0 || p2Count === 0) {
+            this.finishMatch(p1Count > 0 ? 0 : 1);
+          }
+        },
+
+        finishMatch(winIdx) {
+          this.mode = 'victory';
+          document.getElementById('app').classList.remove('frenzy-active');
+          Sound.crown();
+          Sound.vibrate([30, 30, 70]);
+
+          ['p1', 'p2'].forEach((k, idx) => {
+            document.getElementById(`vic-t-${k}`).textContent = idx === winIdx ? `P${winIdx + 1} WINS! ♛` : `P${winIdx + 1} CLAIMED THE CROWN!`;
+            document.getElementById(`vs-cap-${k}`).textContent = this.stats.captures[idx];
+            document.getElementById(`vs-kng-${k}`).textContent = this.stats.kings[idx];
+            document.getElementById(`vs-frz-${k}`).textContent = this.stats.frenzies[idx];
+          });
+          document.getElementById('vic-sub').textContent = `${this.settings.size}×${this.settings.size} • ${this.settings.style.toUpperCase()}`;
+          document.getElementById('victory-overlay').classList.remove('hidden');
+        },
+
+        /* ============================================================
+           10. AI RIVAL (EASY / TACTICAL / RUTHLESS)
+        ============================================================ */
+        stepAI(dt) {
+          if (this.settings.aiLevel === 0) return;
+          if (this.mode === 'frenzy') {
+            this.frenzy.aiTapCD -= dt;
+            if (this.frenzy.aiTapCD <= 0) {
+              this.frenzy.aiTapCD = this.settings.aiLevel === 1 ? 0.55 : (this.settings.aiLevel === 3 ? 0.24 : 0.36);
+              this.frenzy.scoreP2++;
+              Sound.sparkTap(false);
+            }
+            return;
+          }
+          if (this.mode !== 'playing') return;
+          if (this.settings.style === 'classic' && this.turn !== 1) return;
+
+          this.aiTimer -= dt;
+          if (this.aiTimer > 0) return;
+          this.aiTimer = this.settings.aiLevel === 1 ? 1.25 : (this.settings.aiLevel === 3 ? 0.52 : 0.82);
+
+          // Shatter frozen AI piece if any
+          const frozen = this.pieces.find((p) => p.owner === 1 && p.freezeT > 0);
+          if (frozen) {
+            frozen.freezeTaps++;
+            if (frozen.freezeTaps >= 3) { frozen.freezeT = 0; frozen.freezeTaps = 0; Sound.iceShatter(); }
+            return;
+          }
+
+          const ready = this.pieces.filter((p) => p.owner === 1 && this.canPieceMoveNow(p));
+          let best = null, bestSc = -1e9;
+          for (const p of ready) {
+            const moves = this.getLegalMovesForPiece(p, false);
+            for (const m of moves) {
+              let sc = Math.random() * (this.settings.aiLevel === 1 ? 25 : 4);
+              if (m.capture) sc += 50;
+              if (!p.king && m.r === this.settings.size - 1) sc += 35;
+              const tw = this.twistAt(m.r, m.c);
+              if (tw && tw.type === 'rune') sc += 18;
+              if (tw && tw.type === 'mine') sc -= 22;
+              if (sc > bestSc) { bestSc = sc; best = { p, m }; }
+            }
+          }
+          if (best) this.executeMove(best.p, best.m);
+        },
+
+        /* ============================================================
+           11. MAIN SIMULATION UPDATE
+        ============================================================ */
+        update(dt) {
+          if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 28);
+
+          for (let i = 0; i < 2; i++) {
+            if (this.teaseCD[i] > 0) this.teaseCD[i] = Math.max(0, this.teaseCD[i] - dt);
+          }
+
+          if (this.mode === 'frenzy') {
+            this.frenzy.timer -= dt;
+            this.stepAI(dt);
+            if (this.frenzy.timer <= 0) this.endCrownFrenzy();
+          } else if (this.mode === 'playing') {
+            this.stepAI(dt);
+          }
+
+          // Smooth piece interpolation + stamina & cryo timers
+          for (const p of this.pieces) {
+            if (p.cd > 0 && this.mode === 'playing') p.cd = Math.max(0, p.cd - dt);
+            if (p.freezeT > 0 && this.mode === 'playing') p.freezeT = Math.max(0, p.freezeT - dt);
+
+            const dragged = Input.isPieceDragged(p.id);
+            if (!dragged) {
+              const target = View.cellCentre(p.r, p.c);
+              p.x += (target.x - p.x) * Math.min(1, dt * 16);
+              p.y += (target.y - p.y) * Math.min(1, dt * 16);
+            }
+          }
+
+          // Twists (Portal CDs & Armed Blast Mines)
+          for (let i = this.twists.length - 1; i >= 0; i--) {
+            const tw = this.twists[i];
+            if (tw.cd > 0) tw.cd = Math.max(0, tw.cd - dt);
+            if (tw.armedT > 0 && this.mode === 'playing') {
+              tw.armedT -= dt;
+              tw.tickCD -= dt;
+              if (tw.tickCD <= 0) {
+                Sound.mineTick();
+                tw.tickCD = Math.max(0.14, tw.armedT * 0.22);
+              }
+              if (tw.armedT <= 0) this.detonateMine(tw);
+            }
+          }
+
+          // Decay Glitter Clouds, Arcs, Particles, Banters
+          for (let i = this.glitters.length - 1; i >= 0; i--) {
+            this.glitters[i].life -= dt;
+            if (this.glitters[i].life <= 0) this.glitters.splice(i, 1);
+          }
+          for (let i = this.arcs.length - 1; i >= 0; i--) {
+            this.arcs[i].life -= dt;
+            if (this.arcs[i].life <= 0) this.arcs.splice(i, 1);
+          }
+          for (let i = this.particles.length - 1; i >= 0; i--) {
+            const pt = this.particles[i];
+            pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+            pt.vx *= 0.92; pt.vy *= 0.92; pt.life -= dt;
+            if (pt.life <= 0) this.particles.splice(i, 1);
+          }
+          for (let i = this.banters.length - 1; i >= 0; i--) {
+            const bn = this.banters[i];
+            bn.y -= 16 * dt; bn.life -= dt;
+            if (bn.life <= 0) this.banters.splice(i, 1);
+          }
+
+          this.syncHUD();
+        },
+
+        /* ============================================================
+           12. LUXURY TABLETOP CANVAS 2D RENDERER
+        ============================================================ */
+        render() {
+          if (!ctx) return;
+          if (View.cell <= 0 || canvas.width === 0) View.resize();
+
+          const N = this.settings.size;
+          const bx = View.boardX, by = View.boardY, bs = View.boardSize, C = View.cell;
+
+          ctx.fillStyle = '#080c18';
+          ctx.fillRect(0, 0, View.w, View.h);
+
+          ctx.save();
+          if (this.shake > 0) {
+            ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
+          }
+
+          // 1. Sleek Obsidian-Slate Outer Bezel + Left/Right CROWN FRENZY GAUGES
+          ctx.fillStyle = '#0f1629';
+          ctx.strokeStyle = 'rgba(148, 184, 232, 0.28)';
+          ctx.lineWidth = 2;
+          drawRoundRect(ctx, bx - 10, by - 6, bs + 20, bs + 12, 14);
+          ctx.fill();
+          ctx.stroke();
+
+          const gPct = this.mode === 'frenzy' ? (this.frenzy.timer / CFG.FRENZY_DUR) : (this.frenzyGauge / 100);
+          const gH = bs * Math.max(0, Math.min(1, gPct));
+          const gGrad = ctx.createLinearGradient(0, by + bs, 0, by);
+          gGrad.addColorStop(0, '#00f0ff');
+          gGrad.addColorStop(0.5, '#facc15');
+          gGrad.addColorStop(1, '#ff2e93');
+          ctx.fillStyle = gGrad;
+          ctx.fillRect(bx - 8, by + bs - gH, 4, gH);
+          ctx.fillRect(bx + bs + 4, by + bs - gH, 4, gH);
+
+          // 2. Board Squares (Rich Charcoal Light + Indigo-Obsidian Dark)
+          for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+              const x = bx + c * C, y = by + r * C;
+              ctx.fillStyle = this.isDark(r, c) ? '#151e36' : '#212b42';
+              ctx.fillRect(x, y, C, C);
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+              ctx.lineWidth = 1;
+              ctx.strokeRect(x + 0.5, y + 0.5, C - 1, C - 1);
+            }
+          }
+
+          // 3. Twist Tiles
+          for (const tw of this.twists) {
+            const pos = View.cellCentre(tw.r, tw.c);
+            const meta = CFG.TWIST_META[tw.type];
+            const pulse = 1 + Math.sin(this.time * 5 + tw.r + tw.c) * 0.08;
+
+            ctx.fillStyle = 'rgba(7, 11, 22, 0.65)';
+            ctx.strokeStyle = tw.cd > 0 ? 'rgba(148,163,184,0.35)' : meta.col;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            safeArc(ctx, pos.x, pos.y, C * 0.38 * pulse, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Armed Mine 3x3 Danger Zone + Radial Fuse Ring
+            if (tw.type === 'mine' && tw.armedT > 0) {
+              ctx.fillStyle = 'rgba(255, 42, 85, 0.16)';
+              ctx.fillRect(bx + Math.max(0, tw.c - 1) * C, by + Math.max(0, tw.r - 1) * C, C * 3, C * 3);
+              ctx.strokeStyle = '#ff2a55';
+              ctx.lineWidth = 3.5;
+              ctx.beginPath();
+              safeArc(ctx, pos.x, pos.y, C * 0.45, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (tw.armedT / CFG.MINE_FUSE));
+              ctx.stroke();
+            }
+
+            ctx.font = `${Math.max(12, Math.floor(C * 0.48))}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(meta.icon, pos.x, pos.y + 1);
+          }
+
+          // 4. Legal Move Highlights for Dragged or Tap-Selected Pieces
+          const highlightSources = [];
+          for (const d of Input.drags.values()) {
+            const pc = this.pieces.find((p) => p.id === d.pieceId);
+            if (pc) highlightSources.push(pc);
+          }
+          for (let i = 0; i < 2; i++) {
+            if (this.selectedId[i]) {
+              const pc = this.pieces.find((p) => p.id === this.selectedId[i]);
+              if (pc && !highlightSources.includes(pc)) highlightSources.push(pc);
+            }
+          }
+
+          for (const pc of highlightSources) {
+            const moves = this.getLegalMovesForPiece(pc, false);
+            const col = pc.owner === 0 ? '#00f0ff' : '#ff2e93';
+            for (const m of moves) {
+              const pos = View.cellCentre(m.r, m.c);
+              ctx.fillStyle = m.capture ? 'rgba(250, 204, 21, 0.25)' : (pc.owner === 0 ? 'rgba(0, 240, 255, 0.18)' : 'rgba(255, 46, 147, 0.18)');
+              ctx.strokeStyle = m.capture ? '#facc15' : col;
+              ctx.lineWidth = 2.5;
+              ctx.beginPath();
+              safeArc(ctx, pos.x, pos.y, C * 0.36, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            }
+          }
+
+          // 5. Drag Trails
+          for (const d of Input.drags.values()) {
+            const pc = this.pieces.find((p) => p.id === d.pieceId);
+            if (!pc) continue;
+            const orig = View.cellCentre(pc.r, pc.c);
+            ctx.strokeStyle = pc.owner === 0 ? 'rgba(0, 240, 255, 0.65)' : 'rgba(255, 46, 147, 0.65)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([6, 5]);
+            ctx.beginPath();
+            ctx.moveTo(orig.x, orig.y);
+            ctx.lineTo(pc.x, pc.y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          // 6. Glossy 3D-Shaded Ceramic/Enamel Pieces
+          for (const p of this.pieces) this.drawPiece(p, C);
+
+          // 7. Lightning Warp & Swap Arcs
+          for (const ar of this.arcs) {
+            ctx.strokeStyle = ar.col;
+            ctx.shadowColor = ar.col;
+            ctx.shadowBlur = 14;
+            ctx.globalAlpha = Math.max(0, ar.life * 2.2);
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(ar.x1, ar.y1);
+            ctx.lineTo((ar.x1 + ar.x2) / 2 + (Math.random() - 0.5) * 20, (ar.y1 + ar.y2) / 2 + (Math.random() - 0.5) * 20);
+            ctx.lineTo(ar.x2, ar.y2);
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+          }
+          ctx.globalAlpha = 1;
+
+          // 8. Crown Frenzy Hand-Clash Centre Crown & Interleaved Sparks
+          if (this.mode === 'frenzy') {
+            const cx = bx + bs * 0.5, cy = by + bs * 0.5;
+            for (const sp of this.frenzy.sparks) {
+              const col = sp.owner === 0 ? '#00f0ff' : '#ff2e93';
+              const sc = 1 + Math.sin(this.time * 12 + sp.pulse) * 0.14;
+              ctx.fillStyle = 'rgba(9, 14, 28, 0.9)';
+              ctx.strokeStyle = col;
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              safeArc(ctx, sp.x, sp.y, 20 * sc, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+              ctx.fillStyle = col;
+              ctx.font = 'bold 11px monospace';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(sp.owner === 0 ? 'P1' : 'P2', sp.x, sp.y + 1);
+            }
+
+            // 2-Zone Central Tug-of-War Crown
+            const lead = this.frenzy.scoreP1 - this.frenzy.scoreP2;
+            ctx.fillStyle = '#0c1222';
+            ctx.strokeStyle = lead > 0 ? '#00f0ff' : (lead < 0 ? '#ff2e93' : '#facc15');
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            safeArc(ctx, cx, cy, 34, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#facc15';
+            ctx.font = 'bold 20px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('♛', cx, cy - 3);
+            ctx.font = 'bold 10px monospace';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(`${this.frenzy.timer.toFixed(1)}s`, cx, cy + 16);
+          }
+
+          // 9. Wipeable Holographic Glitter Clouds (Tease Sabotage)
+          for (const gl of this.glitters) {
+            ctx.fillStyle = gl.col === '#00f0ff'
+              ? `rgba(0, 240, 255, ${gl.alpha * 0.52})`
+              : `rgba(255, 46, 147, ${gl.alpha * 0.52})`;
+            ctx.beginPath();
+            safeArc(ctx, gl.x, gl.y, gl.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = `rgba(255, 255, 255, ${gl.alpha * 0.85})`;
+            ctx.font = '14px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('✨', gl.x, gl.y);
+          }
+
+          // 10. Particles & Banter Bubbles
+          for (const pt of this.particles) {
+            ctx.fillStyle = pt.col;
+            ctx.globalAlpha = Math.max(0, pt.life * 2);
+            ctx.beginPath();
+            safeArc(ctx, pt.x, pt.y, pt.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+
+          for (const bn of this.banters) {
+            ctx.save();
+            ctx.translate(bn.x, bn.y);
+            if (bn.rot) ctx.rotate(Math.PI);
+            ctx.globalAlpha = Math.min(1, bn.life * 1.4);
+            ctx.font = 'bold 11px sans-serif';
+            const tw = ctx.measureText(bn.text).width + 16;
+            ctx.fillStyle = 'rgba(8, 12, 24, 0.94)';
+            ctx.strokeStyle = bn.col;
+            ctx.lineWidth = 1.8;
+            drawRoundRect(ctx, -tw / 2, -13, tw, 24, 12);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(bn.text, 0, -1);
+            ctx.restore();
+          }
+
+          ctx.restore();
+        },
+
+        drawPiece(p, C) {
+          const isP1 = p.owner === 0;
+          const rad = C * 0.39;
+          const rimCol = isP1 ? '#00f0ff' : '#ff2e93';
+
+          // Drop shadow
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+          ctx.beginPath();
+          safeArc(ctx, p.x + 2, p.y + 3, rad, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Glossy 3D Ceramic Disc
+          const grad = ctx.createRadialGradient(p.x - rad * 0.3, p.y - rad * 0.3, rad * 0.1, p.x, p.y, rad);
+          if (isP1) {
+            grad.addColorStop(0, '#67e8f9');
+            grad.addColorStop(0.35, '#0e3a5c');
+            grad.addColorStop(1, '#041222');
+          } else {
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(0.45, '#f472b6');
+            grad.addColorStop(1, '#831843');
+          }
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          safeArc(ctx, p.x, p.y, rad, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = p.shield ? '#facc15' : rimCol;
+          ctx.lineWidth = p.shield ? 3 : 2;
+          ctx.stroke();
+
+          // Super King Golden Crown
+          if (p.king) {
+            ctx.fillStyle = '#facc15';
+            ctx.font = `bold ${Math.max(11, Math.floor(C * 0.44))}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('♛', p.x, p.y + 1);
+          }
+
+          // Blitz Radial Stamina Cooldown Arc
+          if (p.cd > 0 && this.settings.style === 'blitz') {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            safeArc(ctx, p.x, p.y, rad + 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (p.cd / CFG.STAMINA_CD));
+            ctx.stroke();
+          }
+
+          // Cryo Ice Overlay (Tap 3x to Shatter!)
+          if (p.freezeT > 0) {
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.58)';
+            ctx.strokeStyle = '#e0f2fe';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            safeArc(ctx, p.x, p.y, rad + 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 11px monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(3 - p.freezeTaps), p.x, p.y + 1);
+          }
+        },
+
+        syncHUD() {
+          for (let i = 0; i < 2; i++) {
+            const k = i === 0 ? 'p1' : 'p2';
+            const pcs = this.pieces.filter((p) => p.owner === i);
+            const kngs = pcs.filter((p) => p.king).length;
+            document.getElementById(`cnt-${k}`).textContent = `● ${pcs.length}`;
+            document.getElementById(`kng-${k}`).textContent = `♛ ${kngs}`;
+
+            const st = document.getElementById(`stat-${k}`);
+            const hud = document.getElementById(`hud-${k}`);
+            hud.classList.toggle('active-turn', this.mode === 'playing' && this.settings.style === 'classic' && this.turn === i);
+
+            if (this.mode === 'frenzy') {
+              st.className = 'status-pill frenzy-live';
+              st.textContent = `🔥 FRENZY ${this.frenzy.timer.toFixed(1)}s`;
+            } else if (this.settings.style === 'blitz') {
+              st.className = `status-pill ${i === 0 ? 'p1-live' : 'p2-live'}`;
+              st.textContent = 'BLITZ LIVE';
+            } else {
+              const myTurn = this.turn === i;
+              st.className = 'status-pill' + (myTurn ? (i === 0 ? ' p1-live' : ' p2-live') : '');
+              st.textContent = myTurn ? 'YOUR TURN' : 'WAITING';
+            }
+
+            const tb = document.getElementById(`tease-${k}`);
+            if (this.teaseCD[i] > 0) {
+              tb.classList.add('cooling');
+              tb.textContent = `${Math.ceil(this.teaseCD[i])}s`;
+            } else {
+              tb.classList.remove('cooling');
+              tb.textContent = '⚡ TEASE';
+            }
+          }
+          document.getElementById('tag-p2').textContent = this.settings.aiLevel > 0 ? 'AI' : 'P2';
+        },
+
+        loop(ts) {
+          requestAnimationFrame((t) => this.loop(t));
+          const dt = Math.min(0.05, (ts - this.lastTs) / 1000 || 0.016);
+          this.lastTs = ts;
+          this.time += dt;
+
+          try {
+            if (this.mode === 'playing' || this.mode === 'frenzy') this.update(dt);
+          } catch (err) {
+            console.error('Game.update error:', err);
+          }
+
+          try {
+            this.render();
+          } catch (err) {
+            console.error('Game.render error:', err);
+          }
+        }
+      };
+
+      /* ============================================================
+         13. MULTI-TOUCH DRAG, TAP-TO-MOVE & GLITTER WIPE INPUT
+      ============================================================ */
+      const Input = {
+        drags: new Map(), // pointerId -> { pieceId, owner, startX, startY, moved }
+
+        isPieceDragged(pieceId) {
+          for (const d of this.drags.values()) {
+            if (d.pieceId === pieceId) return true;
+          }
+          return false;
+        },
+
+        init() {
+          canvas.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            Sound.unlock();
+            const rect = canvas.getBoundingClientRect();
+            const px = e.clientX - rect.left, py = e.clientY - rect.top;
+
+            if (Game.mode === 'frenzy') {
+              Game.handleFrenzyTap(px, py);
+              return;
+            }
+            if (Game.mode !== 'playing') return;
+
+            // 1. Rub/Wipe Holographic Glitter Clouds
+            for (let i = Game.glitters.length - 1; i >= 0; i--) {
+              const gl = Game.glitters[i];
+              if (Math.hypot(px - gl.x, py - gl.y) < gl.r + 10) {
+                gl.alpha -= 0.45;
+                if (gl.alpha <= 0.12) Game.glitters.splice(i, 1);
+                this.drags.set(e.pointerId, { type: 'wipe', pieceId: -1 });
+                return;
+              }
+            }
+
+            const { r, c } = View.pxToCell(px, py);
+            if (!Game.inBounds(r, c)) return;
+
+            const tappedPiece = Game.pieceAt(r, c);
+
+            // 2. Rapid-Tap Frozen Piece 3x to Shatter Cryo Ice!
+            if (tappedPiece && tappedPiece.freezeT > 0) {
+              tappedPiece.freezeTaps++;
+              Sound.iceCrack();
+              Sound.vibrate(12);
+              if (tappedPiece.freezeTaps >= 3) {
+                tappedPiece.freezeT = 0;
+                tappedPiece.freezeTaps = 0;
+                Sound.iceShatter();
+                Game.addParticles(tappedPiece.x, tappedPiece.y, '#38bdf8', 18, 160);
+              }
+              return;
+            }
+
+            // 3. Start Dragging a Ready Piece
+            if (tappedPiece && Game.canPieceMoveNow(tappedPiece) && !(tappedPiece.owner === 1 && Game.settings.aiLevel > 0)) {
+              if (!this.isPieceDragged(tappedPiece.id)) {
+                this.drags.set(e.pointerId, {
+                  type: 'piece',
+                  pieceId: tappedPiece.id,
+                  owner: tappedPiece.owner,
+                  startX: px, startY: py,
+                  moved: false
+                });
+                Game.selectedId[tappedPiece.owner] = tappedPiece.id;
+                return;
+              }
+            }
+
+            // 4. Tap-to-Move an Already Selected Piece onto a Legal Target Square
+            for (let owner = 0; owner < 2; owner++) {
+              if (owner === 1 && Game.settings.aiLevel > 0) continue;
+              const sid = Game.selectedId[owner];
+              if (!sid) continue;
+              const sel = Game.pieces.find((p) => p.id === sid);
+              if (sel && Game.canPieceMoveNow(sel)) {
+                const mv = Game.getLegalMovesForPiece(sel, false).find((m) => m.r === r && m.c === c);
+                if (mv) {
+                  Game.executeMove(sel, mv);
+                  return;
+                }
+              }
+            }
+          });
+
+          canvas.addEventListener('pointermove', (e) => {
+            const d = this.drags.get(e.pointerId);
+            if (!d) return;
+            const rect = canvas.getBoundingClientRect();
+            const px = e.clientX - rect.left, py = e.clientY - rect.top;
+
+            if (d.type === 'wipe') {
+              for (let i = Game.glitters.length - 1; i >= 0; i--) {
+                const gl = Game.glitters[i];
+                if (Math.hypot(px - gl.x, py - gl.y) < gl.r + 14) {
+                  gl.alpha -= 0.14;
+                  if (gl.alpha <= 0.12) Game.glitters.splice(i, 1);
+                }
+              }
+              return;
+            }
+
+            const pc = Game.pieces.find((p) => p.id === d.pieceId);
+            if (!pc) return;
+            if (Math.hypot(px - d.startX, py - d.startY) > 10) d.moved = true;
+            pc.x = px;
+            pc.y = py;
+          });
+
+          const endPtr = (e) => {
+            const d = this.drags.get(e.pointerId);
+            if (!d) return;
+            this.drags.delete(e.pointerId);
+            if (d.type !== 'piece') return;
+
+            const pc = Game.pieces.find((p) => p.id === d.pieceId);
+            if (!pc || !d.moved) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const { r, c } = View.pxToCell(e.clientX - rect.left, e.clientY - rect.top);
+            if (Game.canPieceMoveNow(pc)) {
+              const mv = Game.getLegalMovesForPiece(pc, false).find((m) => m.r === r && m.c === c);
+              if (mv) Game.executeMove(pc, mv);
+            }
+          };
+          canvas.addEventListener('pointerup', endPtr);
+          canvas.addEventListener('pointercancel', endPtr);
+
+          // HUD & Overlay Buttons
+          document.getElementById('tease-p1').addEventListener('pointerdown', (e) => { e.preventDefault(); Sound.unlock(); Game.fireTease(0); });
+          document.getElementById('tease-p2').addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            if (Game.settings.aiLevel === 0) { Sound.unlock(); Game.fireTease(1); }
+          });
+
+          const bindSeg = (id, cb) => {
+            document.querySelectorAll(`#${id} button`).forEach((b) => {
+              b.addEventListener('click', () => {
+                document.querySelectorAll(`#${id} button`).forEach((x) => x.classList.toggle('active', x === b));
+                cb(b);
+              });
+            });
+          };
+          bindSeg('seg-style', (b) => { Game.settings.style = b.dataset.st; });
+          bindSeg('seg-opp', (b) => { Game.settings.aiLevel = Number(b.dataset.ai); });
+          bindSeg('seg-size', (b) => { Game.settings.size = Number(b.dataset.sz); Game.initMatch(true); });
+          bindSeg('pause-ai-seg', (b) => { Game.settings.aiLevel = Number(b.dataset.ai); Game.syncHUD(); });
+
+          document.getElementById('btn-start').addEventListener('click', () => { Sound.unlock(); Game.initMatch(false); });
+          document.getElementById('btn-play-again').addEventListener('click', () => { Sound.unlock(); Game.initMatch(false); });
+          document.getElementById('btn-vic-menu').addEventListener('click', () => Game.initMatch(true));
+
+          const openLegend = () => document.getElementById('legend-overlay').classList.remove('hidden');
+          const closeLegend = () => document.getElementById('legend-overlay').classList.add('hidden');
+          document.getElementById('btn-start-legend').addEventListener('click', openLegend);
+          document.getElementById('leg-p1').addEventListener('click', openLegend);
+          document.getElementById('leg-p2').addEventListener('click', openLegend);
+          document.getElementById('btn-close-legend').addEventListener('click', closeLegend);
+          document.getElementById('btn-legend-ok').addEventListener('click', closeLegend);
+
+          document.getElementById('btn-menu').addEventListener('click', () => {
+            if (Game.mode === 'playing' || Game.mode === 'frenzy') {
+              Game._prevMode = Game.mode;
+              Game.mode = 'paused';
+              document.querySelectorAll('#pause-ai-seg button').forEach((b) => {
+                b.classList.toggle('active', Number(b.dataset.ai) === Game.settings.aiLevel);
+              });
+              document.getElementById('pause-overlay').classList.remove('hidden');
+            }
+          });
+
+          const resume = () => {
+            document.getElementById('pause-overlay').classList.add('hidden');
+            Game.mode = Game._prevMode || 'playing';
+          };
+          document.getElementById('btn-close-pause').addEventListener('click', resume);
+          document.getElementById('btn-resume').addEventListener('click', resume);
+          document.getElementById('btn-restart').addEventListener('click', () => Game.initMatch(false));
+          document.getElementById('btn-pause-menu').addEventListener('click', () => Game.initMatch(true));
+
+          const btnAudio = document.getElementById('btn-audio');
+          btnAudio.addEventListener('click', () => {
+            Sound.enabled = !Sound.enabled;
+            btnAudio.textContent = Sound.enabled ? '🔊 AUDIO: ON' : '🔇 AUDIO: OFF';
+            btnAudio.classList.toggle('on', Sound.enabled);
+          });
+
+          const btnHap = document.getElementById('btn-haptics');
+          btnHap.addEventListener('click', () => {
+            Sound.haptics = !Sound.haptics;
+            btnHap.textContent = Sound.haptics ? '📳 HAPTICS: ON' : '📳 HAPTICS: OFF';
+            btnHap.classList.toggle('on', Sound.haptics);
+          });
+        }
+      };
+
+      /* ============================================================
+         14. BOOTSTRAP & MULTI-STAGE RESIZE OBSERVERS
+      ============================================================ */
+      function boot() {
+        View.resize();
+        window.addEventListener('resize', () => View.resize());
+        window.addEventListener('orientationchange', () => setTimeout(() => View.resize(), 120));
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', () => View.resize());
+        if (typeof ResizeObserver !== 'undefined') {
+          const wrap = document.getElementById('arena-wrap');
+          if (wrap) new ResizeObserver(() => View.resize()).observe(wrap);
+        }
+
+        Input.init();
+        Game.initMatch(true);
+
+        requestAnimationFrame(() => View.resize());
+        setTimeout(() => View.resize(), 120);
+
+        Game.lastTs = performance.now();
+        requestAnimationFrame((t) => Game.loop(t));
+      }
+
+      if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', boot);
+      } else {
+        boot();
+      }
+    })();
+  </script>
+</body>
+</html>
