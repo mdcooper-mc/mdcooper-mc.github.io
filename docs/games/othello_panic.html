@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>OTHELLO // PANIC FLIP</title>
+  <style>
+    :root {
+      --bg-deep: #070913;
+      --bg-panel: rgba(13, 19, 34, 0.92);
+      --bg-cell: rgba(18, 27, 46, 0.88);
+      --border: rgba(148, 178, 224, 0.20);
+      --p1: #00f0ff;
+      --p1-glow: rgba(0, 240, 255, 0.50);
+      --p2: #ff2e93;
+      --p2-glow: rgba(255, 46, 147, 0.50);
+      --gold: #facc15;
+      --gold-glow: rgba(250, 204, 21, 0.65);
+      --crimson: #ff2a55;
+      --emerald: #10b981;
+      --violet: #c084fc;
+      --orange: #fb923c;
+      --text: #eef4ff;
+      --muted: #8b9bb8;
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --mono: 'SF Mono', 'Fira Code', 'Consolas', 'Roboto Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 20% 85%, rgba(0, 240, 255, 0.11) 0%, transparent 45%),
+        radial-gradient(circle at 80% 15%, rgba(255, 46, 147, 0.11) 0%, transparent 45%),
+        var(--bg-deep);
+      color: var(--text);
+      font-family: var(--sans);
+      touch-action: none;
+    }
+
+    /* Panic Mode Pulsing Screen Border */
+    body.panic-active::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 35;
+      box-shadow: inset 0 0 36px rgba(255, 42, 85, 0.85), inset 0 0 80px rgba(250, 204, 21, 0.45);
+      animation: panicPulse 0.36s infinite alternate;
+    }
+
+    @keyframes panicPulse {
+      from { opacity: 0.55; }
+      to { opacity: 1; }
+    }
+
+    /* Fullscreen Particle & FX Canvas (strictly non-blocking) */
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    /* Main Responsive Shell */
+    .shell {
+      width: 100%;
+      max-width: 620px;
+      height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding:
+        max(6px, env(safe-area-inset-top))
+        max(6px, env(safe-area-inset-right))
+        max(6px, env(safe-area-inset-bottom))
+        max(6px, env(safe-area-inset-left));
+      gap: 6px;
+      position: relative;
+      z-index: 5;
+    }
+
+    /* ============================================================
+       PLAYER HUDS (TOP = P2 ROTATED 180deg, BOTTOM = P1 UPRIGHT)
+    ============================================================ */
+    .hud {
+      width: 100%;
+      flex-shrink: 0;
+      border-radius: 14px;
+      padding: 7px 10px;
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .hud.p2-hud { transform: rotate(180deg); }
+
+    .hud.p1-hud.active-turn {
+      border-color: var(--p1);
+      box-shadow: 0 0 20px var(--p1-glow), inset 0 0 12px rgba(0, 240, 255, 0.12);
+    }
+
+    .hud.p2-hud.active-turn {
+      border-color: var(--p2);
+      box-shadow: 0 0 20px var(--p2-glow), inset 0 0 12px rgba(255, 46, 147, 0.12);
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .disc-mini {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .disc-mini.black {
+      background: radial-gradient(circle at 32% 28%, #4b5563 0%, #111827 52%, #030712 100%);
+      border: 1.5px solid var(--p1);
+      box-shadow: 0 0 10px var(--p1-glow);
+    }
+
+    .disc-mini.white {
+      background: radial-gradient(circle at 32% 28%, #ffffff 0%, #e2e8f0 56%, #94a3b8 100%);
+      border: 1.5px solid var(--p2);
+      box-shadow: 0 0 10px var(--p2-glow);
+    }
+
+    .p-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.9px;
+      color: var(--text);
+    }
+
+    .score-num {
+      font-family: var(--mono);
+      font-size: 20px;
+      font-weight: 900;
+      line-height: 1;
+      min-width: 32px;
+      text-align: center;
+    }
+
+    .p1-score { color: var(--p1); text-shadow: 0 0 10px var(--p1-glow); }
+    .p2-score { color: var(--p2); text-shadow: 0 0 10px var(--p2-glow); }
+
+    .status-pill {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      padding: 4px 9px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 170px;
+    }
+
+    .status-pill.p1-live { color: var(--p1); border-color: var(--p1); background: rgba(0, 240, 255, 0.12); }
+    .status-pill.p2-live { color: var(--p2); border-color: var(--p2); background: rgba(255, 46, 147, 0.12); }
+    .status-pill.panic-live { color: #fff; border-color: var(--gold); background: linear-gradient(90deg, var(--crimson), #f59e0b); }
+
+    .hud-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .hud-btn:active { transform: scale(0.92); }
+
+    /* Panic Mode 3.0s Countdown Bar inside each HUD */
+    .panic-bar-wrap {
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .panic-bar-wrap.show { display: flex; }
+
+    .panic-track {
+      flex: 1;
+      height: 7px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .panic-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--gold), var(--crimson));
+      border-radius: 99px;
+    }
+
+    .panic-time {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 900;
+      color: var(--gold);
+      min-width: 32px;
+      text-align: right;
+    }
+
+    /* Dominance Tug-of-War Bar */
+    .tug-bar {
+      width: min(95vw, calc(100dvh - 170px));
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      display: flex;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .tug-black {
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(90deg, #0284c7, var(--p1));
+      transition: width 0.25s ease;
+    }
+
+    .tug-white {
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(90deg, var(--p2), #f43f5e);
+      transition: width 0.25s ease;
+    }
+
+    /* ============================================================
+       BOARD CONTAINER & GRID CELLS (IN-PLACE MUTATED)
+    ============================================================ */
+    .board-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+    }
+
+    #board {
+      width: min(95vw, calc(100dvh - 170px));
+      height: min(95vw, calc(100dvh - 170px));
+      display: grid;
+      gap: 2px;
+      padding: 5px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(22, 33, 58, 0.95), rgba(10, 15, 28, 0.98));
+      border: 1.5px solid rgba(148, 195, 255, 0.24);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      position: relative;
+      touch-action: none;
+    }
+
+    .cell {
+      background: var(--bg-cell);
+      border-radius: 4px;
+      border: 1px solid rgba(148, 178, 224, 0.10);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: default;
+      overflow: hidden;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .cell.corner {
+      background: rgba(25, 38, 66, 0.95);
+      border-color: rgba(250, 204, 21, 0.22);
+    }
+
+    .cell.legal { cursor: pointer; }
+    .cell.legal-p1 { border-color: rgba(0, 240, 255, 0.45); background: rgba(0, 240, 255, 0.08); }
+    .cell.legal-p2 { border-color: rgba(255, 46, 147, 0.45); background: rgba(255, 46, 147, 0.08); }
+
+    .cell.panic-hit {
+      background: rgba(250, 204, 21, 0.28) !important;
+      border-color: var(--gold) !important;
+      box-shadow: inset 0 0 12px var(--gold-glow);
+    }
+
+    body.panic-active .cell.has-disc { cursor: pointer; }
+
+    /* Subtle Legal Move Indicator */
+    .legal-dot {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 44%;
+      height: 44%;
+      border-radius: 50%;
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 900;
+      pointer-events: none;
+      animation: dotPulse 1.2s infinite ease-in-out;
+    }
+
+    .cell.legal-p1 .legal-dot {
+      display: flex;
+      background: rgba(0, 240, 255, 0.22);
+      border: 1.5px solid var(--p1);
+      color: var(--p1);
+    }
+
+    .cell.legal-p2 .legal-dot {
+      display: flex;
+      background: rgba(255, 46, 147, 0.22);
+      border: 1.5px solid var(--p2);
+      color: var(--p2);
+    }
+
+    #board.size-14 .legal-dot {
+      width: 34%;
+      height: 34%;
+      font-size: 0;
+    }
+
+    @keyframes dotPulse {
+      0%, 100% { transform: scale(0.88); opacity: 0.65; }
+      50% { transform: scale(1.08); opacity: 1; }
+    }
+
+    /* Crafty Bonus Tile Badges */
+    .bonus-icon {
+      display: none;
+      position: absolute;
+      inset: 2px;
+      border-radius: 4px;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(10px, 2.5vw, 17px);
+      pointer-events: none;
+      z-index: 1;
+      animation: bonusFloat 1.8s infinite ease-in-out;
+    }
+
+    .cell.has-bonus .bonus-icon { display: flex; }
+    .cell.has-disc .bonus-icon { display: none; }
+
+    .cell.bonus-flip_all .bonus-icon { background: rgba(250, 204, 21, 0.16); border: 1px solid rgba(250, 204, 21, 0.6); box-shadow: inset 0 0 8px rgba(255, 46, 147, 0.35); }
+    .cell.bonus-double_turn .bonus-icon { background: rgba(0, 240, 255, 0.14); border: 1px solid rgba(0, 240, 255, 0.55); }
+    .cell.bonus-blast_cross .bonus-icon { background: rgba(251, 146, 60, 0.18); border: 1px solid rgba(251, 146, 60, 0.65); }
+    .cell.bonus-shield .bonus-icon { background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.6); }
+    .cell.bonus-vortex .bonus-icon { background: rgba(192, 132, 252, 0.16); border: 1px solid rgba(192, 132, 252, 0.6); }
+    .cell.bonus-mystery .bonus-icon { background: linear-gradient(135deg, rgba(0,240,255,0.18), rgba(255,46,147,0.18)); border: 1px solid rgba(250, 204, 21, 0.65); }
+
+    @keyframes bonusFloat {
+      0%, 100% { transform: scale(0.95); opacity: 0.85; }
+      50% { transform: scale(1.03); opacity: 1; }
+    }
+
+    /* 3D Glossy Obsidian (Black) & Pearl (White) Discs */
+    .disc {
+      display: none;
+      width: 82%;
+      height: 82%;
+      border-radius: 50%;
+      position: relative;
+      z-index: 2;
+      pointer-events: none;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .cell.has-disc .disc { display: block; }
+
+    .disc.black {
+      background: radial-gradient(circle at 30% 26%, #4b5563 0%, #141b29 48%, #04070f 100%);
+      border: 1.5px solid rgba(0, 240, 255, 0.72);
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.75), 0 0 8px rgba(0, 240, 255, 0.28), inset 0 2px 3px rgba(255, 255, 255, 0.22);
+    }
+
+    .disc.white {
+      background: radial-gradient(circle at 30% 26%, #ffffff 0%, #e2e8f0 52%, #94a3b8 100%);
+      border: 1.5px solid rgba(255, 46, 147, 0.72);
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.65), 0 0 8px rgba(255, 46, 147, 0.28), inset 0 -2px 4px rgba(0, 0, 0, 0.22);
+    }
+
+    /* Armoured Golden Lock Ring */
+    .disc.armoured {
+      box-shadow: 0 0 0 2.5px var(--gold), 0 0 12px var(--gold-glow) !important;
+    }
+
+    .disc.armoured::after {
+      content: '🛡️';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(7px, 1.8vw, 12px);
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9));
+    }
+
+    .disc.flip-anim {
+      animation: discFlip 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes discFlip {
+      0% { transform: scaleX(1) scale(1); }
+      45% { transform: scaleX(0.08) scale(1.16); }
+      100% { transform: scaleX(1) scale(1); }
+    }
+
+    .disc.drop-anim {
+      animation: discDrop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes discDrop {
+      0% { transform: scale(0.35); opacity: 0.4; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Dual-Oriented Floating Announcement Banners */
+    .banner {
+      position: absolute;
+      left: 50%;
+      z-index: 30;
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: rgba(8, 13, 25, 0.94);
+      border: 1.5px solid var(--gold);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #ffffff;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6);
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+
+    #banner-p1 { bottom: 10px; transform: translateX(-50%) scale(0.85); }
+    #banner-p2 { top: 10px; transform: translateX(-50%) rotate(180deg) scale(0.85); }
+    #banner-p1.show { opacity: 1; transform: translateX(-50%) scale(1); }
+    #banner-p2.show { opacity: 1; transform: translateX(-50%) rotate(180deg) scale(1); }
+
+    /* ============================================================
+       OVERLAYS (STRICT display:none WHEN HIDDEN)
+    ============================================================ */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(5, 8, 16, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
+      overflow-y: auto;
+    }
+
+    .overlay.hidden {
+      display: none !important;
+      pointer-events: none !important;
+    }
+
+    .half-card {
+      width: 100%;
+      max-width: 470px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(14, 21, 38, 0.96);
+      border: 1.5px solid var(--border);
+      text-align: center;
+    }
+
+    .half-card.p2-card { transform: rotate(180deg); border-color: var(--p2-glow); }
+    .half-card.p1-card { border-color: var(--p1-glow); }
+
+    .ov-kicker {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      margin-bottom: 3px;
+    }
+
+    .ov-title {
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 1.4px;
+      margin-bottom: 4px;
+    }
+
+    .ov-desc {
+      font-size: 11px;
+      line-height: 1.4;
+      color: #cbd5e1;
+    }
+
+    .centre-box {
+      width: 100%;
+      max-width: 390px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 6px 0;
+    }
+
+    .seg {
+      display: flex;
+      background: #070b14;
+      border-radius: 11px;
+      padding: 3px;
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+
+    .seg button {
+      flex: 1;
+      padding: 7px 6px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .seg button.active {
+      background: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.45);
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 13px 20px;
+      border-radius: 99px;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      background: linear-gradient(135deg, var(--p1), var(--p2));
+      color: #050914;
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 1.8px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .primary-btn:active { transform: scale(0.96); }
+
+    .secondary-btn {
+      width: 100%;
+      padding: 10px 16px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      cursor: pointer;
+    }
+
+    /* Settings & Legend Modal Cards */
+    .modal-card {
+      width: min(400px, 94vw);
+      margin: auto;
+      border-radius: 20px;
+      padding: 16px 18px;
+      background: rgba(14, 21, 38, 0.98);
+      border: 1.5px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .set-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .set-lbl {
+      font-size: 12px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .switch {
+      width: 42px;
+      height: 24px;
+      border-radius: 99px;
+      background: #070b14;
+      border: 1px solid var(--border);
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .switch::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #94a3b8;
+      transition: transform 0.16s ease, background 0.16s ease;
+    }
+
+    .switch.on { background: rgba(0, 240, 255, 0.25); border-color: var(--p1); }
+    .switch.on::after { transform: translateX(18px); background: #ffffff; }
+
+    .legend-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 7px 9px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 11px;
+      line-height: 1.35;
+      color: #cbd5e1;
+    }
+
+    .legend-ic { font-size: 18px; flex-shrink: 0; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .stat-cell {
+      padding: 6px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .stat-k { font-family: var(--mono); font-size: 8.5px; color: var(--muted); }
+    .stat-v { font-family: var(--mono); font-size: 15px; font-weight: 900; color: #fff; }
+  </style>
+</head>
+<body>
+  <canvas id="fx-canvas"></canvas>
+
+  <div class="shell">
+    <!-- PLAYER 2 HUD (TOP, ROTATED 180deg — PEARL WHITE / ROSE) -->
+    <header class="hud p2-hud" id="hud-p2">
+      <div class="hud-row">
+        <div class="hud-left">
+          <div class="disc-mini white"></div>
+          <div>
+            <div class="p-badge" id="p2-name">P2 WHITE</div>
+          </div>
+          <div class="score-num p2-score" id="score-p2">2</div>
+        </div>
+        <div class="status-pill" id="status-p2">WAITING</div>
+        <button type="button" class="hud-btn" id="btn-legend-top" title="Bonus Legend">?</button>
+      </div>
+      <div class="panic-bar-wrap" id="panic-wrap-p2">
+        <div class="panic-track"><div class="panic-fill" id="panic-fill-p2"></div></div>
+        <span class="panic-time" id="panic-time-p2">3.0s</span>
+      </div>
+    </header>
+
+    <!-- DOMINANCE TUG-OF-WAR BAR -->
+    <div class="tug-bar">
+      <div class="tug-black" id="tug-black"></div>
+      <div class="tug-white" id="tug-white"></div>
+    </div>
+
+    <!-- MAIN OTHELLO BOARD STAGE -->
+    <main class="board-stage">
+      <div id="board"></div>
+      <div id="banner-p2" class="banner">PANIC MODE!</div>
+      <div id="banner-p1" class="banner">PANIC MODE!</div>
+    </main>
+
+    <!-- PLAYER 1 HUD (BOTTOM, UPRIGHT — OBSIDIAN BLACK / CYAN) -->
+    <footer class="hud p1-hud" id="hud-p1">
+      <div class="panic-bar-wrap" id="panic-wrap-p1">
+        <div class="panic-track"><div class="panic-fill" id="panic-fill-p1"></div></div>
+        <span class="panic-time" id="panic-time-p1">3.0s</span>
+      </div>
+      <div class="hud-row">
+        <div class="hud-left">
+          <div class="disc-mini black"></div>
+          <div>
+            <div class="p-badge">P1 BLACK</div>
+          </div>
+          <div class="score-num p1-score" id="score-p1">2</div>
+        </div>
+        <div class="status-pill p1-live" id="status-p1">YOUR TURN</div>
+        <button type="button" class="hud-btn" id="btn-menu" title="Settings &amp; Menu">☰</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- START OVERLAY -->
+  <div id="start-overlay" class="overlay">
+    <div class="half-card p2-card">
+      <div class="ov-kicker" style="color:var(--p2)">PLAYER 2 • PEARL WHITE</div>
+      <div class="ov-title">OTHELLO // PANIC FLIP</div>
+      <div class="ov-desc">
+        Form <strong>5-in-a-row</strong> to trigger a <strong>3-Second Panic Frenzy</strong> — tap ANY counter to flip Black ↔ White! Claim glowing Bonus Tiles for Flip All, Blast Cross &amp; Armoured Shields.
+      </div>
+    </div>
+
+    <div class="centre-box">
+      <div class="seg" id="start-mode-seg">
+        <button type="button" data-ai="0" class="active">2P FACE-TO-FACE</button>
+        <button type="button" data-ai="1">1P vs AI</button>
+      </div>
+      <div class="seg" id="start-size-seg">
+        <button type="button" data-sz="8" class="active">8×8</button>
+        <button type="button" data-sz="10">10×10</button>
+        <button type="button" data-sz="12">12×12</button>
+        <button type="button" data-sz="14">14×14</button>
+      </div>
+      <div class="seg" id="start-bonus-seg">
+        <button type="button" data-bm="standard" class="active">BONUSES: STD</button>
+        <button type="button" data-bm="chaos">CHAOS</button>
+        <button type="button" data-bm="classic">CLASSIC</button>
+      </div>
+      <button type="button" id="btn-start" class="primary-btn">START MATCH</button>
+      <button type="button" id="btn-start-legend" class="secondary-btn">CRAFTY BONUS TILES LEGEND</button>
+    </div>
+
+    <div class="half-card p1-card">
+      <div class="ov-kicker" style="color:var(--p1)">PLAYER 1 • OBSIDIAN BLACK</div>
+      <div class="ov-title">OTHELLO // PANIC FLIP</div>
+      <div class="ov-desc">
+        Form <strong>5-in-a-row</strong> to trigger a <strong>3-Second Panic Frenzy</strong> — tap ANY counter to flip Black ↔ White! Claim glowing Bonus Tiles for Flip All, Blast Cross &amp; Armoured Shields.
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY OVERLAY -->
+  <div id="victory-overlay" class="overlay hidden">
+    <div class="half-card p2-card">
+      <div class="ov-kicker" id="vic-kicker-p2" style="color:var(--p2)">MATCH COMPLETE</div>
+      <div class="ov-title" id="vic-title-p2">WHITE WINS!</div>
+      <div class="stats-grid">
+        <div class="stat-cell"><div class="stat-k">PANIC FLIPS</div><div class="stat-v" id="vs-panic-p2">0</div></div>
+        <div class="stat-cell"><div class="stat-k">BONUSES</div><div class="stat-v" id="vs-bonus-p2">0</div></div>
+        <div class="stat-cell"><div class="stat-k">MAX FLIP</div><div class="stat-v" id="vs-max-p2">0</div></div>
+      </div>
+    </div>
+
+    <div class="centre-box">
+      <div id="vic-score-mid" style="text-align:center;font-family:var(--mono);font-size:20px;font-weight:900;color:var(--gold)">BLACK 32 — 32 WHITE</div>
+      <button type="button" id="btn-rematch" class="primary-btn">REMATCH</button>
+      <button type="button" id="btn-change-board" class="secondary-btn">CHANGE BOARD / MODE</button>
+    </div>
+
+    <div class="half-card p1-card">
+      <div class="ov-kicker" id="vic-kicker-p1" style="color:var(--p1)">MATCH COMPLETE</div>
+      <div class="ov-title" id="vic-title-p1">BLACK WINS!</div>
+      <div class="stats-grid">
+        <div class="stat-cell"><div class="stat-k">PANIC FLIPS</div><div class="stat-v" id="vs-panic-p1">0</div></div>
+        <div class="stat-cell"><div class="stat-k">BONUSES</div><div class="stat-v" id="vs-bonus-p1">0</div></div>
+        <div class="stat-cell"><div class="stat-k">MAX FLIP</div><div class="stat-v" id="vs-max-p1">0</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settings-overlay" class="overlay hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span style="font-family:var(--mono);font-size:14px;font-weight:900;letter-spacing:1.5px">MATCH SETTINGS</span>
+        <button type="button" class="hud-btn" id="btn-close-settings">✕</button>
+      </div>
+
+      <div class="set-row">
+        <span class="set-lbl">Board Size</span>
+        <div class="seg" id="set-size-seg" style="width:205px">
+          <button type="button" data-sz="8">8×8</button>
+          <button type="button" data-sz="10">10×10</button>
+          <button type="button" data-sz="12">12×12</button>
+          <button type="button" data-sz="14">14×14</button>
+        </div>
+      </div>
+
+      <div class="set-row">
+        <span class="set-lbl">Opponent</span>
+        <div class="seg" id="set-ai-seg" style="width:205px">
+          <button type="button" data-ai="0">2P</button>
+          <button type="button" data-ai="1">EASY</button>
+          <button type="button" data-ai="2">TACTIC</button>
+          <button type="button" data-ai="3">RUTH</button>
+        </div>
+      </div>
+
+      <div class="set-row">
+        <span class="set-lbl">Bonus Tiles</span>
+        <div class="seg" id="set-bonus-seg" style="width:205px">
+          <button type="button" data-bm="standard">STD</button>
+          <button type="button" data-bm="chaos">CHAOS</button>
+          <button type="button" data-bm="classic">OFF</button>
+        </div>
+      </div>
+
+      <div class="set-row">
+        <span class="set-lbl">Panic Rule</span>
+        <div class="seg" id="set-panic-seg" style="width:205px">
+          <button type="button" data-pr="both">BRAWL (BOTH)</button>
+          <button type="button" data-pr="solo">SOLO BLITZ</button>
+        </div>
+      </div>
+
+      <div class="set-row">
+        <span class="set-lbl">Legal Move Hints</span>
+        <div id="sw-hints" class="switch on"></div>
+      </div>
+
+      <div class="set-row">
+        <span class="set-lbl">Audio FX</span>
+        <div id="sw-audio" class="switch on"></div>
+      </div>
+
+      <div class="set-row">
+        <span class="set-lbl">Haptics</span>
+        <div id="sw-haptics" class="switch on"></div>
+      </div>
+
+      <button type="button" id="btn-open-legend" class="secondary-btn">BONUS TILES LEGEND</button>
+      <button type="button" id="btn-apply-settings" class="primary-btn">APPLY &amp; NEW MATCH</button>
+    </div>
+  </div>
+
+  <!-- CRAFTY BONUS TILES LEGEND MODAL -->
+  <div id="legend-overlay" class="overlay hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span style="font-family:var(--mono);font-size:13px;font-weight:900;letter-spacing:1.4px;color:var(--gold)">CRAFTY BONUS TILES &amp; PANIC</span>
+        <button type="button" class="hud-btn" id="btn-close-legend">✕</button>
+      </div>
+      <div class="legend-item"><span class="legend-ic">🔥</span><div><strong>5-in-a-Row Panic Mode (3.0s):</strong> Forming 5+ counters in a straight line launches a 3-second real-time frenzy — tap ANY counter to flip Black ↔ White!</div></div>
+      <div class="legend-item"><span class="legend-ic">⚡</span><div><strong>Flip All:</strong> Sends a radial shockwave across the board, inverting EVERY unarmoured Black ↔ White counter!</div></div>
+      <div class="legend-item"><span class="legend-ic">✨</span><div><strong>Double Turn:</strong> Grants you an immediate extra turn.</div></div>
+      <div class="legend-item"><span class="legend-ic">💣</span><div><strong>Blast Cross:</strong> Converts all unarmoured enemy counters within a 2-cell plus &amp; 3×3 zone to your colour.</div></div>
+      <div class="legend-item"><span class="legend-ic">🛡️</span><div><strong>Anchor Shield:</strong> Makes your placed disc + up to 2 adjacent friendly discs <strong>Armoured</strong> (immune to normal flips; 2 taps in Panic).</div></div>
+      <div class="legend-item"><span class="legend-ic">🌀</span><div><strong>Vortex Steal:</strong> Fires plasma arcs to steal 2 random unarmoured enemy counters (favouring edges).</div></div>
+      <div class="legend-item"><span class="legend-ic">🎲</span><div><strong>Mystery Vault:</strong> Triggers Mini Panic (2s), Row/Col Laser Sweep, Swap 3 Discs, or instant Corner Claim!</div></div>
+      <button type="button" id="btn-legend-ok" class="primary-btn">GOT IT</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ============================================================
+         1. SINGLE SOURCE OF TRUTH: CONFIG & STATE
+      ============================================================ */
+      const CONFIG = Object.freeze({
+        EMPTY: 0,
+        BLACK: 1, // Player 1 (Bottom, Cyan aura)
+        WHITE: 2, // Player 2 (Top, Rose aura)
+        DIRS: [
+          [-1, -1], [-1, 0], [-1, 1],
+          [0, -1],           [0, 1],
+          [1, -1],  [1, 0],  [1, 1]
+        ],
+        LINE_AXES: [[0, 1], [1, 0], [1, 1], [1, -1]],
+        PANIC_DURATION: 3.0,
+        MINI_PANIC_DURATION: 2.0,
+        PANIC_COOLDOWN: 0.85,
+        BONUS_INFO: {
+          flip_all:    { icon: '⚡', name: 'FLIP ALL!',    col: '#facc15' },
+          double_turn: { icon: '✨', name: 'DOUBLE TURN!', col: '#00f0ff' },
+          blast_cross: { icon: '💣', name: 'BLAST CROSS!', col: '#fb923c' },
+          shield:      { icon: '🛡️', name: 'ANCHOR SHIELD!', col: '#10b981' },
+          vortex:      { icon: '🌀', name: 'VORTEX STEAL!', col: '#c084fc' },
+          mystery:     { icon: '🎲', name: 'MYSTERY VAULT!', col: '#facc15' }
+        }
+      });
+
+      const STATE = {
+        mode: 'start', // 'start' | 'playing' | 'panic' | 'cooldown' | 'gameover'
+        settings: {
+          size: 8,
+          aiLevel: 0,          // 0 = 2P, 1 = Easy, 2 = Tactical, 3 = Ruthless
+          bonusMode: 'standard', // 'standard' | 'chaos' | 'classic'
+          panicRule: 'both',   // 'both' | 'solo'
+          showHints: true,
+          audio: true,
+          haptics: true
+        },
+        board: [],      // size x size: 0, 1, 2
+        armoured: [],   // size x size: boolean
+        bonuses: [],    // size x size: null | bonusType
+        turn: 1,
+        turnCount: 0,
+        legalMoves: new Map(), // "r,c" -> Array of [fr, fc]
+        triggeredLines: new Set(),
+        panic: {
+          timer: 0,
+          maxDur: 3.0,
+          owner: 1,
+          flips: 0,
+          tickCD: 0,
+          aiTapCD: 0.45
+        },
+        cooldownTimer: 0,
+        aiMoveTimer: 0,
+        stats: {
+          panicTriggers: 0,
+          panicFlips: 0,
+          bonusesClaimed: 0,
+          maxFlip: 0
+        }
+      };
+
+      // Pre-built DOM cell cache for in-place mutations
+      let CELL_DOM = [];
+
+      /* ============================================================
+         2. SAFE PROCEDURAL WEB AUDIO SYNTHESISER & HAPTICS
+      ============================================================ */
+      const Sound = {
+        ctx: null,
+        unlock() {
+          try {
+            if (!this.ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) this.ctx = new AC();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(() => {});
+            }
+          } catch (e) { this.ctx = null; }
+        },
+        vibrate(pattern) {
+          if (!STATE.settings.haptics || !navigator.vibrate) return;
+          try { navigator.vibrate(pattern); } catch (e) {}
+        },
+        tone(f1, f2, dur, type, vol) {
+          if (!STATE.settings.audio) return;
+          this.unlock();
+          if (!this.ctx) return;
+          try {
+            const t = this.ctx.currentTime;
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = type || 'triangle';
+            o.frequency.setValueAtTime(f1, t);
+            o.frequency.exponentialRampToValueAtTime(Math.max(25, f2), t + dur);
+            g.gain.setValueAtTime(vol || 0.14, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+            o.connect(g);
+            g.connect(this.ctx.destination);
+            o.start(t);
+            o.stop(t + dur + 0.01);
+          } catch (e) {}
+        },
+        drop() { this.tone(240, 95, 0.07, 'sine', 0.16); },
+        flipChime(idx) {
+          const f = 380 + Math.min(12, idx) * 48;
+          setTimeout(() => this.tone(f, f * 1.12, 0.08, 'triangle', 0.10), Math.min(360, idx * 35));
+        },
+        panicSiren() {
+          this.tone(420, 880, 0.18, 'sawtooth', 0.15);
+          setTimeout(() => this.tone(880, 420, 0.18, 'sawtooth', 0.13), 180);
+        },
+        panicTick() { this.tone(760, 520, 0.05, 'square', 0.08); },
+        panicPop(combo) {
+          const f = 360 + Math.min(18, combo) * 42;
+          this.tone(f, f * 1.35, 0.07, 'triangle', 0.14);
+        },
+        flipAll() {
+          this.tone(120, 38, 0.45, 'sawtooth', 0.20);
+          setTimeout(() => this.tone(320, 1280, 0.40, 'sine', 0.14), 90);
+        },
+        blast() { this.tone(160, 36, 0.28, 'sawtooth', 0.19); },
+        sparkle() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            setTimeout(() => this.tone(f, f * 1.05, 0.18, 'triangle', 0.13), i * 55);
+          });
+        },
+        vortex() { this.tone(740, 210, 0.24, 'sine', 0.15); },
+        shield() { this.tone(440, 660, 0.18, 'triangle', 0.14); },
+        settle() { this.tone(520, 260, 0.25, 'sine', 0.14); }
+      };
+
+      /* ============================================================
+         3. CANVAS 2D FX ENGINE (SHOCKWAVES, ARCS, SPARKS)
+      ============================================================ */
+      const FX = {
+        canvas: document.getElementById('fx-canvas'),
+        ctx: null,
+        w: 0, h: 0, dpr: 1,
+        particles: [],
+        rings: [],
+        arcs: [],
+
+        init() {
+          this.ctx = this.canvas.getContext('2d');
+          this.resize();
+          window.addEventListener('resize', () => this.resize());
+        },
+
+        resize() {
+          this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+          this.w = window.innerWidth;
+          this.h = window.innerHeight;
+          this.canvas.width = Math.floor(this.w * this.dpr);
+          this.canvas.height = Math.floor(this.h * this.dpr);
+          this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        },
+
+        cellCentre(r, c) {
+          const el = CELL_DOM[r] && CELL_DOM[r][c] && CELL_DOM[r][c].cellEl;
+          if (!el) return { x: this.w / 2, y: this.h / 2 };
+          const rect = el.getBoundingClientRect();
+          return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        },
+
+        burstAtCell(r, c, color, count) {
+          const p = this.cellCentre(r, c);
+          this.burst(p.x, p.y, color, count || 12);
+        },
+
+        burst(x, y, color, count) {
+          for (let i = 0; i < count; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const spd = 55 + Math.random() * 190;
+            this.particles.push({
+              x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+              r: 1.8 + Math.random() * 3.0, color, life: 0.35 + Math.random() * 0.30
+            });
+          }
+        },
+
+        ringAtCell(r, c, color, maxR) {
+          const p = this.cellCentre(r, c);
+          this.rings.push({ x: p.x, y: p.y, r: 8, maxR: maxR || 120, color, life: 1.0 });
+        },
+
+        arcBetween(r1, c1, r2, c2, color) {
+          const a = this.cellCentre(r1, c1);
+          const b = this.cellCentre(r2, c2);
+          this.arcs.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, color, life: 0.42 });
+        },
+
+        step(dt) {
+          const c = this.ctx;
+          if (!c) return;
+          c.clearRect(0, 0, this.w, this.h);
+
+          for (let i = this.rings.length - 1; i >= 0; i--) {
+            const rg = this.rings[i];
+            rg.life -= dt * 2.1;
+            rg.r += (rg.maxR - rg.r) * Math.min(1, dt * 8);
+            c.strokeStyle = rg.color;
+            c.globalAlpha = Math.max(0, rg.life);
+            c.lineWidth = 3.5;
+            c.beginPath();
+            c.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+            c.stroke();
+            if (rg.life <= 0) this.rings.splice(i, 1);
+          }
+
+          for (let i = this.arcs.length - 1; i >= 0; i--) {
+            const ar = this.arcs[i];
+            ar.life -= dt;
+            c.strokeStyle = ar.color;
+            c.shadowColor = ar.color;
+            c.shadowBlur = 12;
+            c.globalAlpha = Math.max(0, ar.life * 2.4);
+            c.lineWidth = 3.5;
+            c.beginPath();
+            c.moveTo(ar.x1, ar.y1);
+            c.lineTo((ar.x1 + ar.x2) / 2 + (Math.random() - 0.5) * 18, (ar.y1 + ar.y2) / 2 + (Math.random() - 0.5) * 18);
+            c.lineTo(ar.x2, ar.y2);
+            c.stroke();
+            c.shadowBlur = 0;
+            if (ar.life <= 0) this.arcs.splice(i, 1);
+          }
+
+          for (let i = this.particles.length - 1; i >= 0; i--) {
+            const pt = this.particles[i];
+            pt.life -= dt;
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            pt.vx *= 0.93;
+            pt.vy *= 0.93;
+            c.fillStyle = pt.color;
+            c.globalAlpha = Math.max(0, pt.life * 2.2);
+            c.beginPath();
+            c.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+            c.fill();
+            if (pt.life <= 0) this.particles.splice(i, 1);
+          }
+          c.globalAlpha = 1;
+        }
+      };
+
+      /* ============================================================
+         4. OTHELLO CORE ENGINE & BONUS GENERATION
+      ============================================================ */
+      function inBounds(r, c) {
+        return r >= 0 && r < STATE.settings.size && c >= 0 && c < STATE.settings.size;
+      }
+
+      function computeLegalMoves(player) {
+        const opp = player === CONFIG.BLACK ? CONFIG.WHITE : CONFIG.BLACK;
+        const N = STATE.settings.size;
+        const moves = new Map();
+
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (STATE.board[r][c] !== CONFIG.EMPTY) continue;
+            const flips = [];
+
+            for (const [dr, dc] of CONFIG.DIRS) {
+              const line = [];
+              let nr = r + dr, nc = c + dc;
+              while (inBounds(nr, nc) && STATE.board[nr][nc] === opp) {
+                if (STATE.armoured[nr][nc]) { line.length = 0; break; } // Armoured counters block normal bracketing
+                line.push([nr, nc]);
+                nr += dr;
+                nc += dc;
+              }
+              if (line.length > 0 && inBounds(nr, nc) && STATE.board[nr][nc] === player) {
+                for (const cell of line) flips.push(cell);
+              }
+            }
+
+            if (flips.length > 0) moves.set(`${r},${c}`, flips);
+          }
+        }
+        return moves;
+      }
+
+      function populateBonuses() {
+        const N = STATE.settings.size;
+        STATE.bonuses = Array.from({ length: N }, () => Array(N).fill(null));
+        if (STATE.settings.bonusMode === 'classic') return;
+
+        const mid = N / 2;
+        const isForbidden = (r, c) => {
+          if ((r === 0 || r === N - 1) && (c === 0 || c === N - 1)) return true; // Never on 4 corners
+          if ((r === mid - 1 || r === mid) && (c === mid - 1 || c === mid)) return true; // Never on 4 starting centre discs
+          return false;
+        };
+
+        // Build symmetrical candidate pairs (r, c) & (N-1-r, N-1-c)
+        const pairs = [];
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            const mr = N - 1 - r, mc = N - 1 - c;
+            if (r > mr || (r === mr && c >= mc)) continue;
+            if (isForbidden(r, c) || isForbidden(mr, mc)) continue;
+            pairs.push([[r, c], [mr, mc]]);
+          }
+        }
+
+        // Shuffle candidate pairs
+        for (let i = pairs.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const t = pairs[i]; pairs[i] = pairs[j]; pairs[j] = t;
+        }
+
+        const pairTarget = { 8: 3, 10: 5, 12: 7, 14: 9 }[N] || 3;
+        const pool = ['double_turn', 'blast_cross', 'shield', 'vortex', 'mystery'];
+        const flipAllCount = N >= 12 ? 2 : 1;
+
+        let placedFlipAll = 0;
+        for (let i = 0; i < Math.min(pairTarget, pairs.length); i++) {
+          const [[r1, c1], [r2, c2]] = pairs[i];
+          if (placedFlipAll < flipAllCount) {
+            STATE.bonuses[r1][c1] = 'flip_all';
+            placedFlipAll++;
+            if (placedFlipAll < flipAllCount) {
+              STATE.bonuses[r2][c2] = 'flip_all';
+              placedFlipAll++;
+            } else {
+              STATE.bonuses[r2][c2] = 'mystery';
+            }
+          } else {
+            const type = pool[i % pool.length];
+            STATE.bonuses[r1][c1] = type;
+            STATE.bonuses[r2][c2] = type;
+          }
+        }
+      }
+
+      function spawnChaosMystery() {
+        const N = STATE.settings.size;
+        const empties = [];
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (STATE.board[r][c] === CONFIG.EMPTY && !STATE.bonuses[r][c]) {
+              if ((r === 0 || r === N - 1) && (c === 0 || c === N - 1)) continue;
+              empties.push([r, c]);
+            }
+          }
+        }
+        if (empties.length === 0) return;
+        const [r, c] = empties[Math.floor(Math.random() * empties.length)];
+        STATE.bonuses[r][c] = 'mystery';
+        syncCellDOM(r, c);
+        FX.ringAtCell(r, c, '#facc15', 56);
+      }
+
+      /* ============================================================
+         5. DOM BOARD CONSTRUCTION (ONCE PER MATCH) & IN-PLACE SYNC
+      ============================================================ */
+      function buildBoardDOM() {
+        const N = STATE.settings.size;
+        const boardEl = document.getElementById('board');
+        boardEl.innerHTML = '';
+        boardEl.className = `size-${N}`;
+        boardEl.style.gridTemplateColumns = `repeat(${N}, 1fr)`;
+        boardEl.style.gridTemplateRows = `repeat(${N}, 1fr)`;
+
+        CELL_DOM = [];
+        for (let r = 0; r < N; r++) {
+          const rowArr = [];
+          for (let c = 0; c < N; c++) {
+            const cellEl = document.createElement('div');
+            cellEl.className = 'cell';
+            if ((r === 0 || r === N - 1) && (c === 0 || c === N - 1)) cellEl.classList.add('corner');
+
+            const bonusEl = document.createElement('div');
+            bonusEl.className = 'bonus-icon';
+
+            const dotEl = document.createElement('div');
+            dotEl.className = 'legal-dot';
+
+            const discEl = document.createElement('div');
+            discEl.className = 'disc';
+
+            cellEl.appendChild(bonusEl);
+            cellEl.appendChild(dotEl);
+            cellEl.appendChild(discEl);
+
+            cellEl.addEventListener('pointerdown', (e) => {
+              e.preventDefault();
+              Sound.unlock();
+              handleCellPointerDown(r, c, e.clientY);
+            });
+
+            boardEl.appendChild(cellEl);
+            rowArr.push({ cellEl, bonusEl, dotEl, discEl });
+          }
+          CELL_DOM.push(rowArr);
+        }
+      }
+
+      function syncCellDOM(r, c, animType) {
+        const node = CELL_DOM[r] && CELL_DOM[r][c];
+        if (!node) return;
+        const val = STATE.board[r][c];
+        const arm = STATE.armoured[r][c];
+        const bType = STATE.bonuses[r][c];
+        const key = `${r},${c}`;
+        const legalFlips = STATE.mode === 'playing' ? STATE.legalMoves.get(key) : null;
+
+        node.cellEl.classList.toggle('has-disc', val !== CONFIG.EMPTY);
+        node.cellEl.classList.toggle('has-bonus', !!bType && val === CONFIG.EMPTY);
+
+        // Bonus classes & tooltip
+        node.cellEl.classList.remove('bonus-flip_all', 'bonus-double_turn', 'bonus-blast_cross', 'bonus-shield', 'bonus-vortex', 'bonus-mystery');
+        if (bType && val === CONFIG.EMPTY) {
+          const info = CONFIG.BONUS_INFO[bType];
+          node.cellEl.classList.add(`bonus-${bType}`);
+          node.bonusEl.textContent = info.icon;
+          node.cellEl.title = info.name;
+        } else {
+          node.cellEl.title = '';
+        }
+
+        // Legal move markers
+        const showHint = STATE.settings.showHints && !!legalFlips && !(STATE.turn === CONFIG.WHITE && STATE.settings.aiLevel > 0);
+        node.cellEl.classList.toggle('legal', !!legalFlips);
+        node.cellEl.classList.toggle('legal-p1', showHint && STATE.turn === CONFIG.BLACK);
+        node.cellEl.classList.toggle('legal-p2', showHint && STATE.turn === CONFIG.WHITE);
+        node.dotEl.textContent = (showHint && STATE.settings.size < 14) ? String(legalFlips.length) : '';
+
+        // Disc visual
+        node.discEl.className = 'disc' +
+          (val === CONFIG.BLACK ? ' black' : (val === CONFIG.WHITE ? ' white' : '')) +
+          (arm ? ' armoured' : '');
+
+        if (animType === 'drop') {
+          void node.discEl.offsetWidth;
+          node.discEl.classList.add('drop-anim');
+        } else if (animType === 'flip') {
+          void node.discEl.offsetWidth;
+          node.discEl.classList.add('flip-anim');
+        }
+      }
+
+      function syncAllCells() {
+        const N = STATE.settings.size;
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) syncCellDOM(r, c);
+        }
+      }
+
+      function countDiscs() {
+        let b = 0, w = 0;
+        const N = STATE.settings.size;
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (STATE.board[r][c] === CONFIG.BLACK) b++;
+            else if (STATE.board[r][c] === CONFIG.WHITE) w++;
+          }
+        }
+        return { b, w };
+      }
+
+      function syncHUD() {
+        const { b, w } = countDiscs();
+        document.getElementById('score-p1').textContent = b;
+        document.getElementById('score-p2').textContent = w;
+
+        const aiNames = ['P2 WHITE', 'AI EASY', 'AI TACTICAL', 'AI RUTHLESS'];
+        document.getElementById('p2-name').textContent = aiNames[STATE.settings.aiLevel] || 'P2 WHITE';
+
+        const total = Math.max(1, b + w);
+        document.getElementById('tug-black').style.width = `${(b / total) * 100}%`;
+        document.getElementById('tug-white').style.width = `${(w / total) * 100}%`;
+
+        const h1 = document.getElementById('hud-p1');
+        const h2 = document.getElementById('hud-p2');
+        const s1 = document.getElementById('status-p1');
+        const s2 = document.getElementById('status-p2');
+
+        h1.classList.toggle('active-turn', STATE.mode === 'playing' && STATE.turn === CONFIG.BLACK);
+        h2.classList.toggle('active-turn', STATE.mode === 'playing' && STATE.turn === CONFIG.WHITE);
+
+        if (STATE.mode === 'panic') {
+          s1.className = 'status-pill panic-live';
+          s2.className = 'status-pill panic-live';
+          s1.textContent = '🔥 PANIC FLIP!';
+          s2.textContent = '🔥 PANIC FLIP!';
+        } else if (STATE.mode === 'cooldown') {
+          s1.className = 'status-pill';
+          s2.className = 'status-pill';
+          s1.textContent = 'PANIC OVER!';
+          s2.textContent = 'PANIC OVER!';
+        } else {
+          s1.className = 'status-pill' + (STATE.turn === CONFIG.BLACK ? ' p1-live' : '');
+          s2.className = 'status-pill' + (STATE.turn === CONFIG.WHITE ? ' p2-live' : '');
+          s1.textContent = STATE.turn === CONFIG.BLACK ? 'YOUR TURN' : 'WAITING';
+          s2.textContent = STATE.turn === CONFIG.WHITE ? (STATE.settings.aiLevel > 0 ? 'THINKING...' : 'YOUR TURN') : 'WAITING';
+        }
+      }
+
+      function showBanner(text, color, durMs) {
+        ['banner-p1', 'banner-p2'].forEach((id) => {
+          const el = document.getElementById(id);
+          el.textContent = text;
+          el.style.borderColor = color || 'var(--gold)';
+          el.classList.add('show');
+          clearTimeout(el._t);
+          el._t = setTimeout(() => el.classList.remove('show'), durMs || 1600);
+        });
+      }
+
+      /* ============================================================
+         6. MOVE EXECUTION, CRAFTY BONUSES & 5-IN-A-ROW PANIC MODE
+      ============================================================ */
+      function handleCellPointerDown(r, c, clientY) {
+        if (STATE.mode === 'panic') {
+          handlePanicTap(r, c, clientY);
+          return;
+        }
+        if (STATE.mode !== 'playing') return;
+        if (STATE.turn === CONFIG.WHITE && STATE.settings.aiLevel > 0) return;
+
+        const key = `${r},${c}`;
+        if (!STATE.legalMoves.has(key)) return;
+        executeMove(r, c);
+      }
+
+      function executeMove(r, c) {
+        const player = STATE.turn;
+        const flips = STATE.legalMoves.get(`${r},${c}`) || [];
+        const pCol = player === CONFIG.BLACK ? '#00f0ff' : '#ff2e93';
+
+        STATE.board[r][c] = player;
+        STATE.turnCount++;
+        Sound.drop();
+        Sound.vibrate(10);
+        syncCellDOM(r, c, 'drop');
+
+        const touchedCells = [[r, c]];
+        flips.forEach(([fr, fc], idx) => {
+          STATE.board[fr][fc] = player;
+          touchedCells.push([fr, fc]);
+          Sound.flipChime(idx);
+          syncCellDOM(fr, fc, 'flip');
+          FX.burstAtCell(fr, fc, pCol, 6);
+        });
+
+        if (flips.length > STATE.stats.maxFlip) STATE.stats.maxFlip = flips.length;
+
+        // Consume Crafty Bonus Tile if present
+        let extraTurn = false;
+        let bonusMiniPanic = false;
+        const bType = STATE.bonuses[r][c];
+        if (bType) {
+          STATE.bonuses[r][c] = null;
+          STATE.stats.bonusesClaimed++;
+          const res = triggerBonusTile(bType, r, c, player);
+          if (res.extraTurn) extraTurn = true;
+          if (res.miniPanic) bonusMiniPanic = true;
+        }
+
+        // Chaos Mode: Spawn fresh Mystery Vault every 10 turns
+        if (STATE.settings.bonusMode === 'chaos' && STATE.turnCount % 10 === 0) {
+          spawnChaosMystery();
+        }
+
+        // Check for fresh 5-in-a-Row Panic Mode!
+        const panicLine = findFreshFiveInARow(player, touchedCells);
+
+        // Determine next turn (unless extraTurn granted)
+        STATE.turn = extraTurn ? player : (player === CONFIG.BLACK ? CONFIG.WHITE : CONFIG.BLACK);
+
+        if (panicLine) {
+          startPanicMode(player, CONFIG.PANIC_DURATION, panicLine, '🔥 5-IN-A-ROW! PANIC MODE!');
+        } else if (bonusMiniPanic) {
+          startPanicMode(player, CONFIG.MINI_PANIC_DURATION, [[r, c]], '🎲 MYSTERY MINI PANIC!');
+        } else {
+          advanceTurnState();
+        }
+      }
+
+      function triggerBonusTile(type, r, c, player) {
+        const opp = player === CONFIG.BLACK ? CONFIG.WHITE : CONFIG.BLACK;
+        const N = STATE.settings.size;
+        const pCol = player === CONFIG.BLACK ? '#00f0ff' : '#ff2e93';
+
+        if (type === 'flip_all') {
+          Sound.flipAll();
+          Sound.vibrate([25, 30, 50]);
+          FX.ringAtCell(r, c, '#facc15', Math.max(FX.w, FX.h) * 0.65);
+          showBanner('⚡ FLIP ALL! BOARD INVERTED!', '#facc15', 1800);
+          for (let rr = 0; rr < N; rr++) {
+            for (let cc = 0; cc < N; cc++) {
+              if (STATE.board[rr][cc] !== CONFIG.EMPTY && !STATE.armoured[rr][cc]) {
+                STATE.board[rr][cc] = STATE.board[rr][cc] === CONFIG.BLACK ? CONFIG.WHITE : CONFIG.BLACK;
+                syncCellDOM(rr, cc, 'flip');
+              }
+            }
+          }
+          return {};
+        }
+
+        if (type === 'double_turn') {
+          Sound.sparkle();
+          Sound.vibrate([15, 20, 15]);
+          FX.ringAtCell(r, c, '#00f0ff', 90);
+          showBanner('✨ DOUBLE TURN GRANTED!', '#00f0ff', 1500);
+          return { extraTurn: true };
+        }
+
+        if (type === 'blast_cross') {
+          Sound.blast();
+          Sound.vibrate([25, 20, 35]);
+          FX.ringAtCell(r, c, '#fb923c', 120);
+          showBanner('💣 BLAST CROSS!', '#fb923c', 1500);
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              const isPlus = (dr === 0 || dc === 0);
+              const isDiag1 = (Math.abs(dr) <= 1 && Math.abs(dc) <= 1);
+              if (!isPlus && !isDiag1) continue;
+              const nr = r + dr, nc = c + dc;
+              if (inBounds(nr, nc) && STATE.board[nr][nc] === opp && !STATE.armoured[nr][nc]) {
+                STATE.board[nr][nc] = player;
+                syncCellDOM(nr, nc, 'flip');
+                FX.burstAtCell(nr, nc, '#fb923c', 8);
+              }
+            }
+          }
+          return {};
+        }
+
+        if (type === 'shield') {
+          Sound.shield();
+          Sound.vibrate(20);
+          STATE.armoured[r][c] = true;
+          syncCellDOM(r, c);
+          let count = 0;
+          for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+            const nr = r + dr, nc = c + dc;
+            if (count < 2 && inBounds(nr, nc) && STATE.board[nr][nc] === player && !STATE.armoured[nr][nc]) {
+              STATE.armoured[nr][nc] = true;
+              syncCellDOM(nr, nc);
+              FX.burstAtCell(nr, nc, '#10b981', 8);
+              count++;
+            }
+          }
+          FX.ringAtCell(r, c, '#10b981', 85);
+          showBanner('🛡️ ANCHOR SHIELD ARMOURED!', '#10b981', 1500);
+          return {};
+        }
+
+        if (type === 'vortex') {
+          Sound.vortex();
+          Sound.vibrate([15, 25, 15]);
+          const targets = [];
+          for (let rr = 0; rr < N; rr++) {
+            for (let cc = 0; cc < N; cc++) {
+              if (STATE.board[rr][cc] === opp && !STATE.armoured[rr][cc]) {
+                const isEdge = (rr === 0 || rr === N - 1 || cc === 0 || cc === N - 1);
+                targets.push({ r: rr, c: cc, w: isEdge ? 3 : 1 });
+              }
+            }
+          }
+          targets.sort((a, b) => (b.w * Math.random()) - (a.w * Math.random()));
+          const picks = targets.slice(0, 2);
+          for (const pk of picks) {
+            STATE.board[pk.r][pk.c] = player;
+            syncCellDOM(pk.r, pk.c, 'flip');
+            FX.arcBetween(r, c, pk.r, pk.c, '#c084fc');
+            FX.burstAtCell(pk.r, pk.c, pCol, 10);
+          }
+          showBanner('🌀 VORTEX STEAL!', '#c084fc', 1500);
+          return {};
+        }
+
+        if (type === 'mystery') {
+          const roll = Math.floor(Math.random() * 4);
+          if (roll === 0) {
+            return { miniPanic: true };
+          } else if (roll === 1) {
+            // Row or Column Laser Sweep
+            Sound.vortex();
+            const doRow = Math.random() < 0.5;
+            for (let i = 0; i < N; i++) {
+              const rr = doRow ? r : i, cc = doRow ? i : c;
+              if (STATE.board[rr][cc] === opp && !STATE.armoured[rr][cc]) {
+                STATE.board[rr][cc] = player;
+                syncCellDOM(rr, cc, 'flip');
+                FX.burstAtCell(rr, cc, '#facc15', 6);
+              }
+            }
+            showBanner(doRow ? '🎲 MYSTERY: ROW LASER SWEEP!' : '🎲 MYSTERY: COL LASER SWEEP!', '#facc15', 1600);
+          } else if (roll === 2) {
+            // Swap 3 Random Discs
+            Sound.sparkle();
+            const discs = [];
+            for (let rr = 0; rr < N; rr++) {
+              for (let cc = 0; cc < N; cc++) {
+                if (STATE.board[rr][cc] !== CONFIG.EMPTY && !STATE.armoured[rr][cc]) discs.push([rr, cc]);
+              }
+            }
+            for (let k = 0; k < Math.min(3, discs.length); k++) {
+              const idx = Math.floor(Math.random() * discs.length);
+              const [rr, cc] = discs.splice(idx, 1)[0];
+              STATE.board[rr][cc] = STATE.board[rr][cc] === CONFIG.BLACK ? CONFIG.WHITE : CONFIG.BLACK;
+              syncCellDOM(rr, cc, 'flip');
+              FX.burstAtCell(rr, cc, '#facc15', 8);
+            }
+            showBanner('🎲 MYSTERY: 3 RANDOM FLIPS!', '#facc15', 1600);
+          } else {
+            // Corner Claim (or steal 3 enemy discs if all corners taken)
+            Sound.sparkle();
+            const corners = [[0, 0], [0, N - 1], [N - 1, 0], [N - 1, N - 1]].filter(([cr, cc]) => STATE.board[cr][cc] === CONFIG.EMPTY);
+            if (corners.length > 0) {
+              const [cr, cc] = corners[Math.floor(Math.random() * corners.length)];
+              STATE.board[cr][cc] = player;
+              syncCellDOM(cr, cc, 'drop');
+              FX.arcBetween(r, c, cr, cc, '#facc15');
+              FX.ringAtCell(cr, cc, '#facc15', 70);
+              showBanner('🎲 MYSTERY: CORNER CLAIMED!', '#facc15', 1600);
+            } else {
+              const enemies = [];
+              for (let rr = 0; rr < N; rr++) {
+                for (let cc = 0; cc < N; cc++) {
+                  if (STATE.board[rr][cc] === opp && !STATE.armoured[rr][cc]) enemies.push([rr, cc]);
+                }
+              }
+              for (let k = 0; k < Math.min(3, enemies.length); k++) {
+                const idx = Math.floor(Math.random() * enemies.length);
+                const [rr, cc] = enemies.splice(idx, 1)[0];
+                STATE.board[rr][cc] = player;
+                syncCellDOM(rr, cc, 'flip');
+                FX.arcBetween(r, c, rr, cc, '#facc15');
+              }
+              showBanner('🎲 MYSTERY: TRIPLE STEAL!', '#facc15', 1600);
+            }
+          }
+          return {};
+        }
+
+        return {};
+      }
+
+      function findFreshFiveInARow(player, touchedCells) {
+        for (const [tr, tc] of touchedCells) {
+          for (const [dr, dc] of CONFIG.LINE_AXES) {
+            const line = [[tr, tc]];
+            let r = tr + dr, c = tc + dc;
+            while (inBounds(r, c) && STATE.board[r][c] === player) {
+              line.push([r, c]);
+              r += dr; c += dc;
+            }
+            r = tr - dr; c = tc - dc;
+            while (inBounds(r, c) && STATE.board[r][c] === player) {
+              line.unshift([r, c]);
+              r -= dr; c -= dc;
+            }
+
+            if (line.length >= 5) {
+              const sig = `${player}:${line[0][0]},${line[0][1]}:${dr},${dc}:${line.length}`;
+              if (!STATE.triggeredLines.has(sig)) {
+                STATE.triggeredLines.add(sig);
+                return line;
+              }
+            }
+          }
+        }
+        return null;
+      }
+
+      function startPanicMode(owner, duration, highlightCells, label) {
+        STATE.mode = 'panic';
+        STATE.stats.panicTriggers++;
+        STATE.panic = {
+          timer: duration,
+          maxDur: duration,
+          owner,
+          flips: 0,
+          tickCD: 0.45,
+          aiTapCD: 0.42
+        };
+
+        document.body.classList.add('panic-active');
+        document.getElementById('panic-wrap-p1').classList.add('show');
+        document.getElementById('panic-wrap-p2').classList.add('show');
+
+        for (const [hr, hc] of highlightCells) {
+          if (CELL_DOM[hr] && CELL_DOM[hr][hc]) {
+            CELL_DOM[hr][hc].cellEl.classList.add('panic-hit');
+          }
+        }
+        if (highlightCells.length >= 2) {
+          const first = highlightCells[0], last = highlightCells[highlightCells.length - 1];
+          FX.arcBetween(first[0], first[1], last[0], last[1], '#facc15');
+        }
+
+        Sound.panicSiren();
+        Sound.vibrate([30, 30, 30, 30, 50]);
+        showBanner(label, '#ff2a55', 1400);
+        syncAllCells();
+        syncHUD();
+      }
+
+      function handlePanicTap(r, c, clientY) {
+        if (STATE.board[r][c] === CONFIG.EMPTY) return;
+
+        // Solo Blitz rule check (bottom half = P1, top half = P2)
+        if (STATE.settings.panicRule === 'solo' && STATE.settings.aiLevel === 0) {
+          const tapPlayer = clientY > window.innerHeight / 2 ? CONFIG.BLACK : CONFIG.WHITE;
+          if (tapPlayer !== STATE.panic.owner) return;
+        }
+
+        // Armoured counters take 2 taps during Panic Mode
+        if (STATE.armoured[r][c]) {
+          STATE.armoured[r][c] = false;
+          Sound.shield();
+          Sound.vibrate(14);
+          FX.burstAtCell(r, c, '#facc15', 12);
+          syncCellDOM(r, c);
+          return;
+        }
+
+        STATE.board[r][c] = STATE.board[r][c] === CONFIG.BLACK ? CONFIG.WHITE : CONFIG.BLACK;
+        STATE.panic.flips++;
+        STATE.stats.panicFlips++;
+        Sound.panicPop(STATE.panic.flips);
+        Sound.vibrate(8);
+        const col = STATE.board[r][c] === CONFIG.BLACK ? '#00f0ff' : '#ff2e93';
+        FX.burstAtCell(r, c, col, 8);
+        syncCellDOM(r, c, 'flip');
+        syncHUD();
+      }
+
+      function endPanicMode() {
+        STATE.mode = 'cooldown';
+        STATE.cooldownTimer = CONFIG.PANIC_COOLDOWN;
+        document.body.classList.remove('panic-active');
+        document.getElementById('panic-wrap-p1').classList.remove('show');
+        document.getElementById('panic-wrap-p2').classList.remove('show');
+
+        const N = STATE.settings.size;
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) CELL_DOM[r][c].cellEl.classList.remove('panic-hit');
+        }
+
+        Sound.settle();
+        showBanner('PANIC OVER! RESUMING...', '#00f0ff', 850);
+        syncHUD();
+      }
+
+      function advanceTurnState() {
+        STATE.mode = 'playing';
+        let moves = computeLegalMoves(STATE.turn);
+
+        if (moves.size === 0) {
+          const other = STATE.turn === CONFIG.BLACK ? CONFIG.WHITE : CONFIG.BLACK;
+          const otherMoves = computeLegalMoves(other);
+          if (otherMoves.size === 0) {
+            finishMatch();
+            return;
+          }
+          const skippedName = STATE.turn === CONFIG.BLACK ? 'BLACK' : 'WHITE';
+          showBanner(`NO MOVES FOR ${skippedName} — TURN PASSED!`, '#facc15', 1500);
+          STATE.turn = other;
+          moves = otherMoves;
+        }
+
+        STATE.legalMoves = moves;
+        syncAllCells();
+        syncHUD();
+
+        if (STATE.turn === CONFIG.WHITE && STATE.settings.aiLevel > 0) {
+          STATE.aiMoveTimer = 0.55;
+        }
+      }
+
+      /* ============================================================
+         7. AI RIVAL (EASY / TACTICAL / RUTHLESS + PANIC TAPPING)
+      ============================================================ */
+      function pickAIMove() {
+        const entries = Array.from(STATE.legalMoves.entries());
+        if (entries.length === 0) return;
+
+        const N = STATE.settings.size;
+        let bestKey = entries[0][0];
+        let bestScore = -1e9;
+
+        for (const [key, flips] of entries) {
+          const [r, c] = key.split(',').map(Number);
+          let sc = flips.length * 2 + Math.random() * (STATE.settings.aiLevel === 1 ? 14 : 1.5);
+
+          if (STATE.settings.aiLevel >= 2) {
+            const isCorner = (r === 0 || r === N - 1) && (c === 0 || c === N - 1);
+            const isEdge = (r === 0 || r === N - 1 || c === 0 || c === N - 1);
+            const nearCorner = (r <= 1 || r >= N - 2) && (c <= 1 || c >= N - 2) && !isCorner;
+            if (isCorner) sc += 55;
+            else if (nearCorner) sc -= 18;
+            else if (isEdge) sc += 10;
+
+            const b = STATE.bonuses[r][c];
+            if (b === 'double_turn' || b === 'blast_cross' || b === 'shield') sc += 22;
+            else if (b === 'vortex' || b === 'mystery') sc += 14;
+            else if (b === 'flip_all') {
+              const { b: bc, w: wc } = countDiscs();
+              sc += bc > wc + 4 ? 32 : -25;
+            }
+          }
+
+          if (sc > bestScore) {
+            bestScore = sc;
+            bestKey = key;
+          }
+        }
+
+        const [br, bc] = bestKey.split(',').map(Number);
+        executeMove(br, bc);
+      }
+
+      function stepAIPanic(dt) {
+        if (STATE.settings.aiLevel === 0) return;
+        if (STATE.settings.panicRule === 'solo' && STATE.panic.owner !== CONFIG.WHITE) return;
+
+        STATE.panic.aiTapCD -= dt;
+        if (STATE.panic.aiTapCD > 0) return;
+        STATE.panic.aiTapCD = 0.38 + Math.random() * 0.18;
+
+        const N = STATE.settings.size;
+        const blackCells = [];
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (STATE.board[r][c] === CONFIG.BLACK) blackCells.push([r, c]);
+          }
+        }
+        if (blackCells.length === 0) return;
+        const [tr, tc] = blackCells[Math.floor(Math.random() * blackCells.length)];
+        handlePanicTap(tr, tc, 0);
+      }
+
+      /* ============================================================
+         8. MATCH START, END & MAIN ANIMATION LOOP
+      ============================================================ */
+      function startNewMatch() {
+        const N = STATE.settings.size;
+        STATE.board = Array.from({ length: N }, () => Array(N).fill(CONFIG.EMPTY));
+        STATE.armoured = Array.from({ length: N }, () => Array(N).fill(false));
+        STATE.triggeredLines.clear();
+        STATE.turn = CONFIG.BLACK;
+        STATE.turnCount = 0;
+        STATE.stats = { panicTriggers: 0, panicFlips: 0, bonusesClaimed: 0, maxFlip: 0 };
+
+        // Standard 4 centre discs
+        const m = N / 2;
+        STATE.board[m - 1][m - 1] = CONFIG.WHITE;
+        STATE.board[m][m] = CONFIG.WHITE;
+        STATE.board[m - 1][m] = CONFIG.BLACK;
+        STATE.board[m][m - 1] = CONFIG.BLACK;
+
+        populateBonuses();
+        buildBoardDOM();
+
+        document.body.classList.remove('panic-active');
+        document.getElementById('panic-wrap-p1').classList.remove('show');
+        document.getElementById('panic-wrap-p2').classList.remove('show');
+        document.getElementById('start-overlay').classList.add('hidden');
+        document.getElementById('victory-overlay').classList.add('hidden');
+        document.getElementById('settings-overlay').classList.add('hidden');
+        document.getElementById('legend-overlay').classList.add('hidden');
+
+        advanceTurnState();
+      }
+
+      function finishMatch() {
+        STATE.mode = 'gameover';
+        const { b, w } = countDiscs();
+        Sound.sparkle();
+        Sound.vibrate([30, 40, 70]);
+        FX.burst(FX.w / 2, FX.h / 2, b >= w ? '#00f0ff' : '#ff2e93', 45);
+
+        const title = b > w ? 'BLACK WINS!' : (w > b ? 'WHITE WINS!' : 'EPIC DRAW!');
+        ['p1', 'p2'].forEach((k) => {
+          document.getElementById(`vic-title-${k}`).textContent = title;
+          document.getElementById(`vs-panic-${k}`).textContent = STATE.stats.panicFlips;
+          document.getElementById(`vs-bonus-${k}`).textContent = STATE.stats.bonusesClaimed;
+          document.getElementById(`vs-max-${k}`).textContent = STATE.stats.maxFlip;
+        });
+        document.getElementById('vic-score-mid').textContent = `BLACK ${b} — ${w} WHITE`;
+        document.getElementById('victory-overlay').classList.remove('hidden');
+      }
+
+      let lastTs = 0;
+      function loop(ts) {
+        requestAnimationFrame(loop);
+        const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
+        lastTs = ts;
+
+        FX.step(dt);
+
+        if (STATE.mode === 'panic') {
+          STATE.panic.timer = Math.max(0, STATE.panic.timer - dt);
+          const pct = (STATE.panic.timer / STATE.panic.maxDur) * 100;
+          const txt = `${STATE.panic.timer.toFixed(1)}s`;
+          document.getElementById('panic-fill-p1').style.width = `${pct}%`;
+          document.getElementById('panic-fill-p2').style.width = `${pct}%`;
+          document.getElementById('panic-time-p1').textContent = txt;
+          document.getElementById('panic-time-p2').textContent = txt;
+
+          STATE.panic.tickCD -= dt;
+          if (STATE.panic.tickCD <= 0) {
+            Sound.panicTick();
+            STATE.panic.tickCD = 0.45;
+          }
+
+          stepAIPanic(dt);
+
+          if (STATE.panic.timer <= 0) endPanicMode();
+        } else if (STATE.mode === 'cooldown') {
+          STATE.cooldownTimer -= dt;
+          if (STATE.cooldownTimer <= 0) advanceTurnState();
+        } else if (STATE.mode === 'playing' && STATE.turn === CONFIG.WHITE && STATE.settings.aiLevel > 0) {
+          STATE.aiMoveTimer -= dt;
+          if (STATE.aiMoveTimer <= 0) pickAIMove();
+        }
+      }
+
+      /* ============================================================
+         9. UI & SETTINGS EVENT BINDINGS
+      ============================================================ */
+      function bindUI() {
+        // Start Screen Controls
+        document.querySelectorAll('#start-mode-seg button').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            STATE.settings.aiLevel = Number(btn.dataset.ai) === 1 ? 2 : 0;
+            document.querySelectorAll('#start-mode-seg button').forEach((b) => b.classList.toggle('active', b === btn));
+          });
+        });
+
+        document.querySelectorAll('#start-size-seg button').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            STATE.settings.size = Number(btn.dataset.sz);
+            document.querySelectorAll('#start-size-seg button').forEach((b) => b.classList.toggle('active', b === btn));
+          });
+        });
+
+        document.querySelectorAll('#start-bonus-seg button').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            STATE.settings.bonusMode = btn.dataset.bm;
+            document.querySelectorAll('#start-bonus-seg button').forEach((b) => b.classList.toggle('active', b === btn));
+          });
+        });
+
+        document.getElementById('btn-start').addEventListener('click', () => {
+          Sound.unlock();
+          Sound.drop();
+          startNewMatch();
+        });
+
+        // Legend Modal
+        const openLegend = () => document.getElementById('legend-overlay').classList.remove('hidden');
+        const closeLegend = () => document.getElementById('legend-overlay').classList.add('hidden');
+        document.getElementById('btn-start-legend').addEventListener('click', openLegend);
+        document.getElementById('btn-legend-top').addEventListener('click', openLegend);
+        document.getElementById('btn-open-legend').addEventListener('click', openLegend);
+        document.getElementById('btn-close-legend').addEventListener('click', closeLegend);
+        document.getElementById('btn-legend-ok').addEventListener('click', closeLegend);
+
+        // Victory Screen
+        document.getElementById('btn-rematch').addEventListener('click', () => {
+          Sound.unlock();
+          startNewMatch();
+        });
+        document.getElementById('btn-change-board').addEventListener('click', () => {
+          document.getElementById('victory-overlay').classList.add('hidden');
+          document.getElementById('start-overlay').classList.remove('hidden');
+        });
+
+        // Settings Modal
+        const draft = {};
+        const syncSetUI = () => {
+          document.querySelectorAll('#set-size-seg button').forEach((b) => b.classList.toggle('active', Number(b.dataset.sz) === draft.size));
+          document.querySelectorAll('#set-ai-seg button').forEach((b) => b.classList.toggle('active', Number(b.dataset.ai) === draft.aiLevel));
+          document.querySelectorAll('#set-bonus-seg button').forEach((b) => b.classList.toggle('active', b.dataset.bm === draft.bonusMode));
+          document.querySelectorAll('#set-panic-seg button').forEach((b) => b.classList.toggle('active', b.dataset.pr === draft.panicRule));
+          document.getElementById('sw-hints').classList.toggle('on', draft.showHints);
+          document.getElementById('sw-audio').classList.toggle('on', draft.audio);
+          document.getElementById('sw-haptics').classList.toggle('on', draft.haptics);
+        };
+
+        document.getElementById('btn-menu').addEventListener('click', () => {
+          Object.assign(draft, STATE.settings);
+          syncSetUI();
+          document.getElementById('settings-overlay').classList.remove('hidden');
+        });
+
+        document.getElementById('btn-close-settings').addEventListener('click', () => {
+          document.getElementById('settings-overlay').classList.add('hidden');
+        });
+
+        document.querySelectorAll('#set-size-seg button').forEach((b) => b.addEventListener('click', () => { draft.size = Number(b.dataset.sz); syncSetUI(); }));
+        document.querySelectorAll('#set-ai-seg button').forEach((b) => b.addEventListener('click', () => { draft.aiLevel = Number(b.dataset.ai); syncSetUI(); }));
+        document.querySelectorAll('#set-bonus-seg button').forEach((b) => b.addEventListener('click', () => { draft.bonusMode = b.dataset.bm; syncSetUI(); }));
+        document.querySelectorAll('#set-panic-seg button').forEach((b) => b.addEventListener('click', () => { draft.panicRule = b.dataset.pr; syncSetUI(); }));
+        document.getElementById('sw-hints').addEventListener('click', () => { draft.showHints = !draft.showHints; syncSetUI(); });
+        document.getElementById('sw-audio').addEventListener('click', () => { draft.audio = !draft.audio; syncSetUI(); });
+        document.getElementById('sw-haptics').addEventListener('click', () => { draft.haptics = !draft.haptics; syncSetUI(); });
+
+        document.getElementById('btn-apply-settings').addEventListener('click', () => {
+          Sound.unlock();
+          Object.assign(STATE.settings, draft);
+          startNewMatch();
+        });
+      }
+
+      window.onload = function () {
+        FX.init();
+        bindUI();
+        // Render background board preview behind start overlay
+        const N = STATE.settings.size;
+        STATE.board = Array.from({ length: N }, () => Array(N).fill(CONFIG.EMPTY));
+        STATE.armoured = Array.from({ length: N }, () => Array(N).fill(false));
+        const m = N / 2;
+        STATE.board[m - 1][m - 1] = CONFIG.WHITE;
+        STATE.board[m][m] = CONFIG.WHITE;
+        STATE.board[m - 1][m] = CONFIG.BLACK;
+        STATE.board[m][m - 1] = CONFIG.BLACK;
+        populateBonuses();
+        buildBoardDOM();
+        syncAllCells();
+        syncHUD();
+
+        lastTs = performance.now();
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>

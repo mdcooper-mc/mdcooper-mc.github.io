@@ -6,15 +6,16 @@
   <title>CROSSFIRE // DUO</title>
   <style>
     :root {
-      --bg: #070b14;
-      --panel: rgba(10, 15, 28, 0.9);
+      --bg: #060913;
+      --panel: rgba(9, 14, 26, 0.90);
       --border: rgba(148, 184, 232, 0.24);
-      --p1: #22d3ee;
-      --p1-glow: rgba(34, 211, 238, 0.5);
-      --p2: #fb7185;
-      --p2-glow: rgba(251, 113, 133, 0.5);
+      --p1: #00f0ff;
+      --p1-glow: rgba(0, 240, 255, 0.50);
+      --p2: #ff3b9a;
+      --p2-glow: rgba(255, 59, 154, 0.50);
       --gold: #facc15;
       --emerald: #34d399;
+      --violet: #c084fc;
       --text: #f1f5f9;
       --muted: #94a3b8;
       --mono: 'SF Mono', 'Fira Code', 'Consolas', 'Roboto Mono', monospace;
@@ -62,7 +63,7 @@
       align-items: center;
       justify-content: space-between;
       padding: 4px 12px;
-      background: linear-gradient(180deg, rgba(7, 11, 20, 0.92) 0%, rgba(7, 11, 20, 0.62) 100%);
+      background: linear-gradient(180deg, rgba(6, 9, 19, 0.92) 0%, rgba(6, 9, 19, 0.62) 100%);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       gap: 8px;
@@ -99,22 +100,47 @@
 
     .p1-badge {
       color: var(--p1);
-      background: rgba(34, 211, 238, 0.14);
+      background: rgba(0, 240, 255, 0.14);
       border: 1px solid var(--p1);
     }
 
     .p2-badge {
       color: var(--p2);
-      background: rgba(251, 113, 133, 0.14);
+      background: rgba(255, 59, 154, 0.14);
       border: 1px solid var(--p2);
     }
 
-    .hearts-row {
+    .hp-wrap {
       display: flex;
-      align-items: center;
+      flex-direction: column;
       gap: 2px;
-      font-size: 13px;
-      letter-spacing: 1px;
+      width: 78px;
+    }
+
+    .hp-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .hp-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 99px;
+      transition: width 0.12s ease;
+    }
+
+    #hp-fill-p1 { background: linear-gradient(90deg, #0ea5e9, var(--p1)); }
+    #hp-fill-p2 { background: linear-gradient(90deg, #e11d48, var(--p2)); }
+
+    .hp-txt {
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--muted);
     }
 
     .hud-center {
@@ -137,9 +163,7 @@
       white-space: nowrap;
     }
 
-    .obj-pill strong {
-      color: var(--gold);
-    }
+    .obj-pill strong { color: var(--gold); }
 
     .pu-bar-wrap {
       display: none;
@@ -151,12 +175,10 @@
       color: var(--gold);
     }
 
-    .pu-bar-wrap.active {
-      display: flex;
-    }
+    .pu-bar-wrap.active { display: flex; }
 
     .pu-track {
-      width: 58px;
+      width: 56px;
       height: 5px;
       border-radius: 99px;
       background: rgba(255, 255, 255, 0.14);
@@ -175,11 +197,11 @@
       font-size: 15px;
       font-weight: 900;
       color: #ffffff;
-      min-width: 44px;
+      min-width: 46px;
       text-align: right;
     }
 
-    /* Compact Centre-Edge Controls */
+    /* Compact Top-Side Menu Button */
     .edge-controls {
       position: fixed;
       right: 8px;
@@ -196,7 +218,7 @@
       height: 38px;
       border-radius: 11px;
       border: 1px solid var(--border);
-      background: rgba(10, 15, 28, 0.85);
+      background: rgba(9, 14, 26, 0.86);
       color: #e2e8f0;
       font-family: var(--mono);
       font-size: 15px;
@@ -209,28 +231,22 @@
       transition: transform 0.1s ease, border-color 0.15s ease;
     }
 
-    .edge-btn:active {
-      transform: scale(0.92);
-    }
-
-    .edge-btn.active {
-      border-color: var(--p1);
-      color: var(--p1);
-    }
+    .edge-btn:active { transform: scale(0.92); }
+    .edge-btn.active { border-color: var(--p1); color: var(--p1); }
 
     /* Dual-Oriented Overlays */
     .overlay {
       position: fixed;
       inset: 0;
       z-index: 30;
-      background: rgba(5, 8, 16, 0.91);
+      background: rgba(5, 8, 16, 0.92);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       align-items: center;
-      padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+      padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
       transition: opacity 0.25s ease;
     }
 
@@ -244,7 +260,7 @@
       max-width: 470px;
       padding: 12px 14px;
       border-radius: 18px;
-      background: rgba(13, 20, 36, 0.9);
+      background: rgba(13, 20, 36, 0.92);
       border: 1px solid var(--border);
     }
 
@@ -265,7 +281,7 @@
     }
 
     .card-title {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 900;
       letter-spacing: 1.4px;
     }
@@ -274,7 +290,7 @@
       font-family: var(--mono);
       font-size: 10px;
       font-weight: 800;
-      letter-spacing: 1.4px;
+      letter-spacing: 1.3px;
     }
 
     .p1-text { color: var(--p1); }
@@ -299,10 +315,7 @@
       color: #cbd5e1;
     }
 
-    .rule-icon {
-      font-size: 14px;
-      flex-shrink: 0;
-    }
+    .rule-icon { font-size: 14px; flex-shrink: 0; }
 
     .center-launch {
       display: flex;
@@ -319,8 +332,8 @@
     }
 
     .ready-pad {
-      width: 82px;
-      height: 82px;
+      width: 84px;
+      height: 84px;
       border-radius: 50%;
       display: flex;
       flex-direction: column;
@@ -329,29 +342,30 @@
       font-family: var(--mono);
       font-size: 10px;
       font-weight: 900;
-      letter-spacing: 0.8px;
+      letter-spacing: 0.7px;
       cursor: pointer;
       touch-action: none;
       transition: transform 0.12s ease, background 0.15s ease;
+      text-align: center;
     }
 
     #ready-p1 {
       border: 2px solid var(--p1);
       color: var(--p1);
-      background: rgba(34, 211, 238, 0.12);
+      background: rgba(0, 240, 255, 0.12);
       box-shadow: 0 0 18px var(--p1-glow);
     }
 
     #ready-p1.held {
       transform: scale(0.92);
       background: var(--p1);
-      color: #060911;
+      color: #060913;
     }
 
     #ready-p2 {
       border: 2px solid var(--p2);
       color: var(--p2);
-      background: rgba(251, 113, 133, 0.12);
+      background: rgba(255, 59, 154, 0.12);
       box-shadow: 0 0 18px var(--p2-glow);
       transform: rotate(180deg);
     }
@@ -359,7 +373,7 @@
     #ready-p2.held {
       transform: rotate(180deg) scale(0.92);
       background: var(--p2);
-      color: #060911;
+      color: #060913;
     }
 
     .start-btn {
@@ -367,7 +381,7 @@
       border-radius: 99px;
       border: 1.5px solid rgba(255, 255, 255, 0.35);
       background: linear-gradient(135deg, var(--p1), var(--p2));
-      color: #060911;
+      color: #060913;
       font-family: var(--mono);
       font-size: 12px;
       font-weight: 900;
@@ -376,16 +390,14 @@
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
     }
 
-    .start-btn:active {
-      transform: scale(0.95);
-    }
+    .start-btn:active { transform: scale(0.95); }
 
     .hint-sub {
       font-family: var(--mono);
       font-size: 9.5px;
       color: var(--muted);
       text-align: center;
-      max-width: 420px;
+      max-width: 430px;
     }
 
     /* Victory / Warp Stats */
@@ -431,9 +443,9 @@
       margin-bottom: 4px;
     }
 
-    /* Pause / Biome Selector Card */
+    /* Pause / Settings / Biome Switcher Card */
     .pause-card {
-      width: min(340px, 90vw);
+      width: min(350px, 92vw);
       padding: 18px;
       border-radius: 20px;
       background: rgba(13, 20, 36, 0.96);
@@ -445,11 +457,17 @@
       margin: auto;
     }
 
+    .toggle-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
     .biome-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
-      margin: 4px 0;
+      margin: 2px 0;
     }
 
     .biome-chip {
@@ -472,21 +490,27 @@
 
     .pause-btn {
       width: 100%;
-      padding: 11px;
+      padding: 10px;
       border-radius: 12px;
       border: 1px solid var(--border);
       background: rgba(255, 255, 255, 0.07);
       color: #ffffff;
       font-family: var(--mono);
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 800;
-      letter-spacing: 1.2px;
+      letter-spacing: 1.1px;
       cursor: pointer;
+    }
+
+    .pause-btn.active {
+      border-color: var(--p1);
+      color: var(--p1);
+      background: rgba(0, 240, 255, 0.12);
     }
 
     .pause-btn.primary {
       background: linear-gradient(135deg, var(--p1), var(--p2));
-      color: #060911;
+      color: #060913;
       border: none;
     }
   </style>
@@ -498,7 +522,10 @@
   <div id="hud-p2" class="hud-bar">
     <div class="hud-group">
       <span class="player-badge p2-badge">P2</span>
-      <div id="hearts-p2" class="hearts-row">❤️❤️❤️❤️</div>
+      <div class="hp-wrap">
+        <div class="hp-track"><div id="hp-fill-p2" class="hp-fill"></div></div>
+        <span id="hp-txt-p2" class="hp-txt">100 HP</span>
+      </div>
     </div>
     <div class="hud-center">
       <div class="obj-pill" id="obj-p2">LOCKS <strong>0/3</strong></div>
@@ -514,7 +541,10 @@
   <div id="hud-p1" class="hud-bar">
     <div class="hud-group">
       <span class="player-badge p1-badge">P1</span>
-      <div id="hearts-p1" class="hearts-row">❤️❤️❤️❤️</div>
+      <div class="hp-wrap">
+        <div class="hp-track"><div id="hp-fill-p1" class="hp-fill"></div></div>
+        <span id="hp-txt-p1" class="hp-txt">100 HP</span>
+      </div>
     </div>
     <div class="hud-center">
       <div class="obj-pill" id="obj-p1">LOCKS <strong>0/3</strong></div>
@@ -526,13 +556,12 @@
     <span id="score-p1" class="score-val">0</span>
   </div>
 
-  <!-- Compact Centre-Edge Controls -->
+  <!-- Unobtrusive Side Menu Button -->
   <div class="edge-controls">
-    <button id="btn-pause" class="edge-btn" title="Menu / Biomes">☰</button>
-    <button id="btn-audio" class="edge-btn active" title="Toggle Sound">🔊</button>
+    <button id="btn-pause" class="edge-btn" title="Menu / Biomes / Audio">☰</button>
   </div>
 
-  <!-- Dual-Oriented Start & How-To Overlay -->
+  <!-- Dual-Oriented Start Overlay -->
   <div id="start-overlay" class="overlay">
     <div class="half-card p2-card">
       <div class="card-head">
@@ -540,20 +569,20 @@
         <span class="card-kicker p2-text">PLAYER 2 • ROSE</span>
       </div>
       <div class="rules-grid">
-        <div class="rule-item"><span class="rule-icon">🖐️</span><span><strong>Finger Locks:</strong> Hold 2–4 nodes together</span></div>
-        <div class="rule-item"><span class="rule-icon">🌀</span><span><strong>Black Holes:</strong> Warp paths &amp; flip controls</span></div>
-        <div class="rule-item"><span class="rule-icon">❤️</span><span><strong>Revive:</strong> Hold downed partner's heart</span></div>
+        <div class="rule-item"><span class="rule-icon">🖐️</span><span><strong>6 Finger Locks:</strong> Hold, weave &amp; slide together</span></div>
+        <div class="rule-item"><span class="rule-icon">🌀</span><span><strong>Singularities:</strong> Stay IN SYNC to stabilise</span></div>
+        <div class="rule-item"><span class="rule-icon">❤️</span><span><strong>Heart Revive:</strong> Hold downed partner for 2.5×</span></div>
         <div class="rule-item"><span class="rule-icon">⚡</span><span><strong>Flirt-Zap:</strong> Tap partner to slow &amp; tease!</span></div>
       </div>
     </div>
 
     <div class="center-launch">
       <div class="dual-pads">
-        <div id="ready-p1" class="ready-pad"><span>P1 READY</span><span>HOLD</span></div>
-        <div id="ready-p2" class="ready-pad"><span>P2 READY</span><span>HOLD</span></div>
+        <div id="ready-p1" class="ready-pad"><span>P1 HOLD</span><span>TO START</span></div>
+        <div id="ready-p2" class="ready-pad"><span>P2 HOLD</span><span>TO START</span></div>
       </div>
-      <button id="btn-start-single" class="start-btn">START EXPEDITION</button>
-      <div class="hint-sub">BOTH HOLD READY OR TAP START • DESKTOP: WASD + ARROWS + CLICK + SPACE/SHIFT (MULTI-FINGER)</div>
+      <button id="btn-start-single" class="start-btn">START SECTOR 1</button>
+      <div class="hint-sub">HOLD BOTH PADS TOGETHER OR TAP START • DESKTOP: WASD + ARROWS + CLICK + Q/E + SPACE/1-4</div>
     </div>
 
     <div class="half-card p1-card">
@@ -562,80 +591,84 @@
         <span class="card-kicker p1-text">PLAYER 1 • CYAN</span>
       </div>
       <div class="rules-grid">
-        <div class="rule-item"><span class="rule-icon">🖐️</span><span><strong>Finger Locks:</strong> Hold 2–4 nodes together</span></div>
-        <div class="rule-item"><span class="rule-icon">🌀</span><span><strong>Black Holes:</strong> Warp paths &amp; flip controls</span></div>
-        <div class="rule-item"><span class="rule-icon">❤️</span><span><strong>Revive:</strong> Hold downed partner's heart</span></div>
+        <div class="rule-item"><span class="rule-icon">🖐️</span><span><strong>6 Finger Locks:</strong> Hold, weave &amp; slide together</span></div>
+        <div class="rule-item"><span class="rule-icon">🌀</span><span><strong>Singularities:</strong> Stay IN SYNC to stabilise</span></div>
+        <div class="rule-item"><span class="rule-icon">❤️</span><span><strong>Heart Revive:</strong> Hold downed partner for 2.5×</span></div>
         <div class="rule-item"><span class="rule-icon">⚡</span><span><strong>Flirt-Zap:</strong> Tap partner to slow &amp; tease!</span></div>
       </div>
     </div>
   </div>
 
-  <!-- Dual-Oriented Victory / Warp Portal Overlay -->
+  <!-- Dual-Oriented Victory / Warp Overlay -->
   <div id="warp-overlay" class="overlay hidden">
     <div class="half-card p2-card">
-      <div class="duo-title-pill" id="warp-title-p2">POWER COUPLE</div>
+      <div class="duo-title-pill" id="warp-title-p2">SYNC ROYALTY</div>
       <div class="card-head">
-        <span class="card-title" id="warp-head-p2">LEVEL 1 CLEARED!</span>
+        <span class="card-title" id="warp-head-p2">SECTOR 1 CLEARED!</span>
         <span class="card-kicker gold-text" id="warp-next-p2">NEXT: SUNSET VELVET</span>
       </div>
       <div class="warp-stats">
         <div class="stat-box"><div class="s-lbl">REVIVES</div><div class="s-num" id="ws-rev-p2">0</div></div>
-        <div class="stat-box"><div class="s-lbl">SYNC HOLDS</div><div class="s-num" id="ws-sync-p2">0</div></div>
-        <div class="stat-box"><div class="s-lbl">TEASES</div><div class="s-num" id="ws-tease-p2">0</div></div>
+        <div class="stat-box"><div class="s-lbl">LOCKS</div><div class="s-num" id="ws-sync-p2">0</div></div>
+        <div class="stat-box"><div class="s-lbl">FLIRT-ZAPS</div><div class="s-num" id="ws-tease-p2">0</div></div>
       </div>
     </div>
 
     <div class="center-launch">
-      <button id="btn-warp-next" class="start-btn">NEXT BIOME</button>
+      <button id="btn-warp-next" class="start-btn">WARP TO NEXT BIOME</button>
       <div class="hint-sub" id="warp-scores-mid">P1 0 — 0 P2</div>
     </div>
 
     <div class="half-card p1-card">
-      <div class="duo-title-pill" id="warp-title-p1">POWER COUPLE</div>
+      <div class="duo-title-pill" id="warp-title-p1">SYNC ROYALTY</div>
       <div class="card-head">
-        <span class="card-title" id="warp-head-p1">LEVEL 1 CLEARED!</span>
+        <span class="card-title" id="warp-head-p1">SECTOR 1 CLEARED!</span>
         <span class="card-kicker gold-text" id="warp-next-p1">NEXT: SUNSET VELVET</span>
       </div>
       <div class="warp-stats">
         <div class="stat-box"><div class="s-lbl">REVIVES</div><div class="s-num" id="ws-rev-p1">0</div></div>
-        <div class="stat-box"><div class="s-lbl">SYNC HOLDS</div><div class="s-num" id="ws-sync-p1">0</div></div>
-        <div class="stat-box"><div class="s-lbl">TEASES</div><div class="s-num" id="ws-tease-p1">0</div></div>
+        <div class="stat-box"><div class="s-lbl">LOCKS</div><div class="s-num" id="ws-sync-p1">0</div></div>
+        <div class="stat-box"><div class="s-lbl">FLIRT-ZAPS</div><div class="s-num" id="ws-tease-p1">0</div></div>
       </div>
     </div>
   </div>
 
-  <!-- Dual-Oriented Mission Failed / Retry Overlay -->
+  <!-- Dual-Oriented Mission Failed Overlay -->
   <div id="gameover-overlay" class="overlay hidden">
     <div class="half-card p2-card">
       <div class="card-head">
-        <span class="card-title">MISSION FAILED</span>
+        <span class="card-title">SECTOR LOST</span>
         <span class="card-kicker p2-text">BOTH DOWNED</span>
       </div>
-      <div class="hint-sub" style="text-align:left">Stay close to revive each other before bleedout!</div>
+      <div class="hint-sub" style="text-align:left">Hold fingers together on the heart ring for 2.5× Turbo Revive!</div>
     </div>
 
     <div class="center-launch">
-      <button id="btn-retry" class="start-btn">RETRY LEVEL</button>
+      <button id="btn-retry" class="start-btn">RETRY SECTOR</button>
       <div class="hint-sub" id="go-scores-mid">P1 0 — 0 P2</div>
     </div>
 
     <div class="half-card p1-card">
       <div class="card-head">
-        <span class="card-title">MISSION FAILED</span>
+        <span class="card-title">SECTOR LOST</span>
         <span class="card-kicker p1-text">BOTH DOWNED</span>
       </div>
-      <div class="hint-sub" style="text-align:left">Stay close to revive each other before bleedout!</div>
+      <div class="hint-sub" style="text-align:left">Hold fingers together on the heart ring for 2.5× Turbo Revive!</div>
     </div>
   </div>
 
-  <!-- Pause / Biome Switcher Modal -->
+  <!-- Pause / Settings / Biome Switcher Modal -->
   <div id="pause-overlay" class="overlay hidden">
     <div class="pause-card">
-      <div class="card-kicker gold-text" id="pause-biome-lbl">LEVEL 1 • NEON ARCADE</div>
+      <div class="card-kicker gold-text" id="pause-biome-lbl">SECTOR 1 • NEON ARCADE</div>
       <div class="card-title">PAUSED</div>
+      <div class="toggle-row">
+        <button id="btn-audio-toggle" class="pause-btn active">🔊 AUDIO: ON</button>
+        <button id="btn-haptics-toggle" class="pause-btn active">📳 HAPTICS: ON</button>
+      </div>
       <div class="biome-grid" id="biome-grid"></div>
       <button id="btn-resume" class="pause-btn primary">RESUME</button>
-      <button id="btn-restart" class="pause-btn">RESTART LEVEL 1</button>
+      <button id="btn-restart" class="pause-btn">QUICK RESTART (SECTOR 1)</button>
     </div>
   </div>
 
@@ -644,19 +677,35 @@
       'use strict';
 
       /* ============================================================
-         1. SIX VISUAL BIOMES & BANTER LINES
+         1. SINGLE SOURCE OF TRUTH CONFIGURATION & BIOMES
       ============================================================ */
+      const CONFIG = Object.freeze({
+        CHUNK_SIZE: 440,
+        PLAYER_RADIUS: 17,
+        PLAYER_MAX_HP: 100,
+        PLAYER_SPEED: 172,
+        DOWNED_SPEED: 46,
+        BLEEDOUT_SECONDS: 20,
+        SYNC_DIST: 96,
+        SYNC_SPEED_MULT: 1.15,
+        FLIRT_COOLDOWN: 5.0,
+        FLIRT_SLOW_DUR: 3.5,
+        FLIRT_SLOW_MULT: 0.45,
+        FLIRT_STEAL_PTS: 25,
+        TAP_DECAY_SECONDS: 5.5,
+        LOCK_HOLD_RATE: 0.50,
+        METRES_SCALE: 14
+      });
+
       const BIOMES = [
         {
           name: 'NEON ARCADE',
-          bg: '#070b14',
-          gridLine: 'rgba(56, 189, 248, 0.13)',
-          wallFill: '#111a2e',
-          wallStroke: '#38bdf8',
-          p1: '#22d3ee',
-          p1Glow: 'rgba(34, 211, 238, 0.5)',
-          p2: '#fb7185',
-          p2Glow: 'rgba(251, 113, 133, 0.5)',
+          bg: '#060913',
+          gridLine: 'rgba(0, 240, 255, 0.13)',
+          wallFill: '#10182b',
+          wallStroke: '#00f0ff',
+          p1: '#00f0ff',
+          p2: '#ff3b9a',
           accent: '#60a5fa',
           style: 'grid',
           scale: [261.63, 311.13, 349.23, 392.00, 466.16, 523.25]
@@ -667,10 +716,8 @@
           gridLine: 'rgba(251, 146, 60, 0.14)',
           wallFill: '#291338',
           wallStroke: '#fb923c',
-          p1: '#22d3ee',
-          p1Glow: 'rgba(34, 211, 238, 0.5)',
-          p2: '#fb7185',
-          p2Glow: 'rgba(251, 113, 133, 0.5)',
+          p1: '#00f0ff',
+          p2: '#ff3b9a',
           accent: '#f472b6',
           style: 'deco',
           scale: [293.66, 329.63, 392.00, 440.00, 493.88, 587.33]
@@ -681,10 +728,8 @@
           gridLine: 'rgba(52, 211, 153, 0.14)',
           wallFill: '#0b2922',
           wallStroke: '#34d399',
-          p1: '#22d3ee',
-          p1Glow: 'rgba(34, 211, 238, 0.5)',
-          p2: '#fb7185',
-          p2Glow: 'rgba(251, 113, 133, 0.5)',
+          p1: '#00f0ff',
+          p2: '#ff3b9a',
           accent: '#a7f3d0',
           style: 'grid',
           scale: [246.94, 293.66, 329.63, 369.99, 440.00, 493.88]
@@ -695,10 +740,8 @@
           gridLine: 'rgba(125, 211, 252, 0.16)',
           wallFill: '#122b45',
           wallStroke: '#7dd3fc',
-          p1: '#22d3ee',
-          p1Glow: 'rgba(34, 211, 238, 0.5)',
-          p2: '#fb7185',
-          p2Glow: 'rgba(251, 113, 133, 0.5)',
+          p1: '#00f0ff',
+          p2: '#ff3b9a',
           accent: '#bae6fd',
           style: 'deco',
           scale: [329.63, 369.99, 415.30, 493.88, 554.37, 659.25]
@@ -709,10 +752,8 @@
           gridLine: 'rgba(250, 204, 21, 0.13)',
           wallFill: '#2c101d',
           wallStroke: '#facc15',
-          p1: '#22d3ee',
-          p1Glow: 'rgba(34, 211, 238, 0.5)',
-          p2: '#fb7185',
-          p2Glow: 'rgba(251, 113, 133, 0.5)',
+          p1: '#00f0ff',
+          p2: '#ff3b9a',
           accent: '#fde047',
           style: 'orbital',
           scale: [220.00, 261.63, 293.66, 329.63, 392.00, 440.00]
@@ -723,14 +764,20 @@
           gridLine: 'rgba(129, 140, 248, 0.15)',
           wallFill: '#121d45',
           wallStroke: '#818cf8',
-          p1: '#22d3ee',
-          p1Glow: 'rgba(34, 211, 238, 0.5)',
-          p2: '#fb7185',
-          p2Glow: 'rgba(251, 113, 133, 0.5)',
+          p1: '#00f0ff',
+          p2: '#ff3b9a',
           accent: '#c4b5fd',
           style: 'orbital',
           scale: [277.18, 311.13, 369.99, 415.30, 493.88, 554.37]
         }
+      ];
+
+      const POWERUPS = [
+        { type: 'turbo',     icon: '⚡', label: 'TURBO SURGE',   color: '#facc15', dur: 6.5 },
+        { type: 'aegis',     icon: '🛡️', label: 'AEGIS SHIELD',  color: '#38bdf8', dur: 12.0 },
+        { type: 'nova',      icon: '💥', label: 'NOVA PULSE',    color: '#fb923c', dur: 0 },
+        { type: 'freeze',    icon: '❄️', label: 'TIME FREEZE',   color: '#67e8f9', dur: 6.0 },
+        { type: 'overdrive', icon: '🔥', label: 'SYNC OVERDRIVE', color: '#e879f9', dur: 7.5 }
       ];
 
       const FLIRT_LINES = [
@@ -751,19 +798,9 @@
         'Hold my hand next time!'
       ];
 
-      const POWERUPS = [
-        { type: 'turbo',   icon: '⚡', label: 'TURBO',    color: '#facc15', dur: 6.5 },
-        { type: 'aegis',   icon: '🛡️', label: 'AEGIS',    color: '#38bdf8', dur: 12.0 },
-        { type: 'nova',    icon: '💥', label: 'NOVA',     color: '#fb923c', dur: 0 },
-        { type: 'freeze',  icon: '❄️', label: 'FREEZE',   color: '#67e8f9', dur: 6.0 },
-        { type: 'overdrive', icon: '🧲', label: 'OVERDRIVE', color: '#e879f9', dur: 7.0 }
-      ];
-
       /* ============================================================
-         2. DETERMINISTIC SPATIAL HASH FOR INFINITE MAZE CHUNKS
+         2. DETERMINISTIC SPATIAL HASH
       ============================================================ */
-      const CHUNK_SIZE = 440;
-
       function hash2D(cx, cy, seed) {
         let h = Math.imul(cx, 374761393) ^ Math.imul(cy, 668265263) ^ Math.imul(seed, 1442695041);
         h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -776,10 +813,12 @@
       const AudioSys = {
         ctx: null,
         enabled: true,
+        haptics: true,
         chordOscs: [],
         chordGain: null,
         bhOsc: null,
         bhGain: null,
+        heartbeatTimer: 0,
 
         init() {
           if (!this.ctx) {
@@ -787,7 +826,7 @@
             if (!AC) return;
             this.ctx = new AC();
 
-            // Multi-finger harmonic chord synth (4 voices)
+            // 4-voice escalating harmonic chord synth for multi-finger locks
             this.chordGain = this.ctx.createGain();
             this.chordGain.gain.value = 0.0001;
             this.chordGain.connect(this.ctx.destination);
@@ -800,23 +839,22 @@
               this.chordOscs.push(o);
             }
 
-            // Black-hole low-frequency warp hum
+            // Black hole ambient hum
             this.bhGain = this.ctx.createGain();
             this.bhGain.gain.value = 0.0001;
             this.bhGain.connect(this.ctx.destination);
             this.bhOsc = this.ctx.createOscillator();
             this.bhOsc.type = 'sine';
-            this.bhOsc.frequency.value = 62;
+            this.bhOsc.frequency.value = 58;
             this.bhOsc.connect(this.bhGain);
             this.bhOsc.start();
           }
           if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
         },
 
-        vibrate(p) {
-          if (navigator.vibrate) {
-            try { navigator.vibrate(p); } catch (e) {}
-          }
+        vibrate(pattern) {
+          if (!this.haptics || !navigator.vibrate) return;
+          try { navigator.vibrate(pattern); } catch (e) {}
         },
 
         updateLockChord(fingersHeld, progress) {
@@ -825,7 +863,7 @@
           if (fingersHeld > 0 && this.enabled) {
             const sc = Game.biome.scale;
             for (let i = 0; i < 4; i++) {
-              const f = sc[Math.min(sc.length - 1, i + (fingersHeld > 2 ? 1 : 0))] * (1 + progress * 0.25);
+              const f = sc[Math.min(sc.length - 1, i + (fingersHeld > 2 ? 1 : 0))] * (1 + progress * 0.28);
               this.chordOscs[i].frequency.setTargetAtTime(f, t, 0.05);
             }
             this.chordGain.gain.setTargetAtTime(0.03 + fingersHeld * 0.02 + progress * 0.05, t, 0.05);
@@ -838,14 +876,14 @@
           if (!this.ctx || !this.bhGain) return;
           const t = this.ctx.currentTime;
           if (intensity > 0.05 && this.enabled) {
-            this.bhOsc.frequency.setTargetAtTime(52 + intensity * 46, t, 0.06);
+            this.bhOsc.frequency.setTargetAtTime(50 + intensity * 48, t, 0.06);
             this.bhGain.gain.setTargetAtTime(intensity * 0.14, t, 0.06);
           } else {
             this.bhGain.gain.setTargetAtTime(0.0001, t, 0.08);
           }
         },
 
-        playTone(freqStart, freqEnd, dur, type, vol) {
+        playTone(f1, f2, dur, type, vol) {
           if (!this.enabled) return;
           this.init();
           if (!this.ctx) return;
@@ -853,9 +891,9 @@
           const o = this.ctx.createOscillator();
           const g = this.ctx.createGain();
           o.type = type || 'sine';
-          o.frequency.setValueAtTime(freqStart, t);
-          o.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t + dur);
-          g.gain.setValueAtTime(vol || 0.15, t);
+          o.frequency.setValueAtTime(f1, t);
+          o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+          g.gain.setValueAtTime(vol || 0.14, t);
           g.gain.exponentialRampToValueAtTime(0.001, t + dur);
           o.connect(g);
           g.connect(this.ctx.destination);
@@ -864,7 +902,7 @@
         },
 
         playLaser(isP1) {
-          this.playTone(isP1 ? 780 : 620, isP1 ? 220 : 180, 0.09, 'sine', 0.13);
+          this.playTone(isP1 ? 820 : 640, isP1 ? 220 : 180, 0.09, 'sine', 0.13);
         },
 
         playPop() {
@@ -872,37 +910,31 @@
         },
 
         playFlirtZap() {
-          this.playTone(340, 820, 0.12, 'triangle', 0.16);
-          setTimeout(() => this.playTone(820, 460, 0.12, 'sine', 0.12), 80);
+          this.playTone(360, 860, 0.11, 'triangle', 0.15);
+          setTimeout(() => this.playTone(860, 480, 0.11, 'sine', 0.12), 75);
+        },
+
+        playHeartbeat() {
+          this.playTone(92, 52, 0.10, 'sine', 0.18);
+          setTimeout(() => this.playTone(80, 46, 0.12, 'sine', 0.14), 130);
         },
 
         playPowerUp() {
           if (!this.enabled) return;
           this.init();
-          if (!this.ctx) return;
           const sc = Game.biome.scale;
           [0, 2, 4, 5].forEach((idx, i) => {
-            setTimeout(() => this.playTone(sc[idx], sc[idx] * 1.02, 0.18, 'triangle', 0.14), i * 55);
+            setTimeout(() => this.playTone(sc[idx], sc[idx] * 1.02, 0.16, 'triangle', 0.14), i * 50);
           });
         },
 
-        playReviveChime() {
+        playWarpWhoosh() {
           if (!this.enabled) return;
           this.init();
-          if (!this.ctx) return;
-          const sc = Game.biome.scale;
-          [0, 1, 3, 5].forEach((idx, i) => {
-            setTimeout(() => this.playTone(sc[idx], sc[idx], 0.24, 'sine', 0.16), i * 70);
-          });
-        },
-
-        playWarpFanfare() {
-          if (!this.enabled) return;
-          this.init();
-          if (!this.ctx) return;
+          this.playTone(140, 740, 0.55, 'sine', 0.16);
           const sc = Game.biome.scale;
           [0, 2, 3, 5].forEach((idx, i) => {
-            setTimeout(() => this.playTone(sc[idx] * 1.2, sc[idx] * 1.2, 0.34, 'triangle', 0.18), i * 85);
+            setTimeout(() => this.playTone(sc[idx] * 1.25, sc[idx] * 1.25, 0.34, 'triangle', 0.16), i * 80);
           });
         }
       };
@@ -919,8 +951,8 @@
         maxTether: 270,
         stickP1: { x: 0, y: 0, r: 42 },
         stickP2: { x: 0, y: 0, r: 42 },
-        zapP1: { x: 0, y: 0, r: 26 },
-        zapP2: { x: 0, y: 0, r: 26 },
+        zapP1: { x: 0, y: 0, r: 27 },
+        zapP2: { x: 0, y: 0, r: 27 },
 
         resize() {
           this.dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -931,13 +963,13 @@
           ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
           const hudH = 58;
-          this.maxTether = Math.max(185, Math.min(340, Math.min(this.w, this.h) * 0.40));
+          this.maxTether = Math.max(190, Math.min(340, Math.min(this.w, this.h) * 0.41));
 
-          // P1 Bottom-Left thumbstick + Bottom-Right Flirt-Zap
+          // P1 bottom-left thumbstick + bottom-right Flirt-Zap
           this.stickP1 = { x: 66, y: this.h - hudH - 60, r: 42 };
           this.zapP1 = { x: this.w - 58, y: this.h - hudH - 54, r: 27 };
 
-          // P2 Top-Right thumbstick + Top-Left Flirt-Zap
+          // P2 top-right thumbstick (their left hand) + top-left Flirt-Zap
           this.stickP2 = { x: this.w - 66, y: hudH + 60, r: 42 };
           this.zapP2 = { x: 58, y: hudH + 54, r: 27 };
         },
@@ -952,7 +984,7 @@
       };
 
       /* ============================================================
-         5. INFINITE PROCEDURAL MAZE CHUNKS & BLACK HOLES
+         5. INFINITE PROCEDURAL MAZE SECTORS & SINGULARITIES
       ============================================================ */
       const World = {
         chunks: new Map(),
@@ -965,55 +997,52 @@
           const key = `${cx},${cy}`;
           if (this.chunks.has(key)) return this.chunks.get(key);
 
+          const CS = CONFIG.CHUNK_SIZE;
           const seed = Game.levelSeed;
           const walls = [];
           const blackHoles = [];
           const ambients = [];
-          const wx0 = cx * CHUNK_SIZE;
-          const wy0 = cy * CHUNK_SIZE;
+          const wx0 = cx * CS;
+          const wy0 = cy * CS;
           const isOrigin = cx === 0 && cy === 0;
 
-          // Maze-like neon wall corridors with guaranteed open border gateways (margin 86px)
           if (!isOrigin) {
             const pattern = Math.floor(hash2D(cx, cy, seed + 17) * 4);
             const thick = 22;
             if (pattern === 0) {
-              // L-shaped alcove
               walls.push({ x: wx0 + 96, y: wy0 + 96, w: 150, h: thick });
               walls.push({ x: wx0 + 96, y: wy0 + 96, w: thick, h: 145 });
               walls.push({ x: wx0 + 245, y: wy0 + 275, w: 105, h: thick });
             } else if (pattern === 1) {
-              // Staggered corridor baffles
               walls.push({ x: wx0 + 90, y: wy0 + 135, w: 145, h: thick });
               walls.push({ x: wx0 + 205, y: wy0 + 275, w: 145, h: thick });
             } else if (pattern === 2) {
-              // Twin vertical pillars
               walls.push({ x: wx0 + 130, y: wy0 + 100, w: thick, h: 165 });
               walls.push({ x: wx0 + 288, y: wy0 + 175, w: thick, h: 165 });
             } else {
-              // Central diamond bunker with 4 wide openings
               walls.push({ x: wx0 + 175, y: wy0 + 175, w: 90, h: 90 });
             }
 
-            // Procedural Black Holes in ~38% of non-origin chunks
+            // Procedural Black Holes & Phase-Invert Singularities
             const bhRoll = hash2D(cx, cy, seed + 511);
-            if (bhRoll < 0.38) {
-              const invert = Game.levelNum >= 2 && hash2D(cx + 3, cy - 2, seed + 733) < 0.48;
+            if (bhRoll < 0.40) {
+              const isPreviewInvert = Game.sectorNum === 1 && cx === 1 && cy === 0;
+              const invert = isPreviewInvert || (Game.sectorNum >= 2 && hash2D(cx + 3, cy - 2, seed + 733) < 0.50);
               blackHoles.push({
                 x: wx0 + 120 + hash2D(cx, cy, seed + 613) * 200,
                 y: wy0 + 120 + hash2D(cx, cy, seed + 677) * 200,
                 r: 18,
-                pullR: 155,
+                pullR: 158,
                 invert,
-                spinDir: bhRoll < 0.19 ? 1 : -1
+                spinDir: bhRoll < 0.20 ? 1 : -1
               });
             }
           }
 
           for (let i = 0; i < 6; i++) {
             ambients.push({
-              x: wx0 + hash2D(cx * 7 + i, cy * 19, seed + 811) * CHUNK_SIZE,
-              y: wy0 + hash2D(cx * 23, cy * 11 + i, seed + 907) * CHUNK_SIZE,
+              x: wx0 + hash2D(cx * 7 + i, cy * 19, seed + 811) * CS,
+              y: wy0 + hash2D(cx * 23, cy * 11 + i, seed + 907) * CS,
               r: 1.5 + hash2D(cx + i, cy + i, seed + 953) * 2.4,
               phase: hash2D(cx, cy + i, seed + 991) * Math.PI * 2
             });
@@ -1025,8 +1054,8 @@
         },
 
         getActiveWalls() {
-          const ccx = Math.floor(View.camX / CHUNK_SIZE);
-          const ccy = Math.floor(View.camY / CHUNK_SIZE);
+          const ccx = Math.floor(View.camX / CONFIG.CHUNK_SIZE);
+          const ccy = Math.floor(View.camY / CONFIG.CHUNK_SIZE);
           const list = [];
           for (let dy = -1; dy <= 1; dy++) {
             for (let dx = -1; dx <= 1; dx++) {
@@ -1034,7 +1063,6 @@
               for (const w of ch.walls) list.push(w);
             }
           }
-          // Add active closed Laser Barriers from Locks
           for (const lk of Game.locks) {
             if (!lk.unlocked && lk.laserGate && !lk.laserGate.open) {
               list.push(lk.laserGate.rect);
@@ -1044,8 +1072,8 @@
         },
 
         getActiveBlackHoles() {
-          const ccx = Math.floor(View.camX / CHUNK_SIZE);
-          const ccy = Math.floor(View.camY / CHUNK_SIZE);
+          const ccx = Math.floor(View.camX / CONFIG.CHUNK_SIZE);
+          const ccy = Math.floor(View.camY / CONFIG.CHUNK_SIZE);
           const list = [];
           for (let dy = -1; dy <= 1; dy++) {
             for (let dx = -1; dx <= 1; dx++) {
@@ -1058,11 +1086,68 @@
       };
 
       /* ============================================================
-         6. MAIN GAME ENGINE
+         6. LOCK FACTORY (ALL 6 CLOSE-CONTACT PUZZLE CHALLENGES)
+      ============================================================ */
+      const LOCK_KINDS = ['tapsquares', 'hold2', 'weave3', 'interlock4', 'slidetrace', 'lasergate'];
+
+      function createLock(id, x, y, kind, biome) {
+        const lk = { id, x, y, kind, unlocked: false, progress: 0 };
+
+        if (kind === 'tapsquares') {
+          // 1. TAP-SQUARE RELAY: Alternating P1 -> P2 -> P1 -> P2 with decay bar
+          lk.step = 0;
+          lk.decay = 0;
+          lk.squares = [
+            { x: x - 34, y: y - 34, owner: 0, order: 0, lit: false },
+            { x: x + 34, y: y - 34, owner: 1, order: 1, lit: false },
+            { x: x + 34, y: y + 34, owner: 0, order: 2, lit: false },
+            { x: x - 34, y: y + 34, owner: 1, order: 3, lit: false }
+          ];
+        } else if (kind === 'hold2') {
+          // 2. 2-HOLD SYNC CORE: Two concurrent fingers on the same pulsing gold node
+          lk.label = '2-HOLD CORE';
+          lk.r = 32;
+        } else if (kind === 'weave3') {
+          // 3. 3-FINGER WEAVE: Tight equilateral triangle (Cyan, Rose, Gold)
+          lk.label = '3-FINGER WEAVE';
+          const r = 38;
+          lk.nodes = [
+            { x: x, y: y - r, col: '#facc15', held: false },
+            { x: x - r * 0.866, y: y + r * 0.5, col: biome.p1, held: false },
+            { x: x + r * 0.866, y: y + r * 0.5, col: biome.p2, held: false }
+          ];
+        } else if (kind === 'interlock4') {
+          // 4. 4-FINGER INTERLOCK: Tight X-formation vault (2 Cyan, 2 Rose diagonally opposite)
+          lk.label = '4-FINGER X-LOCK';
+          lk.nodes = [
+            { x: x - 34, y: y - 30, col: biome.p1, held: false },
+            { x: x + 34, y: y + 30, col: biome.p1, held: false },
+            { x: x + 34, y: y - 30, col: biome.p2, held: false },
+            { x: x - 34, y: y + 30, col: biome.p2, held: false }
+          ];
+        } else if (kind === 'slidetrace') {
+          // 5. DUAL SLIDE-TRACE: Two intersecting neon guide rails crossing at midpoint
+          lk.label = 'DUAL SLIDE-TRACE';
+          lk.rails = [
+            { ax: x - 62, ay: y - 48, bx: x + 62, by: y + 48, col: biome.p1, t: 0, active: false },
+            { ax: x + 62, ay: y - 48, bx: x - 62, by: y + 48, col: biome.p2, t: 0, active: false }
+          ];
+        } else if (kind === 'lasergate') {
+          // 6. LASER GATE + PRESSURE PAD
+          lk.pad = { x: x - 94, y: y + 52, r: 26, active: false };
+          lk.laserGate = { rect: { x: x - 38, y: y - 54, w: 14, h: 108 }, open: false };
+          lk.core = { x: x + 18, y: y, r: 28 };
+        }
+
+        return lk;
+      }
+
+      /* ============================================================
+         7. MAIN GAME ENGINE
       ============================================================ */
       const Game = {
         mode: 'menu', // 'menu' | 'playing' | 'paused' | 'warp' | 'gameover'
-        levelNum: 1,
+        sectorNum: 1,
         levelSeed: 1001,
         biomeIdx: 0,
         biome: BIOMES[0],
@@ -1085,53 +1170,55 @@
         particles: [],
         ripples: [],
         banterBubbles: [],
+        afterimages: [],
 
-        stats: { revives: 0, syncs: 0, teases: 0 },
+        stats: { revives: 0, locks: 0, teases: 0 },
 
         applyBiomeCSS() {
           const b = this.biome;
           const r = document.documentElement.style;
           r.setProperty('--bg', b.bg);
           r.setProperty('--p1', b.p1);
-          r.setProperty('--p1-glow', b.p1Glow);
           r.setProperty('--p2', b.p2);
-          r.setProperty('--p2-glow', b.p2Glow);
         },
 
-        startLevel(levelNum, biomeOverride) {
+        startSector(sectorNum, biomeOverride) {
           AudioSys.init();
-          this.levelNum = levelNum || 1;
-          this.biomeIdx = biomeOverride !== undefined ? (biomeOverride % BIOMES.length) : ((this.levelNum - 1) % BIOMES.length);
+          this.sectorNum = sectorNum || 1;
+          this.biomeIdx = biomeOverride !== undefined ? (biomeOverride % BIOMES.length) : ((this.sectorNum - 1) % BIOMES.length);
           this.biome = BIOMES[this.biomeIdx];
           this.levelSeed = Math.floor(Math.random() * 900000) + 1000;
           this.applyBiomeCSS();
 
           World.clear();
-          this.enemies = [];
-          this.enemyShots = [];
-          this.lasers = [];
-          this.flirtBolts = [];
-          this.powerups = [];
-          this.particles = [];
-          this.ripples = [];
-          this.banterBubbles = [];
+          this.enemies.length = 0;
+          this.enemyShots.length = 0;
+          this.lasers.length = 0;
+          this.flirtBolts.length = 0;
+          this.powerups.length = 0;
+          this.particles.length = 0;
+          this.ripples.length = 0;
+          this.banterBubbles.length = 0;
+          this.afterimages.length = 0;
           this.warpPortal = null;
           this.activePU = { type: null, label: '', icon: '', color: '#facc15', timer: 0, maxDur: 1, aegisHits: 0 };
-          this.stats = { revives: 0, syncs: 0, teases: 0 };
+          this.stats = { revives: 0, locks: 0, teases: 0 };
           this.spawnTimer = 1.4;
 
-          const prevS1 = (levelNum > 1 && this.players[0]) ? this.players[0].score : 0;
-          const prevS2 = (levelNum > 1 && this.players[1]) ? this.players[1].score : 0;
+          const prevS1 = (this.sectorNum > 1 && this.players[0]) ? this.players[0].score : 0;
+          const prevS2 = (this.sectorNum > 1 && this.players[1]) ? this.players[1].score : 0;
 
           this.players = [
             {
-              id: 0, x: 0, y: 54, radius: 17, hp: 4, maxHp: 4,
-              downed: false, bleedout: 18, reviveProg: 0,
+              id: 0, x: 0, y: 54, radius: CONFIG.PLAYER_RADIUS,
+              hp: CONFIG.PLAYER_MAX_HP, maxHp: CONFIG.PLAYER_MAX_HP,
+              downed: false, bleedout: CONFIG.BLEEDOUT_SECONDS, reviveProg: 0,
               score: prevS1, zapCD: 0, slowTimer: 0, boostTimer: 0, invertTimer: 0, invuln: 1.5
             },
             {
-              id: 1, x: 0, y: -54, radius: 17, hp: 4, maxHp: 4,
-              downed: false, bleedout: 18, reviveProg: 0,
+              id: 1, x: 0, y: -54, radius: CONFIG.PLAYER_RADIUS,
+              hp: CONFIG.PLAYER_MAX_HP, maxHp: CONFIG.PLAYER_MAX_HP,
+              downed: false, bleedout: CONFIG.BLEEDOUT_SECONDS, reviveProg: 0,
               score: prevS2, zapCD: 0, slowTimer: 0, boostTimer: 0, invertTimer: 0, invuln: 1.5
             }
           ];
@@ -1139,62 +1226,26 @@
           View.camX = 0;
           View.camY = 0;
 
-          // Generate 3–4 Puzzle Locks along an outward procedural expedition path
-          const numLocks = Math.min(4, 3 + Math.floor((this.levelNum - 1) / 2));
+          // Generate 3 to 5 diverse close-contact Locks across outward maze chambers
+          const numLocks = Math.min(5, 3 + Math.floor((this.sectorNum - 1) / 2));
           this.locks = [];
           let curX = 0, curY = 0;
           let ang = Math.random() * Math.PI * 2;
+          const startKindOffset = (this.sectorNum - 1) * 2;
 
           for (let i = 0; i < numLocks; i++) {
-            ang += (Math.random() - 0.5) * 1.15;
-            const dist = 480 + Math.random() * 210;
+            ang += (Math.random() - 0.5) * 1.1;
+            const dist = 460 + Math.random() * 200;
             curX += Math.cos(ang) * dist;
             curY += Math.sin(ang) * dist;
 
-            // Cycle through Tap-Square Relays, Multi-Finger Combination Locks, and Laser Gate Pressure Plates
-            const kind = i % 3 === 0 ? 'tapsquares' : (i % 3 === 1 ? 'multifinger' : 'lasergate');
-            const lock = { id: i, x: curX, y: curY, kind, unlocked: false, progress: 0 };
+            const kind = LOCK_KINDS[(startKindOffset + i) % LOCK_KINDS.length];
+            this.locks.push(createLock(i, curX, curY, kind, this.biome));
 
-            if (kind === 'tapsquares') {
-              // 4 glowing floor squares (2 Cyan, 2 Rose) arranged around the chamber
-              lock.squares = [
-                { x: curX - 48, y: curY - 42, owner: 0, lit: false },
-                { x: curX + 48, y: curY - 42, owner: 1, lit: false },
-                { x: curX - 48, y: curY + 42, owner: 1, lit: false },
-                { x: curX + 48, y: curY + 42, owner: 0, lit: false }
-              ];
-            } else if (kind === 'multifinger') {
-              // 2-HOLD (L1), 3-FINGER WEAVE (L2), 4-FINGER LOCK (L3+)
-              const nodeCount = Math.min(4, 2 + Math.floor((this.levelNum - 1) / 1));
-              lock.label = nodeCount === 2 ? '2-HOLD' : (nodeCount === 3 ? '3-FINGER WEAVE' : '4-FINGER LOCK');
-              lock.nodes = [];
-              // Tight diagonal criss-cross spacing so hands & fingers naturally brush and overlap
-              const offsets = [
-                { dx: -34, dy: -30, col: this.biome.p1 },
-                { dx:  34, dy:  30, col: this.biome.p2 },
-                { dx:  34, dy: -30, col: this.biome.p1 },
-                { dx: -34, dy:  30, col: this.biome.p2 }
-              ];
-              for (let n = 0; n < nodeCount; n++) {
-                lock.nodes.push({ x: curX + offsets[n].dx, y: curY + offsets[n].dy, col: offsets[n].col, held: false });
-              }
-            } else if (kind === 'lasergate') {
-              // Pressure pad outside + laser barrier guarding a 2-HOLD core inside
-              lock.pad = { x: curX - 95, y: curY + 55, r: 26, active: false };
-              lock.laserGate = {
-                rect: { x: curX - 38, y: curY - 55, w: 14, h: 110 },
-                open: false
-              };
-              lock.core = { x: curX + 18, y: curY, r: 28 };
-            }
-
-            this.locks.push(lock);
-
-            // Spawn a collectible Power-Up orb nearby in a maze alcove
-            const puDef = POWERUPS[(i + this.levelNum) % POWERUPS.length];
+            const puDef = POWERUPS[(i + this.sectorNum) % POWERUPS.length];
             this.powerups.push({
-              x: curX + Math.cos(ang + 1.4) * 145,
-              y: curY + Math.sin(ang + 1.4) * 145,
+              x: curX + Math.cos(ang + 1.35) * 145,
+              y: curY + Math.sin(ang + 1.35) * 145,
               ...puDef,
               bob: Math.random() * Math.PI * 2
             });
@@ -1214,14 +1265,11 @@
               const p = this.players[i];
               const k = i === 0 ? 'p1' : 'p2';
               document.getElementById(`score-${k}`).textContent = p.score;
-              let hStr = '';
-              if (p.downed) {
-                hStr = `🆘 ${Math.ceil(p.bleedout)}s`;
-              } else {
-                for (let h = 0; h < p.maxHp; h++) hStr += h < p.hp ? '❤️' : '🖤';
-                if (this.activePU.aegisHits > 0) hStr += '🛡️';
-              }
-              document.getElementById(`hearts-${k}`).textContent = hStr;
+              const pct = Math.max(0, (p.hp / p.maxHp) * 100);
+              document.getElementById(`hp-fill-${k}`).style.width = `${pct}%`;
+              document.getElementById(`hp-txt-${k}`).textContent = p.downed
+                ? `SOS ${Math.ceil(p.bleedout)}s`
+                : `${Math.ceil(p.hp)} HP${this.activePU.aegisHits > 0 ? ' 🛡️' : ''}`;
             }
           }
 
@@ -1229,7 +1277,7 @@
           const total = this.locks.length;
           const objTxt = done < total
             ? `LOCKS <strong>${done}/${total}</strong>`
-            : `<strong>WARP PORTAL OPEN!</strong>`;
+            : `<strong>WARP PORTAL ENERGISED!</strong>`;
           document.getElementById('obj-p1').innerHTML = objTxt;
           document.getElementById('obj-p2').innerHTML = objTxt;
 
@@ -1252,11 +1300,8 @@
             const spd = (speed || 130) * (0.35 + Math.random() * 0.85);
             this.particles.push({
               x: wx, y: wy,
-              vx: Math.cos(a) * spd,
-              vy: Math.sin(a) * spd,
-              color,
-              r: 2 + Math.random() * 3.2,
-              life: 0.32 + Math.random() * 0.32
+              vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+              color, r: 2 + Math.random() * 3.2, life: 0.32 + Math.random() * 0.32
             });
           }
         },
@@ -1276,12 +1321,11 @@
           this.spawnRipple(wx, wy, pu.color, 85);
 
           if (pu.type === 'nova') {
-            // Instant shockwave blasting nearby enemies & clearing all enemy projectiles
             this.enemyShots.length = 0;
             this.shake = 10;
             for (let i = this.enemies.length - 1; i >= 0; i--) {
               const e = this.enemies[i];
-              if (Math.hypot(e.x - wx, e.y - wy) < 280) {
+              if (Math.hypot(e.x - wx, e.y - wy) < 290) {
                 this.spawnParticles(e.x, e.y, '#fb923c', 12, 160);
                 this.enemies.splice(i, 1);
                 this.players[0].score += 30;
@@ -1297,7 +1341,7 @@
               color: pu.color,
               timer: pu.dur,
               maxDur: pu.dur,
-              aegisHits: pu.type === 'aegis' ? 2 : this.activePU.aegisHits
+              aegisHits: pu.type === 'aegis' ? 3 : this.activePU.aegisHits
             };
             this.spawnBanter(wx, wy - 20, `${pu.icon} ${pu.label}!`, pu.color, false);
           }
@@ -1309,42 +1353,39 @@
           const target = this.players[1 - fromIdx];
           if (!attacker || !target || attacker.downed || target.downed || attacker.zapCD > 0) return;
 
-          attacker.zapCD = 5.0;
+          attacker.zapCD = CONFIG.FLIRT_COOLDOWN;
           AudioSys.playFlirtZap();
           AudioSys.vibrate([14, 24, 14]);
           this.flirtBolts.push({
-            fromIdx,
-            x: attacker.x,
-            y: attacker.y,
-            targetIdx: 1 - fromIdx,
-            color: fromIdx === 0 ? this.biome.p1 : this.biome.p2,
-            life: 0.45
+            fromIdx, x: attacker.x, y: attacker.y, targetIdx: 1 - fromIdx,
+            color: fromIdx === 0 ? this.biome.p1 : this.biome.p2, life: 0.45
           });
         },
 
         applyFlirtHit(fromIdx, targetIdx) {
           const attacker = this.players[fromIdx];
           const target = this.players[targetIdx];
-          target.slowTimer = 2.5;
-          const stolen = Math.min(25, target.score);
+          target.slowTimer = CONFIG.FLIRT_SLOW_DUR;
+          const stolen = Math.min(CONFIG.FLIRT_STEAL_PTS, target.score);
           target.score = Math.max(0, target.score - stolen);
-          attacker.score += 25;
+          attacker.score += CONFIG.FLIRT_STEAL_PTS;
           this.stats.teases++;
           this.updateHUD();
 
           const line = FLIRT_LINES[Math.floor(Math.random() * FLIRT_LINES.length)];
           this.spawnBanter(target.x, target.y - 26, line, fromIdx === 0 ? this.biome.p1 : this.biome.p2, targetIdx === 1);
-          this.spawnParticles(target.x, target.y, '#fb7185', 14, 140);
-          this.spawnRipple(target.x, target.y, '#fb7185', 56);
+          this.spawnParticles(target.x, target.y, '#ff3b9a', 14, 140);
+          this.spawnRipple(target.x, target.y, '#ff3b9a', 56);
         },
 
         unlockLock(lk) {
           if (lk.unlocked) return;
           lk.unlocked = true;
-          this.stats.syncs++;
-          this.players[0].score += 150;
-          this.players[1].score += 150;
-          AudioSys.playWarpFanfare();
+          this.stats.locks++;
+          const bonus = this.inSync ? 180 : 150;
+          this.players[0].score += bonus;
+          this.players[1].score += bonus;
+          AudioSys.playWarpWhoosh();
           AudioSys.vibrate([25, 30, 50]);
           this.shake = 8;
           this.spawnParticles(lk.x, lk.y, '#facc15', 26, 180);
@@ -1352,9 +1393,8 @@
 
           if (this.locks.every((l) => l.unlocked) && !this.warpPortal) {
             const ang = Math.random() * Math.PI * 2;
-            const px = lk.x + Math.cos(ang) * 420;
-            const py = lk.y + Math.sin(ang) * 420;
-            // Final Portal Seal has a tight 2-HOLD or 3-FINGER WEAVE right on the portal
+            const px = lk.x + Math.cos(ang) * 410;
+            const py = lk.y + Math.sin(ang) * 410;
             this.warpPortal = {
               x: px, y: py, progress: 0,
               nodes: [
@@ -1366,12 +1406,48 @@
           this.updateHUD();
         },
 
+        destroyEnemy(index, shooterIdx) {
+          const e = this.enemies[index];
+          if (!e) return;
+          AudioSys.playPop();
+          const pts = (e.kind === 'hex' ? 120 : 45) * (this.inSync ? 1.25 : 1);
+          if (shooterIdx !== null && this.players[shooterIdx]) {
+            this.players[shooterIdx].score += Math.round(pts);
+          } else {
+            this.players[0].score += Math.round(pts * 0.5);
+            this.players[1].score += Math.round(pts * 0.5);
+          }
+
+          // Armoured Hexagons drop a Power-Up
+          if (e.kind === 'hex') {
+            const puDef = POWERUPS[Math.floor(Math.random() * POWERUPS.length)];
+            this.powerups.push({ x: e.x, y: e.y, ...puDef, bob: 0 });
+          }
+
+          // Splitter Octagons split into two fast opposite-colour mini-foes on death
+          if (e.kind === 'splitter') {
+            for (let k = 0; k < 2; k++) {
+              const a = Math.random() * Math.PI * 2;
+              this.enemies.push({
+                x: e.x + Math.cos(a) * 18,
+                y: e.y + Math.sin(a) * 18,
+                kind: 'chaser',
+                owner: k, // One Cyan, one Rose!
+                hp: 1, r: 11, speed: 96 + this.sectorNum * 8,
+                timer: 1, dashVx: 0, dashVy: 0, dashing: 0, telegraph: 0, holdProg: 0
+              });
+            }
+          }
+
+          this.enemies.splice(index, 1);
+          this.updateHUD();
+        },
+
         handleArenaTap(sx, sy, forcedOwner) {
           if (this.mode !== 'playing') return;
           const w = View.screenToWorld(sx, sy);
-          const overdrive = this.activePU.type === 'overdrive' && this.activePU.timer > 0;
 
-          // 1. Tap Enemy Projectiles mid-air to destroy them
+          // 1. Tap Enemy Projectiles mid-air to intercept them
           for (let i = this.enemyShots.length - 1; i >= 0; i--) {
             const s = this.enemyShots[i];
             if (Math.hypot(w.x - s.x, w.y - s.y) < 28) {
@@ -1394,22 +1470,22 @@
             }
           }
 
-          // 3. Tap-Square Relays
+          // 3. Tap-Square Relays (Strict alternating P1 -> P2 -> P1 -> P2)
           for (const lk of this.locks) {
-            if (!lk.unlocked && lk.kind === 'tapsquares') {
-              for (const sq of lk.squares) {
-                if (!sq.lit && Math.hypot(w.x - sq.x, w.y - sq.y) < 34) {
-                  if (overdrive || forcedOwner === null || forcedOwner === sq.owner) {
-                    sq.lit = true;
-                    const col = sq.owner === 0 ? this.biome.p1 : this.biome.p2;
-                    AudioSys.playLaser(sq.owner === 0);
-                    AudioSys.vibrate(14);
-                    this.spawnParticles(sq.x, sq.y, col, 12, 120);
-                    this.spawnRipple(sq.x, sq.y, col, 45);
-                    if (lk.squares.every((s) => s.lit)) this.unlockLock(lk);
-                    return;
-                  }
-                }
+            if (lk.unlocked || lk.kind !== 'tapsquares') continue;
+            const nextSq = lk.squares[lk.step];
+            if (nextSq && Math.hypot(w.x - nextSq.x, w.y - nextSq.y) < 36) {
+              if (forcedOwner === null || forcedOwner === nextSq.owner) {
+                nextSq.lit = true;
+                lk.step++;
+                lk.decay = CONFIG.TAP_DECAY_SECONDS;
+                const col = nextSq.owner === 0 ? this.biome.p1 : this.biome.p2;
+                AudioSys.playLaser(nextSq.owner === 0);
+                AudioSys.vibrate(14);
+                this.spawnParticles(nextSq.x, nextSq.y, col, 12, 120);
+                this.spawnRipple(nextSq.x, nextSq.y, col, 45);
+                if (lk.step >= lk.squares.length) this.unlockLock(lk);
+                return;
               }
             }
           }
@@ -1418,12 +1494,15 @@
           for (let i = this.enemies.length - 1; i >= 0; i--) {
             const e = this.enemies[i];
             if (Math.hypot(w.x - e.x, w.y - e.y) < e.r + 26) {
-              const canHit = overdrive || e.owner === -1 || forcedOwner === null || forcedOwner === e.owner;
-              if (!canHit) continue;
-
+              // Gold Armoured Hexagons require dual-finger hold or Sync Overdrive tether
+              if (e.kind === 'hex') {
+                this.spawnRipple(e.x, e.y, '#facc15', 34);
+                return;
+              }
+              if (forcedOwner !== null && e.owner !== -1 && forcedOwner !== e.owner) continue;
               const shooterIdx = e.owner === -1 ? (forcedOwner !== null ? forcedOwner : 0) : e.owner;
               const shooter = this.players[shooterIdx];
-              if (shooter.downed && !overdrive) continue;
+              if (shooter.downed) continue;
 
               const col = shooterIdx === 0 ? this.biome.p1 : this.biome.p2;
               this.lasers.push({ x1: shooter.x, y1: shooter.y, x2: e.x, y2: e.y, color: col, life: 0.14 });
@@ -1435,19 +1514,7 @@
               e.x += Math.cos(ang) * 14;
               e.y += Math.sin(ang) * 14;
               this.spawnParticles(e.x, e.y, col, 8, 120);
-
-              if (e.hp <= 0) {
-                AudioSys.playPop();
-                const pts = (e.kind === 'hex' ? 120 : 45) * (overdrive ? 2 : 1);
-                shooter.score += pts;
-                // Armoured Hexagons always drop a Power-Up!
-                if (e.kind === 'hex') {
-                  const puDef = POWERUPS[Math.floor(Math.random() * POWERUPS.length)];
-                  this.powerups.push({ x: e.x, y: e.y, ...puDef, bob: 0 });
-                }
-                this.enemies.splice(i, 1);
-                this.updateHUD();
-              }
+              if (e.hp <= 0) this.destroyEnemy(i, shooterIdx);
               return;
             }
           }
@@ -1458,12 +1525,12 @@
         spawnEnemy() {
           const roll = Math.random();
           let kind = 'chaser';
-          if (roll < 0.14 && this.levelNum >= 1) kind = 'hex';
-          else if (roll < 0.42) kind = 'prism';
-          else if (roll < 0.70) kind = 'dart';
+          if (this.sectorNum >= 3 && roll < 0.16) kind = 'splitter';
+          else if (roll < 0.28) kind = 'hex';
+          else if (roll < 0.52) kind = 'prism';
+          else if (roll < 0.76) kind = 'dart';
 
           const owner = kind === 'hex' ? -1 : (Math.random() < 0.5 ? 0 : 1);
-          // Spawn colour-locked enemies on the opposite side so hands cross over!
           const sideY = owner === 0 ? (Math.random() < 0.72 ? -1 : 1) : (Math.random() < 0.28 ? -1 : 1);
           const angle = sideY < 0
             ? (-Math.PI * 0.85 + Math.random() * Math.PI * 0.7)
@@ -1473,37 +1540,35 @@
           this.enemies.push({
             x: View.camX + Math.cos(angle) * dist,
             y: View.camY + Math.sin(angle) * dist,
-            kind, // 'chaser' | 'dart' | 'prism' | 'hex'
-            owner,
-            hp: kind === 'hex' ? 5 : (kind === 'prism' ? 2 : 1),
-            r: kind === 'hex' ? 24 : (kind === 'dart' ? 14 : 15),
-            speed: (kind === 'dart' ? 88 : (kind === 'hex' ? 42 : 62)) + this.levelNum * 7,
+            kind, owner,
+            hp: kind === 'hex' ? 4 : (kind === 'splitter' ? 2 : (kind === 'prism' ? 2 : 1)),
+            r: kind === 'hex' ? 24 : (kind === 'splitter' ? 18 : 15),
+            speed: (kind === 'dart' ? 90 : (kind === 'hex' ? 44 : 64)) + this.sectorNum * 7,
             timer: 1.5 + Math.random() * 1.2,
-            dashVx: 0, dashVy: 0, dashing: 0, telegraph: 0,
-            holdProg: 0
+            dashVx: 0, dashVy: 0, dashing: 0, telegraph: 0, holdProg: 0
           });
         },
 
-        damagePlayer(p) {
+        damagePlayer(p, amount) {
           if (p.downed || p.invuln > 0) return;
           if (this.activePU.aegisHits > 0) {
             this.activePU.aegisHits--;
-            p.invuln = 0.8;
+            p.invuln = 0.75;
             AudioSys.playLaser(true);
             this.spawnRipple(p.x, p.y, '#38bdf8', 54);
             this.updateHUD();
             return;
           }
-          p.hp = Math.max(0, p.hp - 1);
-          p.invuln = 1.0;
+          p.hp = Math.max(0, p.hp - (amount || 25));
+          p.invuln = 0.85;
           this.shake = 7;
           AudioSys.playPop();
           AudioSys.vibrate(40);
-          this.spawnParticles(p.x, p.y, '#fb7185', 12, 140);
+          this.spawnParticles(p.x, p.y, '#ff3b9a', 12, 140);
 
           if (p.hp <= 0) {
             p.downed = true;
-            p.bleedout = 18.0;
+            p.bleedout = CONFIG.BLEEDOUT_SECONDS;
             p.reviveProg = 0;
             this.spawnBanter(p.x, p.y - 24, 'NEED REVIVE!', '#facc15', p.id === 1);
           }
@@ -1525,10 +1590,16 @@
           }
         },
 
+        distPointToSegment(px, py, ax, ay, bx, by) {
+          const vx = bx - ax, vy = by - ay;
+          const len2 = vx * vx + vy * vy || 1;
+          const t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / len2));
+          return { d: Math.hypot(px - (ax + vx * t), py - (ay + vy * t)), t };
+        },
+
         update(dt) {
           if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 26);
 
-          // Active Power-Up Timer
           if (this.activePU.timer > 0) {
             this.activePU.timer = Math.max(0, this.activePU.timer - dt);
             if (this.activePU.timer <= 0) {
@@ -1542,15 +1613,15 @@
           const walls = World.getActiveWalls();
           const blackHoles = World.getActiveBlackHoles();
           const arenaPtrs = Input.getArenaPointersWorld();
-          const simExtraFingers = (Input.keys['Space'] || Input.keys['ShiftLeft'] || Input.keys['ShiftRight']) ? 2 : 0;
+          const simFingers = Input.getSimulatedFingerCount();
 
           // 1. Proximity IN SYNC & Truce Boost
           const distP = Math.hypot(p2.x - p1.x, p2.y - p1.y);
-          this.inSync = !p1.downed && !p2.downed && distP < 96;
+          this.inSync = !p1.downed && !p2.downed && distP < CONFIG.SYNC_DIST;
 
           if (!p1.downed && !p2.downed && distP < p1.radius + p2.radius + 6 && (p1.slowTimer > 0 || p2.slowTimer > 0)) {
             p1.slowTimer = 0; p2.slowTimer = 0;
-            p1.boostTimer = 2.0; p2.boostTimer = 2.0;
+            p1.boostTimer = 2.2; p2.boostTimer = 2.2;
             AudioSys.playPowerUp();
             AudioSys.vibrate([18, 20, 35]);
             const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
@@ -1558,7 +1629,7 @@
             this.spawnBanter(mx, my - 22, 'TRUCE BOOST!', '#facc15', false);
           }
 
-          // 2. Player Movement, Black Hole Gravity & Bleedout/Revive
+          // 2. Player Movement, Singularities & Close-Contact Revive
           const turbo = this.activePU.type === 'turbo' && this.activePU.timer > 0;
           let maxBHIntensity = 0;
 
@@ -1570,12 +1641,12 @@
             if (p.invertTimer > 0) p.invertTimer = Math.max(0, p.invertTimer - dt);
             if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
 
-            let spd = p.downed ? 48 : 168;
+            let spd = p.downed ? CONFIG.DOWNED_SPEED : CONFIG.PLAYER_SPEED;
             if (!p.downed) {
-              if (this.inSync) spd *= 1.15;
+              if (this.inSync) spd *= CONFIG.SYNC_SPEED_MULT;
               if (turbo) spd *= 1.38;
-              if (p.boostTimer > 0) spd *= 1.32;
-              if (p.slowTimer > 0) spd *= 0.50;
+              if (p.boostTimer > 0) spd *= 1.30;
+              if (p.slowTimer > 0) spd *= CONFIG.FLIRT_SLOW_MULT;
             }
 
             const v = Input.getMoveVec(i);
@@ -1584,57 +1655,61 @@
               const flip = (p.invertTimer > 0 && !this.inSync) ? -1 : 1;
               p.x += (v.x / Math.max(1, len)) * spd * flip * dt;
               p.y += (v.y / Math.max(1, len)) * spd * flip * dt;
+              if (turbo && Math.random() < 0.45) {
+                this.afterimages.push({ x: p.x, y: p.y, col: i === 0 ? this.biome.p1 : this.biome.p2, life: 0.28 });
+              }
             }
 
-            // Black Hole Gravity Well & Orbital Vortex Swirl
+            // Black Holes & Phase-Invert Singularities
             for (const bh of blackHoles) {
-              const dx = bh.x - p.x;
-              const dy = bh.y - p.y;
+              const dx = bh.x - p.x, dy = bh.y - p.y;
               const d = Math.hypot(dx, dy);
               if (d < bh.pullR && d > 1) {
                 const factor = 1 - d / bh.pullR;
                 maxBHIntensity = Math.max(maxBHIntensity, factor);
-                const pull = (95 + factor * 110) * dt;
-                const swirl = (85 + factor * 95) * bh.spinDir * dt;
+                const pull = (90 + factor * 115) * dt;
+                const swirl = (80 + factor * 95) * bh.spinDir * dt;
                 const nx = dx / d, ny = dy / d;
                 p.x += nx * pull - ny * swirl;
                 p.y += ny * pull + nx * swirl;
 
                 if (bh.invert && d < bh.pullR * 0.72 && !this.inSync && p.invertTimer <= 0) {
-                  p.invertTimer = 2.5;
-                  this.spawnBanter(p.x, p.y - 24, '⇄ CONTROLS FLIPPED!', '#e879f9', p.id === 1);
+                  p.invertTimer = 2.6;
+                  this.spawnBanter(p.x, p.y - 24, '⇄ CONTROLS INVERTED!', '#c084fc', p.id === 1);
                 }
               }
             }
 
-            // Downed Bleedout & Close-Contact Revive Heart Ring
+            // Downed Bleedout & 2.5x Turbo Heart-Sync Revive
             if (p.downed) {
               p.bleedout -= dt;
               const partner = this.players[1 - i];
-              let fingersOnHeart = 0;
-              for (const pt of arenaPtrs) {
-                if (Math.hypot(pt.x - p.x, pt.y - p.y) < 54) fingersOnHeart++;
-              }
-              if (simExtraFingers > 0 && Math.hypot(partner.x - p.x, partner.y - p.y) < 90) {
-                fingersOnHeart += simExtraFingers;
-              }
+              const partnerNear = !partner.downed && Math.hypot(partner.x - p.x, partner.y - p.y) < 92;
+              let fingersOnHeart = arenaPtrs.filter((pt) => Math.hypot(pt.x - p.x, pt.y - p.y) < 56).length;
+              if (partnerNear && simFingers > 0) fingersOnHeart += simFingers;
 
-              const partnerNear = !partner.downed && Math.hypot(partner.x - p.x, partner.y - p.y) < 88;
-              if (partnerNear && fingersOnHeart >= 1) {
-                const rate = fingersOnHeart >= 2 ? 0.9 : 0.52; // Bonus speed when both hold together!
+              if (partnerNear) {
+                const isTurboRevive = fingersOnHeart >= 2;
+                const rate = isTurboRevive ? 0.85 : (fingersOnHeart >= 1 ? 0.50 : 0.34);
                 p.reviveProg = Math.min(1, p.reviveProg + dt * rate);
+
+                AudioSys.heartbeatTimer -= dt;
+                if (AudioSys.heartbeatTimer <= 0) {
+                  AudioSys.playHeartbeat();
+                  AudioSys.heartbeatTimer = isTurboRevive ? 0.42 : 0.75;
+                }
+
                 if (p.reviveProg >= 1) {
                   p.downed = false;
-                  p.hp = 3;
+                  p.hp = 75;
                   p.invuln = 2.0;
                   this.stats.revives++;
-                  AudioSys.playReviveChime();
+                  AudioSys.playPowerUp();
                   AudioSys.vibrate([25, 25, 50]);
                   this.spawnParticles(p.x, p.y, '#34d399', 24, 170);
                   this.spawnRipple(p.x, p.y, '#34d399', 95);
                   const line = REVIVE_LINES[Math.floor(Math.random() * REVIVE_LINES.length)];
                   this.spawnBanter(p.x, p.y - 26, line, '#34d399', p.id === 1);
-                  // Knockback nearby enemies
                   for (const e of this.enemies) {
                     const ed = Math.hypot(e.x - p.x, e.y - p.y);
                     if (ed < 140 && ed > 1) {
@@ -1644,7 +1719,7 @@
                   }
                 }
               } else {
-                p.reviveProg = Math.max(0, p.reviveProg - dt * 0.35);
+                p.reviveProg = Math.max(0, p.reviveProg - dt * 0.25);
               }
 
               if (p.bleedout <= 0) {
@@ -1663,8 +1738,7 @@
           AudioSys.updateBlackHoleHum(maxBHIntensity);
 
           // 3. Elastic Tether Constraint
-          const dxT = p2.x - p1.x;
-          const dyT = p2.y - p1.y;
+          const dxT = p2.x - p1.x, dyT = p2.y - p1.y;
           const dT = Math.hypot(dxT, dyT);
           this.tetherTension = Math.max(0, Math.min(1, (dT - View.maxTether * 0.72) / (View.maxTether * 0.28)));
           if (dT > View.maxTether && dT > 0.001) {
@@ -1674,55 +1748,91 @@
             p2.x -= nx * ex * 0.5; p2.y -= ny * ex * 0.5;
           }
 
-          // Rock-solid wall sliding
           for (const p of this.players) {
             for (const w of walls) this.resolveCircleRect(p, w);
           }
 
-          // Smooth Midpoint Camera
           View.camX += ((p1.x + p2.x) / 2 - View.camX) * Math.min(1, dt * 8);
           View.camY += ((p1.y + p2.y) / 2 - View.camY) * Math.min(1, dt * 8);
 
-          // 4. Puzzle Locks & Multi-Finger Combination Seals
+          // 4. All 6 Close-Contact Puzzle Locks
           let maxFingersHeld = 0;
           let maxLockProg = 0;
 
           for (const lk of this.locks) {
             if (lk.unlocked) continue;
+            const bothNear = Math.hypot(p1.x - lk.x, p1.y - lk.y) < 185 && Math.hypot(p2.x - lk.x, p2.y - lk.y) < 185;
 
-            if (lk.kind === 'multifinger') {
-              let heldCount = 0;
-              for (const node of lk.nodes) {
-                node.held = arenaPtrs.some((pt) => Math.hypot(pt.x - node.x, pt.y - node.y) < 42);
-                if (node.held) heldCount++;
+            if (lk.kind === 'tapsquares') {
+              if (lk.step > 0) {
+                lk.decay -= dt;
+                if (lk.decay <= 0) {
+                  lk.step = 0;
+                  for (const sq of lk.squares) sq.lit = false;
+                }
               }
-              const bothNear = Math.hypot(p1.x - lk.x, p1.y - lk.y) < 175 && Math.hypot(p2.x - lk.x, p2.y - lk.y) < 175;
-              const effectiveHeld = Math.min(lk.nodes.length, heldCount + (bothNear ? simExtraFingers : 0));
-              if (effectiveHeld > maxFingersHeld) maxFingersHeld = effectiveHeld;
-
-              if (effectiveHeld >= lk.nodes.length && bothNear) {
-                lk.progress = Math.min(1, lk.progress + dt * 0.52); // ~2 seconds
+            } else if (lk.kind === 'hold2') {
+              const touches = arenaPtrs.filter((pt) => Math.hypot(pt.x - lk.x, pt.y - lk.y) < lk.r + 22).length + (bothNear ? simFingers : 0);
+              if (touches > maxFingersHeld) maxFingersHeld = touches;
+              if (touches >= 2 && bothNear) {
+                lk.progress = Math.min(1, lk.progress + dt * CONFIG.LOCK_HOLD_RATE);
                 maxLockProg = Math.max(maxLockProg, lk.progress);
                 if (lk.progress >= 1) this.unlockLock(lk);
               } else {
                 lk.progress = Math.max(0, lk.progress - dt * 0.28);
               }
+            } else if (lk.kind === 'weave3' || lk.kind === 'interlock4') {
+              let held = 0;
+              for (const n of lk.nodes) {
+                n.held = arenaPtrs.some((pt) => Math.hypot(pt.x - n.x, pt.y - n.y) < 42);
+                if (n.held) held++;
+              }
+              const eff = Math.min(lk.nodes.length, held + (bothNear ? simFingers : 0));
+              if (eff > maxFingersHeld) maxFingersHeld = eff;
+              if (eff >= lk.nodes.length && bothNear) {
+                lk.progress = Math.min(1, lk.progress + dt * CONFIG.LOCK_HOLD_RATE);
+                maxLockProg = Math.max(maxLockProg, lk.progress);
+                if (lk.progress >= 1) this.unlockLock(lk);
+              } else {
+                lk.progress = Math.max(0, lk.progress - dt * 0.28);
+              }
+            } else if (lk.kind === 'slidetrace') {
+              let activeRails = 0;
+              for (const r of lk.rails) {
+                r.active = false;
+                for (const pt of arenaPtrs) {
+                  const res = this.distPointToSegment(pt.x, pt.y, r.ax, r.ay, r.bx, r.by);
+                  if (res.d < 36) {
+                    r.active = true;
+                    r.t = Math.max(r.t, res.t);
+                  }
+                }
+                if (bothNear && simFingers >= 2) {
+                  r.active = true;
+                  r.t = Math.min(1, r.t + dt * 0.55);
+                }
+                if (r.active) activeRails++;
+                else r.t = Math.max(0, r.t - dt * 0.25);
+              }
+              if (activeRails > 0) maxFingersHeld = Math.max(maxFingersHeld, activeRails);
+              lk.progress = (lk.rails[0].t + lk.rails[1].t) * 0.5;
+              if (activeRails >= 2) maxLockProg = Math.max(maxLockProg, lk.progress);
+              if (lk.rails[0].t >= 0.92 && lk.rails[1].t >= 0.92) this.unlockLock(lk);
             } else if (lk.kind === 'lasergate') {
               const pad = lk.pad;
               pad.active = Math.hypot(p1.x - pad.x, p1.y - pad.y) < pad.r + 16 || Math.hypot(p2.x - pad.x, p2.y - pad.y) < pad.r + 16;
               lk.laserGate.open = pad.active;
-
               if (lk.laserGate.open) {
                 const c = lk.core;
-                const nearCore = Math.hypot(p1.x - c.x, p1.y - c.y) < 60 || Math.hypot(p2.x - c.x, p2.y - c.y) < 60;
-                let touches = arenaPtrs.filter((pt) => Math.hypot(pt.x - c.x, pt.y - c.y) < 48).length + (nearCore ? simExtraFingers : 0);
+                const nearCore = Math.hypot(p1.x - c.x, p1.y - c.y) < 64 || Math.hypot(p2.x - c.x, p2.y - c.y) < 64;
+                const touches = arenaPtrs.filter((pt) => Math.hypot(pt.x - c.x, pt.y - c.y) < 48).length + (nearCore ? simFingers : 0);
                 if (nearCore && touches >= 1) {
                   maxFingersHeld = Math.max(maxFingersHeld, 2);
                   lk.progress = Math.min(1, lk.progress + dt * 0.72);
                   maxLockProg = Math.max(maxLockProg, lk.progress);
                   if (lk.progress >= 1) this.unlockLock(lk);
                 } else {
-                  lk.progress = Math.max(0, lk.progress - dt * 0.3);
+                  lk.progress = Math.max(0, lk.progress - dt * 0.30);
                 }
               }
             }
@@ -1737,7 +1847,7 @@
               if (n.held) held++;
             }
             const bothIn = Math.hypot(p1.x - wp.x, p1.y - wp.y) < 75 && Math.hypot(p2.x - wp.x, p2.y - wp.y) < 75;
-            const eff = Math.min(2, held + (bothIn ? simExtraFingers : 0));
+            const eff = Math.min(2, held + (bothIn ? simFingers : 0));
             if (eff > 0) maxFingersHeld = Math.max(maxFingersHeld, eff);
 
             if (bothIn || eff >= 2) {
@@ -1748,7 +1858,7 @@
                 return;
               }
             } else {
-              wp.progress = Math.max(0, wp.progress - dt * 0.3);
+              wp.progress = Math.max(0, wp.progress - dt * 0.30);
             }
           }
 
@@ -1780,13 +1890,14 @@
             }
           }
 
-          // 7. Escalating Geometric Enemies & Projectiles
+          // 7. Escalating Geometric Enemies & Sync Overdrive Plasma-Cutter Tether
           const freezeMult = (this.activePU.type === 'freeze' && this.activePU.timer > 0) ? 0.25 : 1.0;
+          const overdrive = this.activePU.type === 'overdrive' && this.activePU.timer > 0;
           this.spawnTimer -= dt * freezeMult;
-          const maxE = Math.min(12, 5 + this.levelNum * 2);
+          const maxE = Math.min(13, 5 + this.sectorNum * 2);
           if (this.spawnTimer <= 0 && this.enemies.length < maxE) {
             this.spawnEnemy();
-            this.spawnTimer = Math.max(0.75, 1.9 - this.levelNum * 0.14);
+            this.spawnTimer = Math.max(0.72, 1.85 - this.sectorNum * 0.14);
           }
 
           for (let i = this.enemies.length - 1; i >= 0; i--) {
@@ -1794,6 +1905,16 @@
             if (Math.hypot(e.x - View.camX, e.y - View.camY) > 950) {
               this.enemies.splice(i, 1);
               continue;
+            }
+
+            // Sync Overdrive turns the Energy Tether into a golden plasma cutter!
+            if (overdrive && !p1.downed && !p2.downed) {
+              const seg = this.distPointToSegment(e.x, e.y, p1.x, p1.y, p2.x, p2.y);
+              if (seg.d < e.r + 10) {
+                this.spawnParticles(e.x, e.y, '#facc15', 14, 160);
+                this.destroyEnemy(i, null);
+                continue;
+              }
             }
 
             const d1 = p1.downed ? 9999 : Math.hypot(p1.x - e.x, p1.y - e.y);
@@ -1810,8 +1931,8 @@
               } else if (e.telegraph > 0) {
                 e.telegraph -= stepDt;
                 if (e.telegraph <= 0 && d > 1) {
-                  e.dashVx = ((tgt.x - e.x) / d) * (270 + this.levelNum * 24);
-                  e.dashVy = ((tgt.y - e.y) / d) * (270 + this.levelNum * 24);
+                  e.dashVx = ((tgt.x - e.x) / d) * (275 + this.sectorNum * 24);
+                  e.dashVy = ((tgt.y - e.y) / d) * (275 + this.sectorNum * 24);
                   e.dashing = 0.55;
                 }
               } else {
@@ -1826,7 +1947,6 @@
                 }
               }
             } else if (e.kind === 'prism') {
-              // Keep mid-range & fire plasma shots
               if (d > 165) {
                 e.x += ((tgt.x - e.x) / d) * e.speed * stepDt;
                 e.y += ((tgt.y - e.y) / d) * e.speed * stepDt;
@@ -1836,17 +1956,15 @@
               }
               e.timer -= stepDt;
               if (e.timer <= 0 && d < 340 && d > 1) {
-                e.timer = Math.max(1.2, 2.3 - this.levelNum * 0.12);
-                const spd = 165 + this.levelNum * 14;
+                e.timer = Math.max(1.2, 2.3 - this.sectorNum * 0.12);
+                const spd = 165 + this.sectorNum * 14;
                 this.enemyShots.push({
                   x: e.x, y: e.y,
-                  vx: ((tgt.x - e.x) / d) * spd,
-                  vy: ((tgt.y - e.y) / d) * spd,
+                  vx: ((tgt.x - e.x) / d) * spd, vy: ((tgt.y - e.y) / d) * spd,
                   r: 6, life: 3.0, color: e.owner === 0 ? this.biome.p1 : this.biome.p2
                 });
               }
             } else if (e.kind === 'hex') {
-              // Armoured Hexagon Elite: radial burst + quick 2-finger hold shatter
               if (d > 1) {
                 e.x += ((tgt.x - e.x) / d) * e.speed * stepDt;
                 e.y += ((tgt.y - e.y) / d) * e.speed * stepDt;
@@ -1863,23 +1981,16 @@
                   });
                 }
               }
-              const holds = arenaPtrs.filter((pt) => Math.hypot(pt.x - e.x, pt.y - e.y) < 48).length + simExtraFingers;
+              const holds = arenaPtrs.filter((pt) => Math.hypot(pt.x - e.x, pt.y - e.y) < 50).length + simFingers;
               if (holds >= 2) {
-                e.holdProg += dt * 1.3;
+                e.holdProg += dt * 1.25;
                 if (e.holdProg >= 1) {
-                  AudioSys.playPop();
                   this.spawnParticles(e.x, e.y, '#facc15', 22, 180);
-                  const puDef = POWERUPS[Math.floor(Math.random() * POWERUPS.length)];
-                  this.powerups.push({ x: e.x, y: e.y, ...puDef, bob: 0 });
-                  this.players[0].score += 80;
-                  this.players[1].score += 80;
-                  this.enemies.splice(i, 1);
-                  this.updateHUD();
+                  this.destroyEnemy(i, null);
                   continue;
                 }
               }
             } else {
-              // Colour-locked Chaser
               if (d > 1) {
                 e.x += ((tgt.x - e.x) / d) * e.speed * stepDt;
                 e.y += ((tgt.y - e.y) / d) * e.speed * stepDt;
@@ -1887,10 +1998,10 @@
             }
 
             for (const w of walls) this.resolveCircleRect(e, w);
-            if (d < e.r + tgt.radius) this.damagePlayer(tgt);
+            if (d < e.r + tgt.radius) this.damagePlayer(tgt, 25);
           }
 
-          // Enemy Projectiles (curved by Black Holes!)
+          // Enemy Projectiles curved by Black Holes
           for (let i = this.enemyShots.length - 1; i >= 0; i--) {
             const s = this.enemyShots[i];
             const stepDt = dt * freezeMult;
@@ -1899,8 +2010,8 @@
               const dx = bh.x - s.x, dy = bh.y - s.y;
               const d = Math.hypot(dx, dy);
               if (d < bh.pullR && d > 1) {
-                s.vx += (dx / d) * 160 * stepDt;
-                s.vy += (dy / d) * 160 * stepDt;
+                s.vx += (dx / d) * 165 * stepDt;
+                s.vy += (dy / d) * 165 * stepDt;
               }
             }
             s.x += s.vx * stepDt;
@@ -1912,7 +2023,7 @@
             }
             for (const p of this.players) {
               if (!p.downed && Math.hypot(p.x - s.x, p.y - s.y) < p.radius + s.r) {
-                this.damagePlayer(p);
+                this.damagePlayer(p, 20);
                 hit = true;
               }
             }
@@ -1923,6 +2034,10 @@
           for (let i = this.lasers.length - 1; i >= 0; i--) {
             this.lasers[i].life -= dt;
             if (this.lasers[i].life <= 0) this.lasers.splice(i, 1);
+          }
+          for (let i = this.afterimages.length - 1; i >= 0; i--) {
+            this.afterimages[i].life -= dt;
+            if (this.afterimages[i].life <= 0) this.afterimages.splice(i, 1);
           }
           for (let i = this.particles.length - 1; i >= 0; i--) {
             const pt = this.particles[i];
@@ -1949,19 +2064,21 @@
           this.mode = 'warp';
           AudioSys.updateLockChord(0, 0);
           AudioSys.updateBlackHoleHum(0);
-          AudioSys.playWarpFanfare();
+          AudioSys.playWarpWhoosh();
           AudioSys.vibrate([30, 30, 70]);
 
-          const nextBiome = BIOMES[this.levelNum % BIOMES.length];
-          const titles = ['POWER COUPLE', 'FINGER-TWISTER PROS', 'CHIEF TROUBLEMAKERS', 'GRAVITY DEFIERS'];
-          const duoTitle = this.stats.teases >= 3 ? 'CHIEF TROUBLEMAKERS' : titles[this.levelNum % titles.length];
+          const nextBiome = BIOMES[this.sectorNum % BIOMES.length];
+          let duoTitle = 'SYNC ROYALTY';
+          if (this.stats.teases >= 3) duoTitle = 'HEART THIEF';
+          else if (this.stats.revives >= 2) duoTitle = 'HANDS-ON MVP';
+          else if (this.sectorNum % 2 === 0) duoTitle = 'CHAOS MAGNET';
 
           ['p1', 'p2'].forEach((k) => {
             document.getElementById(`warp-title-${k}`).textContent = duoTitle;
-            document.getElementById(`warp-head-${k}`).textContent = `LEVEL ${this.levelNum} CLEARED!`;
+            document.getElementById(`warp-head-${k}`).textContent = `SECTOR ${this.sectorNum} CLEARED!`;
             document.getElementById(`warp-next-${k}`).textContent = `NEXT: ${nextBiome.name}`;
             document.getElementById(`ws-rev-${k}`).textContent = this.stats.revives;
-            document.getElementById(`ws-sync-${k}`).textContent = this.stats.syncs;
+            document.getElementById(`ws-sync-${k}`).textContent = this.stats.locks;
             document.getElementById(`ws-tease-${k}`).textContent = this.stats.teases;
           });
           document.getElementById('warp-scores-mid').textContent = `P1 ${this.players[0].score} — ${this.players[1].score} P2`;
@@ -1977,12 +2094,18 @@
         },
 
         /* ============================================================
-           7. CANVAS 2D RENDERER
+           8. CANVAS 2D RENDERER
         ============================================================ */
         render() {
           const b = this.biome;
           ctx.fillStyle = b.bg;
           ctx.fillRect(0, 0, View.w, View.h);
+
+          // Icy Time-Freeze atmospheric tint
+          if (this.activePU.type === 'freeze' && this.activePU.timer > 0) {
+            ctx.fillStyle = 'rgba(103, 232, 249, 0.08)';
+            ctx.fillRect(0, 0, View.w, View.h);
+          }
 
           ctx.save();
           if (this.shake > 0) {
@@ -1992,20 +2115,17 @@
           ctx.save();
           ctx.translate(View.w / 2 - View.camX, View.h / 2 - View.camY);
 
-          // 1. Infinite Maze Chunks & Black Holes
-          const ccx = Math.floor(View.camX / CHUNK_SIZE);
-          const ccy = Math.floor(View.camY / CHUNK_SIZE);
+          const ccx = Math.floor(View.camX / CONFIG.CHUNK_SIZE);
+          const ccy = Math.floor(View.camY / CONFIG.CHUNK_SIZE);
           for (let dy = -1; dy <= 1; dy++) {
             for (let dx = -1; dx <= 1; dx++) {
-              const ch = World.getChunk(ccx + dx, ccy + dy);
-              this.drawChunkFloor(ch, b);
+              this.drawChunkFloor(World.getChunk(ccx + dx, ccy + dy), b);
             }
           }
 
           for (let dy = -1; dy <= 1; dy++) {
             for (let dx = -1; dx <= 1; dx++) {
               const ch = World.getChunk(ccx + dx, ccy + dy);
-              // Ambient motes
               ctx.fillStyle = b.accent;
               for (const m of ch.ambients) {
                 ctx.globalAlpha = 0.2 + Math.sin(this.time * 2.5 + m.phase) * 0.14;
@@ -2015,12 +2135,7 @@
               }
               ctx.globalAlpha = 1;
 
-              // Black Holes
-              for (const bh of ch.blackHoles) {
-                this.drawBlackHole(bh);
-              }
-
-              // Maze Walls
+              for (const bh of ch.blackHoles) this.drawBlackHole(bh);
               for (const w of ch.walls) {
                 ctx.fillStyle = b.wallFill;
                 ctx.strokeStyle = b.wallStroke;
@@ -2033,10 +2148,8 @@
             }
           }
 
-          // 2. Puzzle Locks
           for (const lk of this.locks) this.drawLock(lk, b);
 
-          // 3. Warp Portal
           if (this.warpPortal) {
             const wp = this.warpPortal;
             const pulse = 1 + Math.sin(this.time * 5) * 0.08;
@@ -2072,10 +2185,10 @@
             ctx.fillText('WARP PORTAL', wp.x, wp.y - 56);
           }
 
-          // 4. Collectible Power-Ups
+          // Power-Ups
           for (const pu of this.powerups) {
             const by = pu.y + Math.sin(pu.bob) * 4;
-            ctx.fillStyle = 'rgba(10, 15, 28, 0.9)';
+            ctx.fillStyle = 'rgba(9, 14, 26, 0.9)';
             ctx.strokeStyle = pu.color;
             ctx.lineWidth = 2.5;
             ctx.shadowColor = pu.color;
@@ -2091,16 +2204,27 @@
             ctx.fillText(pu.icon, pu.x, by + 1);
           }
 
-          // 5. Dual-Colour Plasma Energy Tether
+          // Afterimage trails (Turbo Surge)
+          for (const af of this.afterimages) {
+            ctx.fillStyle = af.col;
+            ctx.globalAlpha = af.life * 1.4;
+            ctx.beginPath();
+            ctx.arc(af.x, af.y, CONFIG.PLAYER_RADIUS * 0.85, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+
+          // Energy Tether (turns golden plasma cutter during Sync Overdrive!)
           if (this.players.length === 2) {
             const [p1, p2] = this.players;
+            const overdrive = this.activePU.type === 'overdrive' && this.activePU.timer > 0;
             const grad = ctx.createLinearGradient(p1.x, p1.y, p2.x, p2.y);
-            grad.addColorStop(0, b.p1);
-            grad.addColorStop(0.5, this.tetherTension > 0.65 ? '#facc15' : '#ffffff');
-            grad.addColorStop(1, b.p2);
+            grad.addColorStop(0, overdrive ? '#facc15' : b.p1);
+            grad.addColorStop(0.5, (overdrive || this.tetherTension > 0.65) ? '#ffffff' : '#e2e8f0');
+            grad.addColorStop(1, overdrive ? '#facc15' : b.p2);
             ctx.strokeStyle = grad;
-            ctx.lineWidth = 2.5 + this.tetherTension * 3.5;
-            ctx.globalAlpha = 0.45 + this.tetherTension * 0.55;
+            ctx.lineWidth = overdrive ? 6.5 : (2.5 + this.tetherTension * 3.5);
+            ctx.globalAlpha = overdrive ? 0.95 : (0.45 + this.tetherTension * 0.55);
             ctx.beginPath();
             ctx.moveTo(p1.x, p1.y);
             ctx.lineTo(p2.x, p2.y);
@@ -2109,7 +2233,7 @@
 
             if (this.inSync) {
               const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
-              ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+              ctx.strokeStyle = 'rgba(250, 204, 21, 0.36)';
               ctx.lineWidth = 2;
               ctx.beginPath();
               ctx.arc(mx, my, 52 + Math.sin(this.time * 6) * 4, 0, Math.PI * 2);
@@ -2117,7 +2241,6 @@
             }
           }
 
-          // 6. Geometric Enemies & Projectiles
           for (const e of this.enemies) this.drawEnemy(e, b);
           for (const s of this.enemyShots) {
             ctx.fillStyle = s.color;
@@ -2129,7 +2252,6 @@
             ctx.shadowBlur = 0;
           }
 
-          // 7. Lasers & Flirt-Zap Bolts
           for (const l of this.lasers) {
             ctx.strokeStyle = l.color;
             ctx.lineWidth = 3.5;
@@ -2142,13 +2264,13 @@
           ctx.globalAlpha = 1;
 
           for (const fb of this.flirtBolts) {
-            ctx.fillStyle = '#fb7185';
+            ctx.fillStyle = '#ff3b9a';
             ctx.font = '18px sans-serif';
             ctx.textAlign = 'center';
             ctx.fillText('⚡♥', fb.x, fb.y + 6);
           }
 
-          // 8. Players (with Revive Heart Ring, Aegis Bubble, Orbiting Hearts)
+          // Players
           for (const p of this.players) {
             const col = p.id === 0 ? b.p1 : b.p2;
             ctx.fillStyle = p.downed ? '#64748b' : col;
@@ -2171,7 +2293,6 @@
             }
 
             if (p.downed) {
-              // Pulsing SOS Revive Heart Ring
               const pr = 34 + Math.sin(this.time * 8) * 4;
               ctx.strokeStyle = '#ef4444';
               ctx.lineWidth = 3;
@@ -2188,13 +2309,13 @@
               ctx.fillStyle = '#ffffff';
               ctx.font = 'bold 10px monospace';
               ctx.textAlign = 'center';
-              ctx.fillText('HOLD ♥ REVIVE', p.x, p.y - pr - 8);
+              ctx.fillText('2× HOLD ♥ REVIVE', p.x, p.y - pr - 8);
             }
 
             if (p.slowTimer > 0) {
               for (let k = 0; k < 3; k++) {
                 const a = this.time * 5 + (k * Math.PI * 2) / 3;
-                ctx.fillStyle = '#fb7185';
+                ctx.fillStyle = '#ff3b9a';
                 ctx.font = '12px sans-serif';
                 ctx.textAlign = 'center';
                 ctx.fillText('♥', p.x + Math.cos(a) * 28, p.y + Math.sin(a) * 28 + 4);
@@ -2202,7 +2323,6 @@
             }
           }
 
-          // 9. Ripples, Particles & Banter Bubbles
           for (const rp of this.ripples) {
             ctx.strokeStyle = rp.color;
             ctx.globalAlpha = Math.max(0, rp.life);
@@ -2229,7 +2349,7 @@
             ctx.globalAlpha = Math.min(1, bb.life * 1.4);
             ctx.font = 'bold 12px sans-serif';
             const tw = ctx.measureText(bb.text).width + 18;
-            ctx.fillStyle = 'rgba(10, 15, 28, 0.92)';
+            ctx.fillStyle = 'rgba(9, 14, 26, 0.92)';
             ctx.strokeStyle = bb.color;
             ctx.lineWidth = 1.8;
             ctx.beginPath();
@@ -2245,10 +2365,7 @@
 
           ctx.restore(); // End world camera transform
 
-          // 10. 360° Edge Compass Markers (Locks, Downed Partner, Warp Portal)
           this.drawCompasses();
-
-          // 11. On-Screen Controls
           if (this.players.length === 2) {
             this.drawStick(View.stickP1, Input.stickVec[0], b.p1);
             this.drawStick(View.stickP2, Input.stickVec[1], b.p2);
@@ -2263,28 +2380,29 @@
           ctx.strokeStyle = b.gridLine;
           ctx.lineWidth = 1;
           const step = 74;
+          const CS = CONFIG.CHUNK_SIZE;
           if (b.style === 'deco') {
-            for (let x = ch.wx0; x < ch.wx0 + CHUNK_SIZE; x += step) {
+            for (let x = ch.wx0; x < ch.wx0 + CS; x += step) {
               ctx.beginPath();
               ctx.moveTo(x, ch.wy0);
-              ctx.lineTo(x + step, ch.wy0 + CHUNK_SIZE);
+              ctx.lineTo(x + step, ch.wy0 + CS);
               ctx.stroke();
             }
           } else if (b.style === 'orbital') {
             ctx.beginPath();
-            ctx.arc(ch.wx0 + CHUNK_SIZE / 2, ch.wy0 + CHUNK_SIZE / 2, 150, 0, Math.PI * 2);
+            ctx.arc(ch.wx0 + CS / 2, ch.wy0 + CS / 2, 150, 0, Math.PI * 2);
             ctx.stroke();
           } else {
-            for (let x = ch.wx0; x <= ch.wx0 + CHUNK_SIZE; x += step) {
+            for (let x = ch.wx0; x <= ch.wx0 + CS; x += step) {
               ctx.beginPath();
               ctx.moveTo(x, ch.wy0);
-              ctx.lineTo(x, ch.wy0 + CHUNK_SIZE);
+              ctx.lineTo(x, ch.wy0 + CS);
               ctx.stroke();
             }
-            for (let y = ch.wy0; y <= ch.wy0 + CHUNK_SIZE; y += step) {
+            for (let y = ch.wy0; y <= ch.wy0 + CS; y += step) {
               ctx.beginPath();
               ctx.moveTo(ch.wx0, y);
-              ctx.lineTo(ch.wx0 + CHUNK_SIZE, y);
+              ctx.lineTo(ch.wx0 + CS, y);
               ctx.stroke();
             }
           }
@@ -2293,16 +2411,14 @@
         drawBlackHole(bh) {
           ctx.save();
           ctx.translate(bh.x, bh.y);
-          // Outer gravity well rings
-          ctx.strokeStyle = bh.invert ? 'rgba(232, 121, 249, 0.25)' : 'rgba(56, 189, 248, 0.22)';
+          ctx.strokeStyle = bh.invert ? 'rgba(192, 132, 252, 0.28)' : 'rgba(0, 240, 255, 0.22)';
           ctx.lineWidth = 1.5;
           ctx.beginPath();
           ctx.arc(0, 0, bh.pullR, 0, Math.PI * 2);
           ctx.stroke();
 
-          // Rotating accretion arcs
           ctx.rotate(this.time * 2.2 * bh.spinDir);
-          ctx.strokeStyle = bh.invert ? '#e879f9' : '#38bdf8';
+          ctx.strokeStyle = bh.invert ? '#c084fc' : '#00f0ff';
           ctx.lineWidth = 2.5;
           for (let k = 0; k < 3; k++) {
             const a = (k * Math.PI * 2) / 3;
@@ -2311,7 +2427,6 @@
             ctx.stroke();
           }
 
-          // Dark event horizon
           ctx.fillStyle = '#02040a';
           ctx.beginPath();
           ctx.arc(0, 0, bh.r, 0, Math.PI * 2);
@@ -2322,7 +2437,7 @@
 
           if (bh.invert) {
             ctx.rotate(-this.time * 2.2 * bh.spinDir);
-            ctx.fillStyle = '#e879f9';
+            ctx.fillStyle = '#facc15';
             ctx.font = 'bold 12px monospace';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
@@ -2344,20 +2459,52 @@
           if (lk.kind === 'tapsquares') {
             for (const sq of lk.squares) {
               const col = sq.owner === 0 ? b.p1 : b.p2;
-              ctx.fillStyle = sq.lit ? col : 'rgba(10, 15, 28, 0.85)';
-              ctx.strokeStyle = col;
-              ctx.lineWidth = 2.5;
+              const isNext = sq.order === lk.step;
+              ctx.fillStyle = sq.lit ? col : 'rgba(9, 14, 26, 0.88)';
+              ctx.strokeStyle = isNext ? '#ffffff' : col;
+              ctx.lineWidth = isNext ? 3.5 : 2;
               ctx.beginPath();
               ctx.roundRect(sq.x - 16, sq.y - 16, 32, 32, 7);
               ctx.fill();
               ctx.stroke();
+              if (!sq.lit) {
+                ctx.fillStyle = isNext ? '#ffffff' : col;
+                ctx.font = 'bold 11px monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(String(sq.order + 1), sq.x, sq.y + 1);
+              }
+            }
+            if (lk.step > 0) {
+              const pct = Math.max(0, lk.decay / CONFIG.TAP_DECAY_SECONDS);
+              ctx.fillStyle = 'rgba(255,255,255,0.14)';
+              ctx.fillRect(lk.x - 36, lk.y + 56, 72, 5);
+              ctx.fillStyle = '#facc15';
+              ctx.fillRect(lk.x - 36, lk.y + 56, 72 * pct, 5);
             }
             ctx.fillStyle = '#facc15';
             ctx.font = 'bold 10px monospace';
             ctx.textAlign = 'center';
-            ctx.fillText('TAP SQUARES', lk.x, lk.y + 4);
-          } else if (lk.kind === 'multifinger') {
-            // Plasma arcs linking held nodes
+            ctx.fillText('TAP RELAY 1→4', lk.x, lk.y - 58);
+          } else if (lk.kind === 'hold2') {
+            const pulse = 1 + Math.sin(this.time * 6) * 0.08;
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(lk.x, lk.y, lk.r * pulse, 0, Math.PI * 2);
+            ctx.stroke();
+            if (lk.progress > 0) {
+              ctx.strokeStyle = '#34d399';
+              ctx.lineWidth = 5;
+              ctx.beginPath();
+              ctx.arc(lk.x, lk.y, lk.r + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * lk.progress);
+              ctx.stroke();
+            }
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 10px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(lk.label, lk.x, lk.y - lk.r - 12);
+          } else if (lk.kind === 'weave3' || lk.kind === 'interlock4') {
             const heldNodes = lk.nodes.filter((n) => n.held);
             if (heldNodes.length >= 2) {
               ctx.strokeStyle = '#facc15';
@@ -2370,7 +2517,6 @@
               }
               ctx.stroke();
             }
-            // Outer progress ring
             ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
             ctx.lineWidth = 2;
             ctx.beginPath();
@@ -2384,7 +2530,7 @@
               ctx.stroke();
             }
             for (const n of lk.nodes) {
-              ctx.fillStyle = n.held ? n.col : 'rgba(10, 15, 28, 0.85)';
+              ctx.fillStyle = n.held ? n.col : 'rgba(9, 14, 26, 0.88)';
               ctx.strokeStyle = n.col;
               ctx.lineWidth = 2.5;
               ctx.beginPath();
@@ -2396,8 +2542,35 @@
             ctx.font = 'bold 10px monospace';
             ctx.textAlign = 'center';
             ctx.fillText(lk.label, lk.x, lk.y - 70);
+          } else if (lk.kind === 'slidetrace') {
+            for (const r of lk.rails) {
+              ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+              ctx.lineWidth = 8;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(r.ax, r.ay);
+              ctx.lineTo(r.bx, r.by);
+              ctx.stroke();
+
+              const sx = r.ax + (r.bx - r.ax) * r.t;
+              const sy = r.ay + (r.by - r.ay) * r.t;
+              ctx.strokeStyle = r.col;
+              ctx.lineWidth = 5;
+              ctx.beginPath();
+              ctx.moveTo(r.ax, r.ay);
+              ctx.lineTo(sx, sy);
+              ctx.stroke();
+
+              ctx.fillStyle = r.active ? '#ffffff' : r.col;
+              ctx.beginPath();
+              ctx.arc(sx, sy, 13, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = '#facc15';
+            ctx.font = 'bold 10px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(lk.label, lk.x, lk.y - 62);
           } else if (lk.kind === 'lasergate') {
-            // Pressure pad
             const pad = lk.pad;
             ctx.fillStyle = pad.active ? 'rgba(52, 211, 153, 0.35)' : 'rgba(250, 204, 21, 0.14)';
             ctx.strokeStyle = pad.active ? '#34d399' : '#facc15';
@@ -2411,17 +2584,15 @@
             ctx.textAlign = 'center';
             ctx.fillText('PAD', pad.x, pad.y + 3);
 
-            // Laser Barrier
             if (!lk.laserGate.open) {
               const r = lk.laserGate.rect;
-              ctx.fillStyle = 'rgba(239, 68, 68, 0.65)';
+              ctx.fillStyle = 'rgba(239, 68, 68, 0.68)';
               ctx.shadowColor = '#ef4444';
               ctx.shadowBlur = 12;
               ctx.fillRect(r.x, r.y, r.w, r.h);
               ctx.shadowBlur = 0;
             }
 
-            // Core inside
             const c = lk.core;
             ctx.strokeStyle = '#facc15';
             ctx.lineWidth = 2.5;
@@ -2436,7 +2607,7 @@
               ctx.stroke();
             }
             ctx.fillStyle = '#ffffff';
-            ctx.fillText('HOLD', c.x, c.y + 3);
+            ctx.fillText('HACK', c.x, c.y + 3);
           }
         },
 
@@ -2449,7 +2620,6 @@
           ctx.shadowBlur = 10;
 
           if (e.kind === 'dart') {
-            // Dart Triangle
             ctx.rotate(this.time * 4);
             ctx.beginPath();
             ctx.moveTo(0, -e.r - 3);
@@ -2463,7 +2633,6 @@
               ctx.stroke();
             }
           } else if (e.kind === 'prism') {
-            // Prism Diamond Shooter
             ctx.beginPath();
             ctx.moveTo(0, -e.r);
             ctx.lineTo(e.r, 0);
@@ -2471,24 +2640,25 @@
             ctx.lineTo(-e.r, 0);
             ctx.closePath();
             ctx.fill();
-          } else if (e.kind === 'hex') {
-            // Armoured Hexagon Elite
+          } else if (e.kind === 'hex' || e.kind === 'splitter') {
+            const sides = e.kind === 'hex' ? 6 : 8;
             ctx.beginPath();
-            for (let k = 0; k < 6; k++) {
-              const a = (k * Math.PI * 2) / 6 + this.time;
+            for (let k = 0; k < sides; k++) {
+              const a = (k * Math.PI * 2) / sides + this.time;
               const px = Math.cos(a) * e.r, py = Math.sin(a) * e.r;
               if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
             }
             ctx.closePath();
             ctx.fill();
-            ctx.shadowBlur = 0;
-            ctx.fillStyle = '#070b14';
-            ctx.font = 'bold 11px monospace';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(String(e.hp), 0, 1);
+            if (e.kind === 'hex') {
+              ctx.shadowBlur = 0;
+              ctx.fillStyle = '#060913';
+              ctx.font = 'bold 10px monospace';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('2H', 0, 1);
+            }
           } else {
-            // Chaser Square/Circle
             ctx.beginPath();
             ctx.roundRect(-e.r, -e.r, e.r * 2, e.r * 2, 5);
             ctx.fill();
@@ -2514,7 +2684,7 @@
             if (sc.x > margin && sc.x < View.w - margin && sc.y > margin && sc.y < View.h - margin) continue;
 
             const dx = t.x - View.camX, dy = t.y - View.camY;
-            const distM = Math.round(Math.hypot(dx, dy) / 14);
+            const distM = Math.round(Math.hypot(dx, dy) / CONFIG.METRES_SCALE);
             const ang = Math.atan2(dy, dx);
             const rx = View.w / 2 - 44, ry = View.h / 2 - 80;
             const cx = View.w / 2 + Math.cos(ang) * Math.min(rx, ry);
@@ -2522,7 +2692,7 @@
 
             ctx.save();
             ctx.translate(cx, cy);
-            ctx.fillStyle = 'rgba(10, 15, 28, 0.9)';
+            ctx.fillStyle = 'rgba(9, 14, 26, 0.90)';
             ctx.strokeStyle = t.color;
             ctx.lineWidth = 2;
             ctx.beginPath();
@@ -2577,7 +2747,7 @@
             ctx.strokeStyle = color;
             ctx.lineWidth = 3.5;
             ctx.beginPath();
-            ctx.arc(0, 0, btn.r + 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - cd / 5.0));
+            ctx.arc(0, 0, btn.r + 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - cd / CONFIG.FLIRT_COOLDOWN));
             ctx.stroke();
           }
           ctx.fillStyle = cd <= 0 ? '#ffffff' : 'rgba(255,255,255,0.45)';
@@ -2599,7 +2769,7 @@
       };
 
       /* ============================================================
-         8. MULTI-TOUCH POINTER MANAGER (6+ TOUCHES) & DESKTOP
+         9. MULTI-TOUCH POINTER MANAGER (5+ FINGERS) & DESKTOP
       ============================================================ */
       const Input = {
         pointers: new Map(),
@@ -2656,13 +2826,13 @@
 
           window.addEventListener('keydown', (e) => {
             this.keys[e.code] = true;
-            if (e.code === 'KeyZ' && Game.mode === 'playing') Game.fireFlirtZap(0);
-            if (e.code === 'Slash' && Game.mode === 'playing') Game.fireFlirtZap(1);
-            if (e.code === 'Space' && Game.mode === 'menu') Game.startLevel(1);
+            if (e.code === 'KeyQ' && Game.mode === 'playing') Game.fireFlirtZap(0);
+            if (e.code === 'KeyE' && Game.mode === 'playing') Game.fireFlirtZap(1);
+            if (e.code === 'Space' && Game.mode === 'menu') Game.startSector(1);
           });
           window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
 
-          // Dual Ready Pads
+          // Simultaneous Dual-Finger Start Pads
           const bindReady = (id, idx) => {
             const el = document.getElementById(id);
             el.addEventListener('pointerdown', (e) => {
@@ -2673,7 +2843,7 @@
                 this.readyHeld = [false, false];
                 document.getElementById('ready-p1').classList.remove('held');
                 document.getElementById('ready-p2').classList.remove('held');
-                Game.startLevel(1);
+                Game.startSector(1);
               }
             });
             const rel = () => { this.readyHeld[idx] = false; el.classList.remove('held'); };
@@ -2683,16 +2853,23 @@
           bindReady('ready-p1', 0);
           bindReady('ready-p2', 1);
 
-          document.getElementById('btn-start-single').addEventListener('click', () => Game.startLevel(1));
-          document.getElementById('btn-warp-next').addEventListener('click', () => Game.startLevel(Game.levelNum + 1));
-          document.getElementById('btn-retry').addEventListener('click', () => Game.startLevel(Game.levelNum, Game.biomeIdx));
+          document.getElementById('btn-start-single').addEventListener('click', () => Game.startSector(1));
+          document.getElementById('btn-warp-next').addEventListener('click', () => Game.startSector(Game.sectorNum + 1));
+          document.getElementById('btn-retry').addEventListener('click', () => Game.startSector(Game.sectorNum, Game.biomeIdx));
 
-          // Audio & Pause / Biome Switcher
-          const btnAudio = document.getElementById('btn-audio');
+          // Pause Menu Controls (Audio, Haptics, Biomes, Quick Restart)
+          const btnAudio = document.getElementById('btn-audio-toggle');
           btnAudio.addEventListener('click', () => {
             AudioSys.enabled = !AudioSys.enabled;
-            btnAudio.textContent = AudioSys.enabled ? '🔊' : '🔇';
+            btnAudio.textContent = AudioSys.enabled ? '🔊 AUDIO: ON' : '🔇 AUDIO: OFF';
             btnAudio.classList.toggle('active', AudioSys.enabled);
+          });
+
+          const btnHaptics = document.getElementById('btn-haptics-toggle');
+          btnHaptics.addEventListener('click', () => {
+            AudioSys.haptics = !AudioSys.haptics;
+            btnHaptics.textContent = AudioSys.haptics ? '📳 HAPTICS: ON' : '📳 HAPTICS: OFF';
+            btnHaptics.classList.toggle('active', AudioSys.haptics);
           });
 
           const buildBiomeGrid = () => {
@@ -2702,7 +2879,7 @@
               const btn = document.createElement('button');
               btn.className = 'biome-chip' + (idx === Game.biomeIdx ? ' active' : '');
               btn.textContent = bm.name;
-              btn.addEventListener('click', () => Game.startLevel(Game.levelNum, idx));
+              btn.addEventListener('click', () => Game.startSector(Game.sectorNum, idx));
               grid.appendChild(btn);
             });
           };
@@ -2710,7 +2887,7 @@
           document.getElementById('btn-pause').addEventListener('click', () => {
             if (Game.mode === 'playing') {
               Game.mode = 'paused';
-              document.getElementById('pause-biome-lbl').textContent = `LEVEL ${Game.levelNum} • ${Game.biome.name}`;
+              document.getElementById('pause-biome-lbl').textContent = `SECTOR ${Game.sectorNum} • ${Game.biome.name}`;
               buildBiomeGrid();
               document.getElementById('pause-overlay').classList.remove('hidden');
             } else if (Game.mode === 'paused') {
@@ -2724,7 +2901,7 @@
             document.getElementById('pause-overlay').classList.add('hidden');
           });
 
-          document.getElementById('btn-restart').addEventListener('click', () => Game.startLevel(1, 0));
+          document.getElementById('btn-restart').addEventListener('click', () => Game.startSector(1, 0));
         },
 
         updateStick(idx, x, y) {
@@ -2751,6 +2928,14 @@
           return { x, y };
         },
 
+        getSimulatedFingerCount() {
+          if (this.keys['Digit4']) return 4;
+          if (this.keys['Digit3']) return 3;
+          if (this.keys['Digit2'] || this.keys['Space']) return 2;
+          if (this.keys['Digit1']) return 1;
+          return 0;
+        },
+
         getArenaPointersWorld() {
           const list = [];
           for (const p of this.pointers.values()) {
@@ -2761,7 +2946,7 @@
       };
 
       /* ============================================================
-         9. BOOTSTRAP
+         10. BOOTSTRAP
       ============================================================ */
       window.onload = function () {
         View.resize();

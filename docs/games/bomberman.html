@@ -6,22 +6,22 @@
   <title>BOMBER CLASH // DUEL</title>
   <style>
     :root {
-      --p1: #00e5ff;
-      --p1-glow: rgba(0, 229, 255, 0.55);
-      --p2: #ff3b9a;
-      --p2-glow: rgba(255, 59, 154, 0.55);
+      --p1: #00f0ff;
+      --p1-glow: rgba(0, 240, 255, 0.55);
+      --p2: #ff2e93;
+      --p2-glow: rgba(255, 46, 147, 0.55);
       --gold: #facc15;
       --amber: #f59e0b;
       --crimson: #ff2a55;
       --emerald: #10b981;
       --violet: #c084fc;
-      --panel: rgba(12, 16, 28, 0.90);
+      --panel: rgba(10, 14, 26, 0.92);
       --border: rgba(255, 255, 255, 0.22);
       --text: #f8fafc;
       --muted: #cbd5e1;
       --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       --mono: ui-monospace, 'SF Mono', 'Consolas', monospace;
-      --deck-h: clamp(96px, 14vh, 126px);
+      --deck-h: clamp(98px, 14.5vh, 130px);
     }
 
     * {
@@ -35,16 +35,17 @@
 
     html, body {
       width: 100%;
-      height: 100%;
+      height: 100vh;
+      height: 100dvh;
       overflow: hidden;
       overscroll-behavior: none;
-      background: #143322;
+      background: #0b0f1f;
       color: var(--text);
       font-family: var(--sans);
       touch-action: none;
     }
 
-    /* Full-viewport fixed canvas: guaranteed non-zero dimensions */
+    /* Full-bleed fixed canvas: guaranteed non-zero dimensions */
     #gameCanvas {
       position: fixed;
       inset: 0;
@@ -112,7 +113,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 5px;
       padding: 3px 8px;
       border-radius: 10px;
       background: var(--panel);
@@ -122,8 +123,8 @@
       pointer-events: none;
     }
 
-    #deck-p1 .hud-bar { border-color: rgba(0, 229, 255, 0.52); }
-    #deck-p2 .hud-bar { border-color: rgba(255, 59, 154, 0.52); }
+    #deck-p1 .hud-bar { border-color: rgba(0, 240, 255, 0.55); }
+    #deck-p2 .hud-bar { border-color: rgba(255, 46, 147, 0.55); }
 
     .hud-group {
       display: flex;
@@ -133,49 +134,46 @@
 
     .p-badge {
       font-family: var(--mono);
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 900;
       padding: 2px 6px;
       border-radius: 6px;
-      letter-spacing: 0.8px;
+      letter-spacing: 0.7px;
       white-space: nowrap;
     }
     .p1-badge { color: #04131c; background: var(--p1); box-shadow: 0 0 8px var(--p1-glow); }
     .p2-badge { color: #240413; background: var(--p2); box-shadow: 0 0 8px var(--p2-glow); }
 
+    .lives-row {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      color: #fda4af;
+    }
+    .lives-row.respawning {
+      color: var(--gold);
+      animation: panicPulse 0.4s infinite alternate;
+    }
+
     .pu-strip {
-      font-size: 11px;
+      font-size: 10.5px;
       display: flex;
       align-items: center;
       gap: 2px;
-      min-width: 20px;
+      min-width: 16px;
     }
-
-    .pips-row {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .pip {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.16);
-      border: 1px solid rgba(255, 255, 255, 0.30);
-    }
-    .pip.p1-win { background: var(--p1); box-shadow: 0 0 7px var(--p1-glow); border-color: #fff; }
-    .pip.p2-win { background: var(--p2); box-shadow: 0 0 7px var(--p2-glow); border-color: #fff; }
 
     .clock-pill {
       font-family: var(--mono);
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 900;
       color: #ffffff;
       background: rgba(255, 255, 255, 0.08);
       padding: 2px 6px;
       border-radius: 6px;
-      min-width: 44px;
+      min-width: 42px;
       text-align: center;
     }
     .clock-pill.hurry {
@@ -186,11 +184,12 @@
 
     .score-val {
       font-family: var(--mono);
-      font-size: 12.5px;
+      font-size: 11.5px;
       font-weight: 900;
       color: var(--gold);
-      min-width: 42px;
+      min-width: 48px;
       text-align: right;
+      white-space: nowrap;
     }
 
     .controls-row {
@@ -202,10 +201,10 @@
       pointer-events: none;
     }
 
-    /* Responsive Touch Thumbstick */
+    /* Responsive 4-Way Rail Thumbstick */
     .stick-zone {
-      width: 78px;
-      height: 68px;
+      width: 82px;
+      height: 70px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -213,27 +212,46 @@
       touch-action: none;
     }
 
+    .stick-zone.hidden-ctrl,
+    .dpad-zone.hidden-ctrl {
+      display: none !important;
+    }
+
     .stick-base {
-      width: 62px;
-      height: 62px;
+      width: 64px;
+      height: 64px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(255, 255, 255, 0.14) 0%, rgba(12, 16, 28, 0.88) 80%);
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.14) 0%, rgba(10, 14, 26, 0.90) 80%);
       border: 2px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: center;
       position: relative;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
     }
 
-    #deck-p1 .stick-base { border-color: rgba(0, 229, 255, 0.72); }
-    #deck-p2 .stick-base { border-color: rgba(255, 59, 154, 0.72); }
+    /* Subtle 4-way rail crosshairs inside the Rail Stick */
+    .stick-base::before,
+    .stick-base::after {
+      content: '';
+      position: absolute;
+      background: rgba(255, 255, 255, 0.14);
+      pointer-events: none;
+      border-radius: 2px;
+    }
+    .stick-base::before { width: 42px; height: 2px; }
+    .stick-base::after  { width: 2px; height: 42px; }
+
+    #deck-p1 .stick-base { border-color: rgba(0, 240, 255, 0.72); }
+    #deck-p2 .stick-base { border-color: rgba(255, 46, 147, 0.72); }
 
     .stick-knob {
       width: 26px;
       height: 26px;
       border-radius: 50%;
       pointer-events: none;
+      position: relative;
+      z-index: 2;
       transform: translate3d(0px, 0px, 0);
     }
 
@@ -247,7 +265,41 @@
       box-shadow: 0 0 12px var(--p2-glow);
     }
 
-    /* Classic Bomberman Action Buttons ONLY: BOMB + KICK/DET */
+    /* 4-Way Crisp Arcade D-Pad Alternative */
+    .dpad-zone {
+      width: 96px;
+      height: 70px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 2px;
+      pointer-events: none;
+    }
+
+    .dpad-btn {
+      border-radius: 7px;
+      border: 1.5px solid var(--border);
+      background: rgba(14, 20, 36, 0.90);
+      color: #ffffff;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      touch-action: none;
+      cursor: pointer;
+    }
+    #deck-p1 .dpad-btn { border-color: rgba(0, 240, 255, 0.55); }
+    #deck-p2 .dpad-btn { border-color: rgba(255, 46, 147, 0.55); }
+    .dpad-btn.active {
+      background: rgba(250, 204, 21, 0.42);
+      border-color: var(--gold);
+      transform: scale(0.92);
+    }
+
+    /* Pure Classic Bomberman Action Buttons ONLY: BOMB + KICK/DET */
     .action-btns {
       display: flex;
       align-items: center;
@@ -319,7 +371,7 @@
       width: min(290px, 72vw);
       padding: 3px 8px;
       border-radius: 99px;
-      background: rgba(12, 16, 28, 0.92);
+      background: rgba(10, 14, 26, 0.92);
       border: 1.5px solid rgba(255, 42, 85, 0.78);
       display: none;
       align-items: center;
@@ -364,7 +416,7 @@
       transition: width 0.12s ease;
     }
 
-    /* Compact Side Rim Menu & Legend Controls */
+    /* Compact Side Rim Menu, Cam, Mute & Legend Controls */
     .rim-controls {
       position: fixed;
       left: 6px;
@@ -381,7 +433,7 @@
       height: 34px;
       border-radius: 10px;
       border: 1.5px solid var(--border);
-      background: rgba(14, 18, 30, 0.88);
+      background: rgba(12, 16, 30, 0.88);
       color: #f8fafc;
       font-family: var(--mono);
       font-size: 14px;
@@ -393,6 +445,7 @@
       touch-action: manipulation;
     }
     .rim-btn:active { transform: scale(0.92); }
+    .rim-btn.muted { opacity: 0.55; color: #94a3b8; }
 
     /* Dual-Oriented Floating Announcement Banners */
     .banner {
@@ -401,7 +454,7 @@
       z-index: 25;
       padding: 5px 14px;
       border-radius: 99px;
-      background: rgba(12, 16, 28, 0.96);
+      background: rgba(10, 14, 26, 0.96);
       border: 2px solid var(--gold);
       font-family: var(--mono);
       font-size: 11px;
@@ -427,7 +480,7 @@
       position: fixed;
       inset: 0;
       z-index: 40;
-      background: rgba(8, 12, 22, 0.46);
+      background: rgba(6, 10, 20, 0.46);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
       display: flex;
@@ -443,10 +496,10 @@
     }
 
     .card {
-      width: min(410px, 94vw);
+      width: min(415px, 94vw);
       padding: 13px 14px 12px;
       border-radius: 20px;
-      background: rgba(14, 18, 32, 0.90);
+      background: rgba(12, 16, 30, 0.92);
       border: 2px solid var(--gold);
       box-shadow: 0 12px 36px rgba(0, 0, 0, 0.68);
       display: flex;
@@ -459,7 +512,7 @@
       font-family: var(--mono);
       font-size: 9.5px;
       font-weight: 900;
-      letter-spacing: 1.8px;
+      letter-spacing: 1.6px;
       color: var(--gold);
     }
 
@@ -489,7 +542,7 @@
 
     .seg {
       display: flex;
-      background: rgba(8, 11, 20, 0.88);
+      background: rgba(6, 9, 18, 0.90);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 2px;
@@ -504,7 +557,7 @@
       background: transparent;
       color: var(--muted);
       font-family: var(--mono);
-      font-size: 9px;
+      font-size: 8.8px;
       font-weight: 900;
       cursor: pointer;
       white-space: nowrap;
@@ -566,7 +619,7 @@
     .tog-btn.on {
       border-color: var(--p1);
       color: var(--p1);
-      background: rgba(0, 229, 255, 0.14);
+      background: rgba(0, 240, 255, 0.14);
     }
 
     /* Dual-Oriented Victory Overlay */
@@ -580,7 +633,7 @@
       max-width: 440px;
       padding: 12px 14px;
       border-radius: 16px;
-      background: rgba(14, 18, 32, 0.94);
+      background: rgba(12, 16, 30, 0.94);
       border: 2px solid var(--border);
       text-align: center;
     }
@@ -614,11 +667,11 @@
 
   <!-- Mirrored Boss HP Bars -->
   <div id="boss-bar-p2" class="boss-bar-wrap">
-    <span class="boss-lbl" id="boss-lbl-p2">DREADNOUGHT MK-I</span>
+    <span class="boss-lbl" id="boss-lbl-p2">IRON MECHA</span>
     <div class="boss-track"><div class="boss-fill" id="boss-fill-p2"></div></div>
   </div>
   <div id="boss-bar-p1" class="boss-bar-wrap">
-    <span class="boss-lbl" id="boss-lbl-p1">DREADNOUGHT MK-I</span>
+    <span class="boss-lbl" id="boss-lbl-p1">IRON MECHA</span>
     <div class="boss-track"><div class="boss-fill" id="boss-fill-p1"></div></div>
   </div>
 
@@ -627,16 +680,21 @@
     <div class="deck-inner">
       <div class="hud-bar">
         <div class="hud-group">
-          <span class="p-badge p2-badge" id="tag-p2">P2 ROSE</span>
+          <span class="p-badge p2-badge" id="tag-p2">P2</span>
+          <span class="lives-row" id="lives-p2">♥♥♥</span>
           <span class="pu-strip" id="pu-p2"></span>
         </div>
-        <div class="pips-row" id="pips-p2"></div>
         <span class="clock-pill" id="clock-p2">2:45</span>
-        <span class="score-val" id="score-p2">0</span>
+        <span class="score-val" id="score-p2">KO 0 • 0</span>
       </div>
       <div class="controls-row">
         <div class="stick-zone" id="stick-zone-p2">
           <div class="stick-base" id="stick-base-p2"><div class="stick-knob" id="stick-knob-p2"></div></div>
+        </div>
+        <div class="dpad-zone hidden-ctrl" id="dpad-zone-p2">
+          <div></div><div class="dpad-btn" data-p="1" data-dx="0" data-dy="1">▲</div><div></div>
+          <div class="dpad-btn" data-p="1" data-dx="1" data-dy="0">◀</div><div></div><div class="dpad-btn" data-p="1" data-dx="-1" data-dy="0">▶</div>
+          <div></div><div class="dpad-btn" data-p="1" data-dx="0" data-dy="-1">▼</div><div></div>
         </div>
         <div class="action-btns">
           <div class="act-btn btn-kick" id="kick-p2"><span class="ic">🥾</span><span class="lbl">KICK</span></div>
@@ -653,6 +711,11 @@
         <div class="stick-zone" id="stick-zone-p1">
           <div class="stick-base" id="stick-base-p1"><div class="stick-knob" id="stick-knob-p1"></div></div>
         </div>
+        <div class="dpad-zone hidden-ctrl" id="dpad-zone-p1">
+          <div></div><div class="dpad-btn" data-p="0" data-dx="0" data-dy="-1">▲</div><div></div>
+          <div class="dpad-btn" data-p="0" data-dx="-1" data-dy="0">◀</div><div></div><div class="dpad-btn" data-p="0" data-dx="1" data-dy="0">▶</div>
+          <div></div><div class="dpad-btn" data-p="0" data-dx="0" data-dy="1">▼</div><div></div>
+        </div>
         <div class="action-btns">
           <div class="act-btn btn-kick" id="kick-p1"><span class="ic">🥾</span><span class="lbl">KICK</span></div>
           <div class="act-btn btn-bomb" id="bomb-p1"><span class="bomb-badge" id="bbadge-p1">x1</span><span class="ic">💣</span>BOMB</div>
@@ -660,20 +723,21 @@
       </div>
       <div class="hud-bar">
         <div class="hud-group">
-          <span class="p-badge p1-badge">P1 CYAN</span>
+          <span class="p-badge p1-badge">P1</span>
+          <span class="lives-row" id="lives-p1">♥♥♥</span>
           <span class="pu-strip" id="pu-p1"></span>
         </div>
-        <div class="pips-row" id="pips-p1"></div>
         <span class="clock-pill" id="clock-p1">2:45</span>
-        <span class="score-val" id="score-p1">0</span>
+        <span class="score-val" id="score-p1">KO 0 • 0</span>
       </div>
     </div>
   </div>
 
-  <!-- Side Rim Menu, Cam & Legend Controls -->
+  <!-- Side Rim Menu, Cam, Mute & Legend Controls -->
   <div class="rim-controls">
     <button type="button" class="rim-btn" id="btn-pause" title="Pause &amp; Settings">☰</button>
     <button type="button" class="rim-btn" id="btn-cam-quick" title="Toggle Auto Cam / Full Map">🎥</button>
+    <button type="button" class="rim-btn" id="btn-mute-quick" title="Toggle Audio">🔊</button>
     <button type="button" class="rim-btn" id="btn-legend" title="Bosses, Power-Ups &amp; Controls">?</button>
   </div>
 
@@ -684,8 +748,16 @@
   <!-- Compact Translucent Start Overlay -->
   <div id="start-overlay" class="overlay">
     <div class="card">
-      <div class="card-kicker">MEGA BOARDS • SMART CAMERA • 3 EPIC BOSSES</div>
+      <div class="card-kicker">GRID-LOCKED RAILS • WARP RESPAWNS • 3 BOSSES</div>
       <div class="card-title">BOMBER CLASH // DUEL</div>
+
+      <div class="opt-lbl">LIVES &amp; RESPAWN MODE</div>
+      <div class="seg" id="seg-lives">
+        <button type="button" data-lv="3" class="active">3 LIVES</button>
+        <button type="button" data-lv="5">5 LIVES</button>
+        <button type="button" data-lv="0">ENDLESS</button>
+        <button type="button" data-lv="1">1 LIFE</button>
+      </div>
 
       <div class="opt-lbl">BOARD SIZE</div>
       <div class="seg" id="seg-size">
@@ -709,19 +781,19 @@
           <button type="button" data-ai="0" class="active">2P DUEL</button>
           <button type="button" data-ai="1">1P vs AI</button>
         </div>
-        <div class="seg" id="seg-cam">
-          <button type="button" data-cm="auto" class="active">AUTO CAM</button>
-          <button type="button" data-cm="full">FULL MAP</button>
+        <div class="seg" id="seg-ctrl">
+          <button type="button" data-ct="stick" class="active">RAIL STICK</button>
+          <button type="button" data-ct="dpad">4-WAY D-PAD</button>
         </div>
       </div>
 
       <div class="seg" id="seg-theme">
-        <button type="button" data-t="0" class="active">EMERALD</button>
-        <button type="button" data-t="1">CYBER VAULT</button>
+        <button type="button" data-t="0" class="active">CYBER VAULT</button>
+        <button type="button" data-t="1">EMERALD</button>
         <button type="button" data-t="2">MAGMA</button>
       </div>
 
-      <button type="button" id="btn-start" class="primary-btn">START MATCH</button>
+      <button type="button" id="btn-start" class="primary-btn">WARP IN &amp; START</button>
       <button type="button" id="btn-start-legend" class="sec-btn">BOSSES, 8 POWER-UPS &amp; CONTROLS</button>
     </div>
   </div>
@@ -729,20 +801,20 @@
   <!-- Dual-Oriented Victory Overlay -->
   <div id="victory-overlay" class="overlay hidden">
     <div class="half-card p2-card">
-      <div class="card-kicker" id="vic-k-p2">ROUND COMPLETE</div>
+      <div class="card-kicker" id="vic-k-p2">MATCH COMPLETE</div>
       <div class="card-title" id="vic-t-p2">P2 WINS!</div>
-      <div class="card-sub" id="vic-s-p2">P1 0 — 0 P2</div>
+      <div class="card-sub" id="vic-s-p2">KO: 0 — 0</div>
     </div>
 
     <div class="card" style="width:min(340px, 88vw)">
-      <button type="button" id="btn-next-round" class="primary-btn">NEXT ROUND</button>
+      <button type="button" id="btn-next-round" class="primary-btn">PLAY AGAIN</button>
       <button type="button" id="btn-vic-menu" class="sec-btn">MAIN MENU</button>
     </div>
 
     <div class="half-card p1-card">
-      <div class="card-kicker" id="vic-k-p1">ROUND COMPLETE</div>
+      <div class="card-kicker" id="vic-k-p1">MATCH COMPLETE</div>
       <div class="card-title" id="vic-t-p1">P1 WINS!</div>
-      <div class="card-sub" id="vic-s-p1">P1 0 — 0 P2</div>
+      <div class="card-sub" id="vic-s-p1">KO: 0 — 0</div>
     </div>
   </div>
 
@@ -757,26 +829,18 @@
         <button type="button" id="btn-enemies" class="tog-btn on">👾 ENEMIES: ON</button>
         <button type="button" id="btn-ai-tog" class="tog-btn">🤖 MODE: 2P</button>
       </div>
+      <div class="seg" id="pause-ctrl-seg">
+        <button type="button" data-ct="stick">RAIL STICK</button>
+        <button type="button" data-ct="dpad">4-WAY D-PAD</button>
+      </div>
       <div class="seg" id="pause-size-seg">
         <button type="button" data-sz="classic">11×13</button>
         <button type="button" data-sz="large">15×17</button>
         <button type="button" data-sz="double">21×25</button>
         <button type="button" data-sz="colossal">25×29</button>
       </div>
-      <div class="seg" id="pause-boss-seg">
-        <button type="button" data-bs="gauntlet">GAUNTLET</button>
-        <button type="button" data-bs="mecha">MECHA</button>
-        <button type="button" data-bs="magma">MAGMA</button>
-        <button type="button" data-bs="arachnid">SPIDER</button>
-        <button type="button" data-bs="off">OFF</button>
-      </div>
-      <div class="seg" id="pause-series-seg">
-        <button type="button" data-s="3">BO3</button>
-        <button type="button" data-s="5" class="active">BO5</button>
-        <button type="button" data-s="0">ENDLESS</button>
-      </div>
       <button type="button" id="btn-resume" class="primary-btn">RESUME</button>
-      <button type="button" id="btn-restart" class="sec-btn">APPLY &amp; NEW ROUND</button>
+      <button type="button" id="btn-restart" class="sec-btn">RESTART MATCH</button>
       <button type="button" id="btn-pause-menu" class="sec-btn">MAIN MENU</button>
     </div>
   </div>
@@ -784,21 +848,21 @@
   <!-- Bosses, 8 Power-Ups & Controls Legend -->
   <div id="legend-overlay" class="overlay hidden">
     <div class="card" style="width:min(425px, 95vw)">
-      <div class="card-kicker">BOSSES, POWER-UPS &amp; CONTROLS</div>
+      <div class="card-kicker">GRID RAILS, BOSSES &amp; 8 POWER-UPS</div>
       <div class="legend-grid">
-        <div class="leg-item"><span class="leg-ic">🤖</span><div><strong>Mecha-Bomber</strong><br>Mortar volleys &amp; 4-way Mega Laser!</div></div>
-        <div class="leg-item"><span class="leg-ic">🔥</span><div><strong>Magma-Slime</strong><br>Lava trails, jump bomb-rings &amp; minions!</div></div>
-        <div class="leg-item"><span class="leg-ic">🕷️</span><div><strong>Neon Arachnid</strong><br>Mines, web slows &amp; 2-HOLD Overload!</div></div>
-        <div class="leg-item"><span class="leg-ic">🖐️</span><div><strong>2-HOLD Overload</strong><br>Hold gold Boss ring together for stun + 2 dmg!</div></div>
+        <div class="leg-item"><span class="leg-ic">🧭</span><div><strong>Grid-Locked Rails</strong><br>Auto-aligns around corners so you never catch on walls!</div></div>
+        <div class="leg-item"><span class="leg-ic">⚡</span><div><strong>Warp Respawn</strong><br>1.8s safe respawn with 2.6s Holographic Shield!</div></div>
+        <div class="leg-item"><span class="leg-ic">🤖</span><div><strong>Iron Mecha</strong><br>Mortar volleys &amp; 4-way Mega Laser Cross</div></div>
+        <div class="leg-item"><span class="leg-ic">🔥</span><div><strong>Magma Slime</strong><br>Lava trails, jump bomb-rings &amp; Balloms</div></div>
+        <div class="leg-item"><span class="leg-ic">🕷️</span><div><strong>Neon Arachnid</strong><br>Mines, web slows &amp; 2-HOLD Overload</div></div>
         <div class="leg-item"><span class="leg-ic">🔥💣</span><div><strong>Fire &amp; Bomb</strong><br>+1 blast range / +1 simultaneous bomb</div></div>
-        <div class="leg-item"><span class="leg-ic">⚡🥾</span><div><strong>Speed &amp; Kick</strong><br>Turbo skates / kick bombs down lanes</div></div>
-        <div class="leg-item"><span class="leg-ic">📡💎</span><div><strong>Remote &amp; Pierce</strong><br>DET! trigger / pierce bricks (+1 Boss dmg)</div></div>
-        <div class="leg-item"><span class="leg-ic">🛡️💀</span><div><strong>Shield &amp; Skull</strong><br>Survive 1 hit / 6s curse (bump to pass!)</div></div>
+        <div class="leg-item"><span class="leg-ic">⚡🥾</span><div><strong>Speed &amp; Kick</strong><br>Turbo skates / kick bombs down rails</div></div>
+        <div class="leg-item"><span class="leg-ic">📡💎</span><div><strong>Remote &amp; Pierce</strong><br>DET! trigger / pierce bricks &amp; +1 Boss dmg</div></div>
       </div>
       <div class="leg-item" style="text-align:left">
         <span class="leg-ic">⌨️</span>
         <div>
-          <strong>Desktop:</strong> P1 WASD + Space (Bomb) + E/F (Kick/Det) • P2 Arrows + Enter (Bomb) + Shift or / (Kick/Det) • Click Canvas for Panic Sparks &amp; Boss Overload!
+          <strong>Desktop:</strong> P1 WASD + Space (Bomb) + E/F (Kick/Det) • P2 Arrows + Enter (Bomb) + RightShift or / (Kick/Det) • Click Canvas for Panic Sparks &amp; Boss Overload!
         </div>
       </div>
       <button type="button" id="btn-legend-ok" class="primary-btn">GOT IT</button>
@@ -820,9 +884,9 @@
       });
 
       const BOSS_DEFS = Object.freeze({
-        mecha:    { id: 'mecha',    name: 'DREADNOUGHT MK-I', hp: 10, speed: 1.55, col: '#f59e0b', accent: '#ef4444' },
-        magma:    { id: 'magma',    name: 'INFERNO OVERLORD', hp: 12, speed: 1.75, col: '#f97316', accent: '#fde047' },
-        arachnid: { id: 'arachnid', name: 'SPIDER-CORE X',    hp: 14, speed: 2.15, col: '#c084fc', accent: '#00e5ff' }
+        mecha:    { id: 'mecha',    name: 'IRON MECHA',    hp: 10, speed: 1.55, col: '#f59e0b', accent: '#ef4444' },
+        magma:    { id: 'magma',    name: 'MAGMA SLIME',   hp: 12, speed: 1.75, col: '#f97316', accent: '#fde047' },
+        arachnid: { id: 'arachnid', name: 'NEON ARACHNID', hp: 14, speed: 2.15, col: '#c084fc', accent: '#00f0ff' }
       });
 
       const CFG = Object.freeze({
@@ -830,9 +894,9 @@
         SOFT: 1,
         PILLAR: 2,
         CRUSH: 3,
-        BASE_SPEED: 4.1,
+        BASE_SPEED: 4.3,
         SPEED_STEP: 0.45,
-        MAX_SPEED: 6.4,
+        MAX_SPEED: 6.6,
         BOMB_FUSE: 2.2,
         DANGER_WARN: 0.55,
         BLAST_DUR: 0.46,
@@ -840,17 +904,29 @@
         PANIC_DUR: 4.5,
         SKULL_DUR: 6.0,
         BOSS_IFRAMES: 0.45,
-        BANTER: [
-          'Caught you red-handed 😏',
-          'Overloaded together! ⚡',
-          'Return to sender! 💣',
-          'Too slow, darling 💋',
-          'Pass the parcel! 💀',
-          'Boss Busters! 🏆'
-        ]
+        RESPAWN_DELAY: 1.8,
+        SPAWN_BEAM_DUR: 0.55,
+        SPAWN_SHIELD_DUR: 2.6,
+        TURN_ASSIST_REACH: 0.68,
+        RAIL_EPS: 0.002
       });
 
       const THEMES = [
+        {
+          name: 'CYBER NEON VAULT',
+          bg: '#0b0f1f',
+          frame: '#18223d',
+          frameTrim: '#00f0ff',
+          floorA: '#161e36',
+          floorB: '#12192e',
+          pillarTop: '#475569',
+          pillarSide: '#1e293b',
+          pillarHi: '#38bdf8',
+          softTop: '#d97706',
+          softSide: '#92400e',
+          flameOuter: '#ff2e93',
+          flameMid: '#00f0ff'
+        },
         {
           name: 'EMERALD GARDEN',
           bg: '#132e20',
@@ -863,25 +939,8 @@
           pillarHi: '#f8fafc',
           softTop: '#d97742',
           softSide: '#9a4620',
-          softMortar: '#6e2e12',
           flameOuter: '#ff6a00',
           flameMid: '#fde047'
-        },
-        {
-          name: 'CYBER NEON VAULT',
-          bg: '#0b0f1f',
-          frame: '#18223d',
-          frameTrim: '#00e5ff',
-          floorA: '#161e36',
-          floorB: '#12192e',
-          pillarTop: '#475569',
-          pillarSide: '#1e293b',
-          pillarHi: '#38bdf8',
-          softTop: '#d97706',
-          softSide: '#92400e',
-          softMortar: '#451a03',
-          flameOuter: '#ff3b9a',
-          flameMid: '#00e5ff'
         },
         {
           name: 'MAGMA CITADEL',
@@ -895,16 +954,15 @@
           pillarHi: '#fbbf24',
           softTop: '#b91c1c',
           softSide: '#7f1d1d',
-          softMortar: '#f97316',
           flameOuter: '#ef4444',
           flameMid: '#fef08a'
         }
       ];
 
       const POWERUPS = [
-        { type: 'fire',   icon: '🔥', label: 'FIRE',   col: '#fb923c' },
-        { type: 'bomb',   icon: '💣', label: 'BOMB',   col: '#facc15' },
-        { type: 'speed',  icon: '⚡', label: 'SPEED',  col: '#38bdf8' },
+        { type: 'fire',   icon: '🔥', label: 'FIRE+',  col: '#fb923c' },
+        { type: 'bomb',   icon: '💣', label: 'BOMB+',  col: '#facc15' },
+        { type: 'speed',  icon: '⚡', label: 'SPEED+', col: '#38bdf8' },
         { type: 'kick',   icon: '🥾', label: 'KICK',   col: '#a3e635' },
         { type: 'remote', icon: '📡', label: 'REMOTE', col: '#f43f5e' },
         { type: 'pierce', icon: '💎', label: 'PIERCE', col: '#c084fc' },
@@ -987,6 +1045,10 @@
             src.start();
           } catch (_) {}
         },
+        warpSpawn() {
+          [330, 494, 659, 988].forEach((f, i) => setTimeout(() => this.tone(f, f * 1.15, 0.16, 'sine', 0.11), i * 55));
+        },
+        railTick() { this.tone(580, 720, 0.025, 'sine', 0.04); },
         drop() { this.tone(290, 140, 0.06, 'sine', 0.13); },
         kick() { this.tone(420, 180, 0.09, 'triangle', 0.14); },
         blast() { this.tone(125, 28, 0.34, 'sawtooth', 0.19); this.noise(0.24, 0.15); },
@@ -1012,15 +1074,15 @@
         w: 360,
         h: 640,
         dpr: 1,
-        deckBand: 110,
-        playTop: 114,
-        playBot: 526,
+        deckBand: 112,
+        playTop: 116,
+        playBot: 524,
         playW: 320,
-        playH: 412,
+        playH: 408,
         tile: 26,
-        camX: 0,      // World-space centre X (in tile units)
-        camY: 0,      // World-space centre Y (in tile units)
-        zoom: 1,      // Current pixels per tile
+        camX: 0,
+        camY: 0,
+        zoom: 1,
         isZoomed: false,
 
         measureViewport() {
@@ -1042,7 +1104,7 @@
         resize() {
           try {
             const { vw, vh } = this.measureViewport();
-            this.dpr = Math.min(window.devicePixelRatio || 1, 2.25);
+            this.dpr = Math.min(window.devicePixelRatio || 1, 2.0);
             this.w = vw;
             this.h = vh;
 
@@ -1050,7 +1112,7 @@
             canvas.height = Math.max(1, Math.floor(vh * this.dpr));
             if (ctx) ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-            this.deckBand = Math.max(96, Math.min(126, Math.floor(vh * 0.14)));
+            this.deckBand = Math.max(98, Math.min(130, Math.floor(vh * 0.145)));
             this.playTop = this.deckBand + 4;
             this.playBot = vh - this.deckBand - 4;
             this.playW = Math.max(180, vw - 24);
@@ -1081,15 +1143,13 @@
             return;
           }
 
-          // Dynamic Smart Midpoint Camera for DOUBLE & COLOSSAL boards
           const [p1, p2] = Game.players;
-          const a1 = p1.alive ? p1 : p2;
-          const a2 = p2.alive ? p2 : p1;
+          const pt1 = p1.alive ? { x: p1.x, y: p1.y } : { x: p1.respawnC + 0.5, y: p1.respawnR + 0.5 };
+          const pt2 = p2.alive ? { x: p2.x, y: p2.y } : { x: p2.respawnC + 0.5, y: p2.respawnR + 0.5 };
 
-          let minX = Math.min(a1.x, a2.x), maxX = Math.max(a1.x, a2.x);
-          let minY = Math.min(a1.y, a2.y), maxY = Math.max(a1.y, a2.y);
+          let minX = Math.min(pt1.x, pt2.x), maxX = Math.max(pt1.x, pt2.x);
+          let minY = Math.min(pt1.y, pt2.y), maxY = Math.max(pt1.y, pt2.y);
 
-          // Bias smoothly toward active Boss if nearby
           if (Game.boss && Game.boss.alive) {
             const mx = (minX + maxX) * 0.5, my = (minY + maxY) * 0.5;
             if (Math.hypot(Game.boss.x - mx, Game.boss.y - my) < 10) {
@@ -1105,8 +1165,8 @@
           const maxTile = Math.max(fitTile, Math.min(34, Math.min(this.playW / 10, this.playH / 12)));
           const desiredZoom = Math.max(fitTile, Math.min(maxTile, Math.min(this.playW / spanX, this.playH / spanY)));
 
-          let tx = (minX + maxX) * 0.5 + 0.5;
-          let ty = (minY + maxY) * 0.5 + 0.5;
+          let tx = (minX + maxX) * 0.5;
+          let ty = (minY + maxY) * 0.5;
 
           const halfVisX = (this.playW * 0.5) / desiredZoom;
           const halfVisY = (this.playH * 0.5) / desiredZoom;
@@ -1131,27 +1191,18 @@
           this.isZoomed = this.zoom > fitTile * 1.12;
         },
 
-        worldToScreen(wx, wy) {
-          const cx = this.w * 0.5;
-          const cy = (this.playTop + this.playBot) * 0.5;
-          return {
-            x: cx + (wx + 0.5 - this.camX) * this.tile,
-            y: cy + (wy + 0.5 - this.camY) * this.tile
-          };
-        },
-
         screenToWorld(sx, sy) {
           const cx = this.w * 0.5;
           const cy = (this.playTop + this.playBot) * 0.5;
           return {
-            x: (sx - cx) / Math.max(1, this.tile) + this.camX - 0.5,
-            y: (sy - cy) / Math.max(1, this.tile) + this.camY - 0.5
+            x: (sx - cx) / Math.max(1, this.tile) + this.camX,
+            y: (sy - cy) / Math.max(1, this.tile) + this.camY
           };
         }
       };
 
       /* ============================================================
-         5. GAME ENGINE (MEGA BOARDS + 3 EPIC BOSSES)
+         5. GAME ENGINE (GRID-LOCKED RAILS + WARP RESPAWNS + 3 BOSSES)
       ============================================================ */
       const Game = {
         mode: 'menu', // 'menu' | 'playing' | 'panic' | 'paused' | 'victory'
@@ -1160,14 +1211,14 @@
           boardKey: 'double',   // 'classic' | 'large' | 'double' | 'colossal'
           bossMode: 'gauntlet', // 'gauntlet' | 'mecha' | 'magma' | 'arachnid' | 'off'
           camMode: 'auto',      // 'auto' | 'full'
+          ctrlMode: 'stick',    // 'stick' | 'dpad'
+          livesMode: 3,         // 3 | 5 | 0 (Endless) | 1
           aiRival: false,
           themeIdx: 0,
-          series: 5,
           enemiesOn: true
         },
         cols: 21,
         rows: 25,
-        wins: [0, 0],
         time: 0,
         lastTs: 0,
         shake: 0,
@@ -1184,6 +1235,8 @@
         panicSparks: [],
 
         grid: [],
+        spawnPads: [], // [{c, r, owner}]
+        spawnBeams: [], // [{c, r, col, life, maxLife}]
         players: [],
         bombs: [],
         blasts: [],
@@ -1193,18 +1246,17 @@
         debris: [],
         rings: [],
         particles: [],
-        afterimages: [],
         banters: [],
         dangerSet: new Set(),
 
-        // Boss System State
+        // Boss State
         bossQueue: [],
         boss: null,
-        mortars: [],      // [{sx, sy, tx, ty, t, dur}]
-        lavaTiles: [],    // [{c, r, life}]
-        bossLasers: [],   // [{x, y, phase:'warn'|'fire', t}]
-        bossMines: [],    // [{c, r, life, armed}]
-        webPulses: [],    // [{x, y, r, maxR, life}]
+        mortars: [],
+        lavaTiles: [],
+        bossLasers: [],
+        bossMines: [],
+        webPulses: [],
         overloadProg: 0,
         overloadActiveT: 0,
         overloadCD: 8,
@@ -1235,7 +1287,7 @@
           return list;
         },
 
-        initRound(keepMenu) {
+        initMatch(keepMenu) {
           const preset = BOARD_PRESETS[this.settings.boardKey] || BOARD_PRESETS.double;
           this.cols = preset.cols;
           this.rows = preset.rows;
@@ -1246,6 +1298,7 @@
           this.crushTimer = 0.35;
 
           this.grid = Array.from({ length: this.rows }, () => Array(this.cols).fill(CFG.EMPTY));
+          this.spawnBeams = [];
           this.bombs = [];
           this.blasts = [];
           this.enemies = [];
@@ -1254,7 +1307,6 @@
           this.debris = [];
           this.rings = [];
           this.particles = [];
-          this.afterimages = [];
           this.banters = [];
           this.panicSparks = [];
           this.mortars = [];
@@ -1272,13 +1324,20 @@
           const C = this.cols, R = this.rows;
           const midC = Math.floor(C / 2), midR = Math.floor(R / 2);
 
-          // Indestructible pillars on odd-odd coords + symmetrical soft bricks
+          // Dedicated Glowing Hexagonal Neon Spawn Pads: P1 at (1, R-2), P2 at (C-2, 1)
+          // Note: We place indestructible pillars on even-even interior coords (2,2), (4,2)... so (1, R-2) and (C-2, 1) are always open corridors!
+          this.spawnPads = [
+            { c: 1, r: R - 2, owner: 0 },
+            { c: C - 2, r: 1, owner: 1 }
+          ];
+
           for (let r = 0; r < R; r++) {
             for (let c = 0; c < C; c++) {
-              if (r % 2 === 1 && c % 2 === 1) {
+              // Indestructible pillars on interior even-even coordinates so row 1, col 1, row R-2, col C-2 are clean rails
+              if (r > 0 && r < R - 1 && c > 0 && c < C - 1 && r % 2 === 0 && c % 2 === 0) {
                 this.grid[r][c] = CFG.PILLAR;
               } else if (r <= midR) {
-                if (Math.random() < 0.56) {
+                if (Math.random() < 0.54) {
                   this.grid[r][c] = CFG.SOFT;
                   this.grid[R - 1 - r][C - 1 - c] = CFG.SOFT;
                 }
@@ -1293,32 +1352,29 @@
             }
           }
 
-          // Clear P1 (bottom-left) & P2 (top-right) spawn pockets
-          const clearSpawns = [
-            [0, R - 1], [1, R - 1], [0, R - 2], [2, R - 1], [0, R - 3],
-            [C - 1, 0], [C - 2, 0], [C - 1, 1], [C - 3, 0], [C - 1, 2]
-          ];
-          for (const [cc, cr] of clearSpawns) {
+          // Guaranteed L-shaped 3-tile clearings around both Neon Spawn Pads
+          const p1Clear = [[1, R - 2], [2, R - 2], [3, R - 2], [1, R - 3], [1, R - 4], [0, R - 2], [1, R - 1]];
+          const p2Clear = [[C - 2, 1], [C - 3, 1], [C - 4, 1], [C - 2, 2], [C - 2, 3], [C - 1, 1], [C - 2, 0]];
+          for (const [cc, cr] of [...p1Clear, ...p2Clear]) {
             if (this.inBounds(cc, cr) && this.grid[cr][cc] !== CFG.PILLAR) this.grid[cr][cc] = CFG.EMPTY;
           }
 
-          // Spawn Players
-          const s1 = this.players[0] ? this.players[0].score : 0;
-          const s2 = this.players[1] ? this.players[1].score : 0;
+          // Spawn Players locked to exact tile centres (c + 0.5, r + 0.5)
           this.players = [
-            this.makePlayer(0, 0, R - 1, 1, 0, s1),
-            this.makePlayer(1, C - 1, 0, -1, 0, s2)
+            this.makePlayer(0, 1, R - 2, 1, 0),
+            this.makePlayer(1, C - 2, 1, -1, 0)
           ];
 
-          // Roaming Classic Enemies scaled to board size
+          // Roaming Classic Enemies (also grid-rail locked on tile centres)
           if (this.settings.enemiesOn) {
             for (let i = 0; i < preset.enemies; i++) {
-              const ec = Math.max(2, Math.min(C - 3, Math.floor((i + 1) * (C / (preset.enemies + 1)))));
-              const er = i % 2 === 0 ? Math.max(2, midR - 4) : Math.min(R - 3, midR + 4);
+              const ec = Math.max(3, Math.min(C - 4, Math.floor((i + 1) * (C / (preset.enemies + 1)))));
+              const er = i % 2 === 0 ? Math.max(3, midR - 4) : Math.min(R - 4, midR + 4);
               if (this.grid[er][ec] !== CFG.PILLAR) {
                 this.grid[er][ec] = CFG.EMPTY;
                 this.enemies.push({
-                  x: ec, y: er, kind: i % 2 === 0 ? 'ballom' : 'spark',
+                  x: ec + 0.5, y: er + 0.5,
+                  kind: i % 2 === 0 ? 'ballom' : 'spark',
                   dirX: i % 2 === 0 ? 1 : -1, dirY: 0,
                   speed: i % 2 === 0 ? 1.85 : 2.5, bob: Math.random() * 6
                 });
@@ -1347,17 +1403,31 @@
           } else {
             this.mode = 'playing';
             document.getElementById('start-overlay').classList.add('hidden');
+            // Dramatic Holographic Warp-In Spawn Beams for both players!
+            this.triggerSpawnBeam(1, R - 2, '#00f0ff');
+            this.triggerSpawnBeam(C - 2, 1, '#ff2e93');
+            Sound.warpSpawn();
             if (this.boss) this.showBanner(`⚠️ BOSS: ${this.boss.name}!`, '#ff2a55', 2000);
           }
           this.syncHUD();
-          this.renderPips();
+          this.syncBossBars();
         },
 
-        makePlayer(id, x, y, fx, fy, score) {
+        makePlayer(id, c, r, fx, fy) {
           return {
-            id, x, y, fx, fy,
+            id,
+            x: c + 0.5,
+            y: r + 0.5,
+            fx, fy,
+            homeC: c,
+            homeR: r,
+            respawnC: c,
+            respawnR: r,
             alive: true,
-            score: score || 0,
+            respawnT: 0,
+            lives: this.settings.livesMode, // 0 = Endless
+            kos: 0,
+            score: 0,
             flame: 2,
             maxBombs: 1,
             speed: CFG.BASE_SPEED,
@@ -1365,18 +1435,317 @@
             remote: false,
             pierce: false,
             shield: false,
-            invuln: 1.4,
+            invuln: CFG.SPAWN_SHIELD_DUR,
             slowT: 0,
             skullType: null,
             skullT: 0,
             stride: 0,
-            blinkT: 2 + Math.random() * 3,
-            passBombs: new Set()
+            blinkT: 2 + Math.random() * 3
           };
         },
 
+        triggerSpawnBeam(c, r, col) {
+          this.spawnBeams.push({ c, r, col, life: CFG.SPAWN_BEAM_DUR, maxLife: CFG.SPAWN_BEAM_DUR });
+          this.rings.push({ x: c + 0.5, y: r + 0.5, r: 0.2, maxR: 1.8, col, life: 1.0 });
+        },
+
         /* ============================================================
-           6. EPIC 3-BOSS SYSTEM (MECHA, MAGMA, ARACHNID)
+           6. STRICT GRID-LOCKED RAIL MOVEMENT & AUTO-ALIGN TURNING
+        ============================================================ */
+        isTileWalkable(c, r, p) {
+          if (!this.inBounds(c, r)) return false;
+          if (this.grid[r][c] !== CFG.EMPTY) return false;
+          for (const b of this.bombs) {
+            if (Math.floor(b.x) === c && Math.floor(b.y) === r) {
+              if (p && b.passableBy.has(p.id)) continue;
+              return false;
+            }
+          }
+          return true;
+        },
+
+        tryKickAtTile(c, r, dx, dy, p) {
+          if (!p || !p.kick) return false;
+          const b = this.bombs.find((bm) => Math.floor(bm.x) === c && Math.floor(bm.y) === r && !bm.passableBy.has(p.id));
+          if (b && b.vx === 0 && b.vy === 0) {
+            b.vx = dx * 9.5;
+            b.vy = dy * 9.5;
+            Sound.kick();
+            Sound.vibrate(10);
+            return true;
+          }
+          return false;
+        },
+
+        stepPlayerOnRail(p, rawVec, dt) {
+          const flip = p.skullType === 'reverse' ? -1 : 1;
+          const ix = rawVec.x * flip;
+          const iy = rawVec.y * flip;
+          const mag = Math.hypot(ix, iy);
+          if (mag < 0.14) return;
+
+          const spd = p.speed * (p.skullType === 'hyper' ? 1.42 : 1) * (p.slowT > 0 ? 0.55 : 1);
+          const dist = spd * dt;
+
+          // Build primary + secondary cardinal directions for diagonal input fallback
+          const dirs = [];
+          if (Math.abs(ix) >= Math.abs(iy)) {
+            if (Math.abs(ix) > 0.14) dirs.push({ dx: Math.sign(ix), dy: 0 });
+            if (Math.abs(iy) > 0.22) dirs.push({ dx: 0, dy: Math.sign(iy) });
+          } else {
+            if (Math.abs(iy) > 0.14) dirs.push({ dx: 0, dy: Math.sign(iy) });
+            if (Math.abs(ix) > 0.22) dirs.push({ dx: Math.sign(ix), dy: 0 });
+          }
+
+          for (const d of dirs) {
+            if (this.movePlayerCardinal(p, d.dx, d.dy, dist, dt, spd)) {
+              p.stride += dt * spd * 3.8;
+              return;
+            }
+          }
+        },
+
+        movePlayerCardinal(p, dx, dy, dist, dt, spd) {
+          const curC = Math.floor(p.x);
+          const curR = Math.floor(p.y);
+          const cx = curC + 0.5;
+          const cy = curR + 0.5;
+
+          if (dx !== 0) {
+            // Attempting HORIZONTAL movement
+            const offY = cy - p.y;
+            if (Math.abs(offY) <= CFG.RAIL_EPS) {
+              // Strictly on horizontal rail (y = curR + 0.5)
+              p.y = cy;
+              p.fx = dx; p.fy = 0;
+              const nextC = curC + dx;
+              const goingPastCentre = (dx > 0 && p.x + dist > cx) || (dx < 0 && p.x - dist < cx);
+
+              if (!goingPastCentre) {
+                p.x += dx * dist;
+                return true;
+              }
+              if (this.isTileWalkable(nextC, curR, p)) {
+                p.x += dx * dist;
+                return true;
+              }
+              // Try kicking a bomb if blocking the rail
+              this.tryKickAtTile(nextC, curR, dx, 0, p);
+              // Clamp cleanly to centre of current tile
+              p.x = cx;
+              return false;
+            }
+
+            // Currently on a VERTICAL rail (x = curC + 0.5), steering horizontally -> Auto-Align Corner Turn!
+            if (this.isTileWalkable(curC + dx, curR, p)) {
+              const step = Math.min(dist, Math.abs(offY));
+              p.y += Math.sign(offY) * step;
+              if (Math.abs(cy - p.y) <= CFG.RAIL_EPS) {
+                p.y = cy;
+                const rem = dist - step;
+                p.fx = dx; p.fy = 0;
+                Sound.railTick();
+                if (rem > 0) p.x += dx * rem;
+              }
+              return true;
+            }
+
+            // Check adjacent rows (curR - 1 or curR + 1) within TURN_ASSIST_REACH (0.68 tiles)
+            let bestAdjR = -1, bestDist = CFG.TURN_ASSIST_REACH + 0.001;
+            for (const adjR of [curR - 1, curR + 1]) {
+              const targetY = adjR + 0.5;
+              const dyToAdj = Math.abs(targetY - p.y);
+              if (dyToAdj <= bestDist && this.isTileWalkable(curC, adjR, p) && this.isTileWalkable(curC + dx, adjR, p)) {
+                bestDist = dyToAdj;
+                bestAdjR = adjR;
+              }
+            }
+            if (bestAdjR !== -1) {
+              const targetY = bestAdjR + 0.5;
+              const delta = targetY - p.y;
+              const step = Math.min(dist, Math.abs(delta));
+              p.y += Math.sign(delta) * step;
+              p.fx = 0; p.fy = Math.sign(delta);
+              if (Math.abs(targetY - p.y) <= CFG.RAIL_EPS) {
+                p.y = targetY;
+                const rem = dist - step;
+                p.fx = dx; p.fy = 0;
+                Sound.railTick();
+                if (rem > 0) p.x += dx * rem;
+              }
+              return true;
+            }
+            return false;
+          } else if (dy !== 0) {
+            // Attempting VERTICAL movement (exact mirror)
+            const offX = cx - p.x;
+            if (Math.abs(offX) <= CFG.RAIL_EPS) {
+              p.x = cx;
+              p.fx = 0; p.fy = dy;
+              const nextR = curR + dy;
+              const goingPastCentre = (dy > 0 && p.y + dist > cy) || (dy < 0 && p.y - dist < cy);
+
+              if (!goingPastCentre) {
+                p.y += dy * dist;
+                return true;
+              }
+              if (this.isTileWalkable(curC, nextR, p)) {
+                p.y += dy * dist;
+                return true;
+              }
+              this.tryKickAtTile(curC, nextR, 0, dy, p);
+              p.y = cy;
+              return false;
+            }
+
+            // Currently on HORIZONTAL rail (y = curR + 0.5), steering vertically -> Auto-Align Corner Turn!
+            if (this.isTileWalkable(curC, curR + dy, p)) {
+              const step = Math.min(dist, Math.abs(offX));
+              p.x += Math.sign(offX) * step;
+              if (Math.abs(cx - p.x) <= CFG.RAIL_EPS) {
+                p.x = cx;
+                const rem = dist - step;
+                p.fx = 0; p.fy = dy;
+                Sound.railTick();
+                if (rem > 0) p.y += dy * rem;
+              }
+              return true;
+            }
+
+            // Check adjacent columns (curC - 1 or curC + 1) within TURN_ASSIST_REACH (0.68 tiles)
+            let bestAdjC = -1, bestDist = CFG.TURN_ASSIST_REACH + 0.001;
+            for (const adjC of [curC - 1, curC + 1]) {
+              const targetX = adjC + 0.5;
+              const dxToAdj = Math.abs(targetX - p.x);
+              if (dxToAdj <= bestDist && this.isTileWalkable(adjC, curR, p) && this.isTileWalkable(adjC, curR + dy, p)) {
+                bestDist = dxToAdj;
+                bestAdjC = adjC;
+              }
+            }
+            if (bestAdjC !== -1) {
+              const targetX = bestAdjC + 0.5;
+              const delta = targetX - p.x;
+              const step = Math.min(dist, Math.abs(delta));
+              p.x += Math.sign(delta) * step;
+              p.fx = Math.sign(delta); p.fy = 0;
+              if (Math.abs(targetX - p.x) <= CFG.RAIL_EPS) {
+                p.x = targetX;
+                const rem = dist - step;
+                p.fx = 0; p.fy = dy;
+                Sound.railTick();
+                if (rem > 0) p.y += dy * rem;
+              }
+              return true;
+            }
+            return false;
+          }
+          return false;
+        },
+
+        /* ============================================================
+           7. SMART SAFE RESPAWN & MULTI-LIFE SYSTEM
+        ============================================================ */
+        isTileSafeForRespawn(c, r) {
+          if (!this.inBounds(c, r) || this.grid[r][c] !== CFG.EMPTY) return false;
+          if (this.dangerSet.has(`${c},${r}`)) return false;
+          if (this.bombs.some((b) => Math.floor(b.x) === c && Math.floor(b.y) === r)) return false;
+          if (this.blasts.some((bl) => bl.cells.some((cl) => cl.c === c && cl.r === r))) return false;
+          if (this.lavaTiles.some((lv) => lv.c === c && lv.r === r)) return false;
+          if (this.boss && this.boss.alive && Math.hypot(this.boss.x - (c + 0.5), this.boss.y - (r + 0.5)) < 2.6) return false;
+          return true;
+        },
+
+        findSafeRespawnTile(p) {
+          // 1. Prefer player's home Neon Spawn Pad if safe
+          if (this.isTileSafeForRespawn(p.homeC, p.homeR)) {
+            return { c: p.homeC, r: p.homeR };
+          }
+          // 2. Fallback: find open walkable tile furthest from active hazards & boss
+          let best = { c: p.homeC, r: p.homeR }, bestScore = -1e9;
+          for (let r = 1; r < this.rows - 1; r++) {
+            for (let c = 1; c < this.cols - 1; c++) {
+              if (!this.isTileSafeForRespawn(c, r)) continue;
+              let minHaz = 99;
+              for (const b of this.bombs) minHaz = Math.min(minHaz, Math.hypot(b.x - (c + 0.5), b.y - (r + 0.5)));
+              if (this.boss && this.boss.alive) minHaz = Math.min(minHaz, Math.hypot(this.boss.x - (c + 0.5), this.boss.y - (r + 0.5)));
+              const homeBias = -Math.hypot(c - p.homeC, r - p.homeR) * 0.15;
+              const sc = minHaz + homeBias;
+              if (sc > bestScore) { bestScore = sc; best = { c, r }; }
+            }
+          }
+          return best;
+        },
+
+        hitPlayer(p, attackerIdx) {
+          if (!p.alive || p.invuln > 0) return;
+          if (p.shield) {
+            p.shield = false;
+            p.invuln = 1.3;
+            Sound.powerup();
+            this.addParticles(p.x, p.y, '#34d399', 18, 150);
+            this.addBanter(p.x, p.y - 0.5, '🛡️ SHIELD SAVED!', '#34d399', p.id === 1);
+            this.syncHUD();
+            return;
+          }
+
+          p.alive = false;
+          this.shake = 14;
+          Sound.blast();
+          Sound.vibrate([30, 30, 60]);
+          this.addParticles(p.x, p.y, p.id === 0 ? '#00f0ff' : '#ff2e93', 28, 185);
+
+          if (attackerIdx >= 0 && attackerIdx !== p.id && this.players[attackerIdx]) {
+            this.players[attackerIdx].kos++;
+            this.players[attackerIdx].score += 250;
+          }
+
+          if (this.settings.livesMode > 0) {
+            p.lives = Math.max(0, p.lives - 1);
+          }
+
+          if (this.settings.livesMode === 0 || p.lives > 0) {
+            // Schedule clean 1.8s Warp-In Respawn!
+            p.respawnT = CFG.RESPAWN_DELAY;
+            const safe = this.findSafeRespawnTile(p);
+            p.respawnC = safe.c;
+            p.respawnR = safe.r;
+          } else {
+            // Out of lives -> Match Victory for opponent!
+            setTimeout(() => {
+              if (this.mode === 'playing' || this.mode === 'panic') {
+                const winner = this.players.find((pl) => pl.id !== p.id && (pl.alive || pl.lives > 0));
+                this.finishMatch(winner ? winner.id : -1);
+              }
+            }, 650);
+          }
+          this.syncHUD();
+        },
+
+        completeRespawn(p) {
+          const safe = this.findSafeRespawnTile(p);
+          p.respawnC = safe.c;
+          p.respawnR = safe.r;
+          p.x = safe.c + 0.5;
+          p.y = safe.r + 0.5;
+          p.alive = true;
+          p.invuln = CFG.SPAWN_SHIELD_DUR;
+          p.skullType = null;
+          p.skullT = 0;
+          p.slowT = 0;
+          // Keep half of extra Fire/Bomb upgrades so respawning stays exciting!
+          p.flame = Math.max(2, 2 + Math.floor((p.flame - 2) * 0.5));
+          p.maxBombs = Math.max(1, 1 + Math.floor((p.maxBombs - 1) * 0.5));
+
+          const col = p.id === 0 ? '#00f0ff' : '#ff2e93';
+          this.triggerSpawnBeam(safe.c, safe.r, col);
+          Sound.warpSpawn();
+          Sound.vibrate([12, 16, 12]);
+          this.addBanter(p.x, p.y - 0.6, '⚡ WARP SPAWN!', col, p.id === 1);
+          this.syncHUD();
+        },
+
+        /* ============================================================
+           8. EPIC 3-BOSS SYSTEM (MECHA, MAGMA, ARACHNID)
         ============================================================ */
         spawnNextBoss(silent) {
           if (this.bossQueue.length === 0) {
@@ -1391,7 +1760,7 @@
           this.boss = {
             ...def,
             maxHp: def.hp,
-            x: midC, y: midR,
+            x: midC + 0.5, y: midR + 0.5,
             dirX: 1, dirY: 0,
             alive: true,
             hitFlash: 0,
@@ -1429,10 +1798,9 @@
             this.showBanner(`🔥 ${b.name} ENRAGED!`, '#ff2a55', 1700);
           }
 
-          // Magma-Slime spits out a mini Ember Ballom when damaged!
           if (b.id === 'magma' && b.hp > 0 && this.enemies.length < 10) {
             this.enemies.push({
-              x: Math.round(b.x), y: Math.round(b.y),
+              x: Math.floor(b.x) + 0.5, y: Math.floor(b.y) + 0.5,
               kind: 'ballom', dirX: Math.random() < 0.5 ? 1 : -1, dirY: 0,
               speed: 2.2, bob: 0
             });
@@ -1448,15 +1816,15 @@
             if (attackerIdx >= 0 && this.players[attackerIdx]) this.players[attackerIdx].score += 500;
             else { this.players[0].score += 250; this.players[1].score += 250; }
 
-            // Fountain of 5 rare power-ups!
+            // 5-item Power-Up Fountain
             const rare = POWERUPS.filter((p) => p.type !== 'skull');
             for (let k = 0; k < 5; k++) {
-              const c = Math.max(1, Math.min(this.cols - 2, Math.round(b.x + (k - 2) * 1.1)));
-              const r = Math.max(1, Math.min(this.rows - 2, Math.round(b.y + ((k % 2) * 2 - 1))));
+              const c = Math.max(1, Math.min(this.cols - 2, Math.floor(b.x + (k - 2) * 1.1)));
+              const r = Math.max(1, Math.min(this.rows - 2, Math.floor(b.y + ((k % 2) * 2 - 1))));
               if (this.grid[r][c] !== CFG.PILLAR) {
                 this.grid[r][c] = CFG.EMPTY;
                 const def = rare[Math.floor(Math.random() * rare.length)];
-                this.powerups.push({ x: c, y: r, ...def, bob: k });
+                this.powerups.push({ c, r, ...def, bob: k });
               }
             }
 
@@ -1469,7 +1837,7 @@
               setTimeout(() => {
                 if (this.mode === 'playing' || this.mode === 'panic') {
                   const winIdx = this.players[0].score >= this.players[1].score ? 0 : 1;
-                  this.finishRound(winIdx, 'BOSS BUSTERS VICTORY! 🏆');
+                  this.finishMatch(winIdx, 'BOSS GAUNTLET CLEARED! 🏆');
                 }
               }, 1300);
             }
@@ -1482,15 +1850,11 @@
           const b = this.boss;
           if (!b || !b.alive) return;
           if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt);
-          if (b.stunT > 0) {
-            b.stunT = Math.max(0, b.stunT - dt);
-            return;
-          }
+          if (b.stunT > 0) { b.stunT = Math.max(0, b.stunT - dt); return; }
 
           b.legPhase += dt * (b.enraged ? 11 : 7);
           const spd = b.speed * (b.enraged ? 1.32 : 1.0);
 
-          // Overload 2-Hold Weak-Point Timer (every 10s or during Panic Frenzy)
           if (this.overloadActiveT > 0) {
             this.overloadActiveT -= dt;
             const held = Input.countCanvasPointersNear(b.x, b.y, 2.2);
@@ -1498,13 +1862,11 @@
             if (held >= needed) {
               this.overloadProg += dt * 0.95;
               if (this.overloadProg >= 1) {
-                this.overloadProg = 0;
-                this.overloadActiveT = 0;
-                this.overloadCD = 10;
+                this.overloadProg = 0; this.overloadActiveT = 0; this.overloadCD = 10;
                 b.stunT = 2.5;
                 Sound.overload();
                 this.damageBoss(2, -1);
-                this.addBanter(b.x, b.y - 1.2, 'Overloaded together! ⚡', '#facc15', false);
+                this.addBanter(b.x, b.y - 1.2, 'OVERLOADED! ⚡', '#facc15', false);
               }
             } else {
               this.overloadProg = Math.max(0, this.overloadProg - dt * 0.3);
@@ -1512,13 +1874,10 @@
           } else {
             this.overloadCD -= dt;
             if (this.overloadCD <= 0 || this.mode === 'panic') {
-              this.overloadActiveT = 5.5;
-              this.overloadProg = 0;
-              this.overloadCD = 10;
+              this.overloadActiveT = 5.5; this.overloadProg = 0; this.overloadCD = 10;
             }
           }
 
-          // Jump animation for Magma-Slime
           if (b.jumpT > 0) {
             b.jumpT -= dt;
             b.jumpZ = Math.sin(Math.max(0, b.jumpT) * Math.PI) * 2.2;
@@ -1527,93 +1886,66 @@
               Sound.blast();
               this.shake = 11;
               for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-                const bc = Math.round(b.x) + dc, br = Math.round(b.y) + dr;
+                const bc = Math.floor(b.x) + dc, br = Math.floor(b.y) + dr;
                 if (this.inBounds(bc, br) && this.grid[br][bc] !== CFG.PILLAR) {
                   this.grid[br][bc] = CFG.EMPTY;
-                  this.bombs.push({ id: Math.random(), x: bc, y: br, owner: -1, fuse: 1.35, range: 2, pierce: false, remote: false, vx: 0, vy: 0 });
+                  this.bombs.push({ id: Math.random(), x: bc + 0.5, y: br + 0.5, owner: -1, fuse: 1.35, range: 2, pierce: false, remote: false, vx: 0, vy: 0, passableBy: new Set() });
                 }
               }
             }
             return;
           }
 
-          // Patrol movement
-          const nx = b.x + b.dirX * spd * dt;
-          const ny = b.y + b.dirY * spd * dt;
-          const tc = Math.round(nx + b.dirX * 0.75);
-          const tr = Math.round(ny + b.dirY * 0.75);
-
+          const nx = b.x + b.dirX * spd * dt, ny = b.y + b.dirY * spd * dt;
+          const tc = Math.floor(nx + b.dirX * 0.65), tr = Math.floor(ny + b.dirY * 0.65);
           if (!this.inBounds(tc, tr) || this.grid[tr][tc] === CFG.PILLAR || this.grid[tr][tc] === CFG.CRUSH) {
-            const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-            const d = dirs[Math.floor(Math.random() * dirs.length)];
+            const d = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(Math.random() * 4)];
             b.dirX = d[0]; b.dirY = d[1];
           } else {
-            // Mecha-Bomber crushes soft bricks it walks into
             if (b.id === 'mecha' && this.grid[tr][tc] === CFG.SOFT) {
-              this.grid[tr][tc] = CFG.EMPTY;
-              this.spawnBrickDebris(tc, tr);
-              Sound.crumble();
+              this.grid[tr][tc] = CFG.EMPTY; this.spawnBrickDebris(tc, tr); Sound.crumble();
             } else if (this.grid[tr][tc] === CFG.SOFT) {
-              const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-              const d = dirs[Math.floor(Math.random() * dirs.length)];
+              const d = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(Math.random() * 4)];
               b.dirX = d[0]; b.dirY = d[1];
-            } else {
-              b.x = nx; b.y = ny;
-            }
+            } else { b.x = nx; b.y = ny; }
           }
 
-          // Magma-Slime leaves temporary Lava Hazard tiles
           if (b.id === 'magma') {
             b.lavaCD -= dt;
             if (b.lavaCD <= 0) {
               b.lavaCD = 0.65;
-              const lc = Math.round(b.x), lr = Math.round(b.y);
-              if (!this.lavaTiles.some((l) => l.c === lc && l.r === lr)) {
-                this.lavaTiles.push({ c: lc, r: lr, life: 2.5 });
-              }
+              const lc = Math.floor(b.x), lr = Math.floor(b.y);
+              if (!this.lavaTiles.some((l) => l.c === lc && l.r === lr)) this.lavaTiles.push({ c: lc, r: lr, life: 2.5 });
             }
           }
 
-          // Boss Special Attacks
           if (this.mode === 'playing') {
             b.attackCD -= dt;
             if (b.attackCD <= 0) {
               b.attackCD = b.enraged ? 2.6 : 3.8;
               if (b.id === 'mecha') {
                 if (b.enraged && Math.random() < 0.5) {
-                  // Phase 2: 4-Way Mega Laser Cross!
                   Sound.bossLaser();
-                  this.bossLasers.push({ c: Math.round(b.x), r: Math.round(b.y), phase: 'warn', t: 1.3 });
+                  this.bossLasers.push({ c: Math.floor(b.x), r: Math.floor(b.y), phase: 'warn', t: 1.3 });
                 } else {
-                  // Mortar Bomb Volley (2-3 arcing shells)
                   Sound.kick();
                   const count = b.enraged ? 3 : 2;
                   for (let k = 0; k < count; k++) {
                     const tgt = this.players[k % 2];
-                    const tx = Math.max(1, Math.min(this.cols - 2, Math.round(tgt.x + (Math.random() - 0.5) * 3)));
-                    const ty = Math.max(1, Math.min(this.rows - 2, Math.round(tgt.y + (Math.random() - 0.5) * 3)));
-                    this.mortars.push({ sx: b.x, sy: b.y, tx, ty, t: 0, dur: 1.25 });
+                    const tx = Math.max(1, Math.min(this.cols - 2, Math.floor(tgt.x + (Math.random() - 0.5) * 3)));
+                    const ty = Math.max(1, Math.min(this.rows - 2, Math.floor(tgt.y + (Math.random() - 0.5) * 3)));
+                    this.mortars.push({ sx: b.x, sy: b.y, tx: tx + 0.5, ty: ty + 0.5, t: 0, dur: 1.25 });
                   }
                 }
               } else if (b.id === 'magma') {
-                // Jump & Slam Ring of 4 Bombs
-                b.jumpT = 1.0;
-                Sound.bossRoar();
+                b.jumpT = 1.0; Sound.bossRoar();
               } else if (b.id === 'arachnid') {
-                if (Math.random() < 0.55) {
-                  // Plant Proximity Mine
-                  this.bossMines.push({ c: Math.round(b.x), r: Math.round(b.y), life: 6.5 });
-                  Sound.drop();
-                } else {
-                  // Radial Shockwave Web Pulse
-                  this.webPulses.push({ x: b.x, y: b.y, r: 0.6, maxR: 4.5, life: 1.0 });
-                  Sound.bossLaser();
-                }
+                if (Math.random() < 0.55) { this.bossMines.push({ c: Math.floor(b.x), r: Math.floor(b.y), life: 6.5 }); Sound.drop(); }
+                else { this.webPulses.push({ x: b.x, y: b.y, r: 0.6, maxR: 4.5, life: 1.0 }); Sound.bossLaser(); }
               }
             }
           }
 
-          // Contact damage with players
           for (const p of this.players) {
             if (p.alive && Math.hypot(p.x - b.x, p.y - b.y) < 1.05) this.hitPlayer(p, -1);
           }
@@ -1632,7 +1964,7 @@
         },
 
         /* ============================================================
-           7. BOMB, KICK, REMOTE DETONATOR & PANIC FRENZY
+           9. BOMB, KICK, REMOTE DETONATOR & PANIC FRENZY
         ============================================================ */
         dropBomb(pIdx) {
           if (this.mode !== 'playing' && this.mode !== 'panic') return;
@@ -1641,17 +1973,21 @@
           const active = this.bombs.filter((b) => b.owner === pIdx).length;
           if (active >= p.maxBombs) return;
 
-          const c = Math.round(p.x), r = Math.round(p.y);
-          if (!this.inBounds(c, r) || this.bombs.some((b) => Math.round(b.x) === c && Math.round(b.y) === r)) return;
+          const c = Math.floor(p.x), r = Math.floor(p.y);
+          if (!this.inBounds(c, r) || this.bombs.some((b) => Math.floor(b.x) === c && Math.floor(b.y) === r)) return;
 
-          const bomb = {
-            id: Math.random(), x: c, y: r, owner: pIdx,
+          const passableBy = new Set([p.id]);
+          for (const op of this.players) {
+            if (op.alive && Math.floor(op.x) === c && Math.floor(op.y) === r) passableBy.add(op.id);
+          }
+
+          this.bombs.push({
+            id: Math.random(), x: c + 0.5, y: r + 0.5, owner: pIdx,
             fuse: p.remote ? 99 : CFG.BOMB_FUSE,
             range: p.skullType === 'tiny' ? 1 : p.flame,
-            pierce: p.pierce, remote: p.remote, vx: 0, vy: 0
-          };
-          this.bombs.push(bomb);
-          p.passBombs.add(bomb.id);
+            pierce: p.pierce, remote: p.remote, vx: 0, vy: 0,
+            passableBy
+          });
           Sound.drop();
           Sound.vibrate(10);
           this.syncHUD();
@@ -1673,22 +2009,15 @@
           }
 
           const fx = p.fx || 0, fy = p.fy || (pIdx === 0 ? -1 : 1);
-          const tc = Math.round(p.x + fx), tr = Math.round(p.y + fy);
-          const target = this.bombs.find((b) =>
-            (Math.round(b.x) === tc && Math.round(b.y) === tr) ||
-            (Math.hypot(b.x - p.x, b.y - p.y) < 1.15 && b.vx === 0 && b.vy === 0)
-          );
-          if (target) {
-            target.vx = fx * 9.5; target.vy = fy * 9.5;
-            Sound.kick(); Sound.vibrate(12);
-          }
+          const tc = Math.floor(p.x) + fx, tr = Math.floor(p.y) + fy;
+          this.tryKickAtTile(tc, tr, fx, fy, { kick: true, id: -99 });
         },
 
         detonateBomb(b, extraRange) {
           Sound.blast();
           Sound.vibrate(22);
           this.shake = Math.max(this.shake, 9);
-          const bc = Math.round(b.x), br = Math.round(b.y);
+          const bc = Math.floor(b.x), br = Math.floor(b.y);
           const range = b.range + (extraRange || 0);
           const cells = [{ c: bc, r: br }];
 
@@ -1708,7 +2037,7 @@
                 this.spawnBrickDebris(nc, nr);
                 if (Math.random() < 0.36) {
                   const def = POWERUPS[Math.floor(Math.random() * POWERUPS.length)];
-                  this.powerups.push({ x: nc, y: nr, ...def, bob: Math.random() * 6 });
+                  this.powerups.push({ c: nc, r: nr, ...def, bob: Math.random() * 6 });
                 }
                 if (!b.pierce) break;
               }
@@ -1716,59 +2045,34 @@
           }
 
           this.blasts.push({ cells, owner: b.owner, pierce: b.pierce, life: CFG.BLAST_DUR });
-          this.rings.push({ x: bc, y: br, r: 0.4, maxR: 1.4 + range * 0.45, col: b.pierce ? '#c084fc' : '#facc15', life: 1.0 });
+          this.rings.push({ x: bc + 0.5, y: br + 0.5, r: 0.4, maxR: 1.4 + range * 0.45, col: b.pierce ? '#c084fc' : '#facc15', life: 1.0 });
           this.scorches.push({ c: bc, r: br, alpha: 0.38 });
           if (this.scorches.length > 36) this.scorches.shift();
 
           let hitBossThisBlast = false;
           for (const cell of cells) {
-            this.addParticles(cell.c, cell.r, b.pierce ? '#c084fc' : '#fb923c', 3, 100);
+            this.addParticles(cell.c + 0.5, cell.r + 0.5, b.pierce ? '#c084fc' : '#fb923c', 3, 100);
 
             for (const ob of this.bombs) {
-              if (Math.round(ob.x) === cell.c && Math.round(ob.y) === cell.r) ob.fuse = Math.min(ob.fuse, 0.05);
+              if (Math.floor(ob.x) === cell.c && Math.floor(ob.y) === cell.r) ob.fuse = Math.min(ob.fuse, 0.05);
             }
             for (let i = this.enemies.length - 1; i >= 0; i--) {
-              if (Math.hypot(this.enemies[i].x - cell.c, this.enemies[i].y - cell.r) < 0.78) {
+              if (Math.hypot(this.enemies[i].x - (cell.c + 0.5), this.enemies[i].y - (cell.r + 0.5)) < 0.78) {
                 if (b.owner >= 0 && this.players[b.owner]) this.players[b.owner].score += 150;
                 this.addPanicCharge(18);
                 this.addParticles(this.enemies[i].x, this.enemies[i].y, '#facc15', 14, 140);
                 this.enemies.splice(i, 1);
               }
             }
-            if (!hitBossThisBlast && this.boss && this.boss.alive && Math.hypot(this.boss.x - cell.c, this.boss.y - cell.r) < 1.25) {
+            if (!hitBossThisBlast && this.boss && this.boss.alive && Math.hypot(this.boss.x - (cell.c + 0.5), this.boss.y - (cell.r + 0.5)) < 1.25) {
               hitBossThisBlast = true;
               this.damageBoss(b.pierce ? 2 : 1, b.owner);
             }
             for (const p of this.players) {
-              if (p.alive && Math.hypot(p.x - cell.c, p.y - cell.r) < 0.65) this.hitPlayer(p, b.owner);
+              if (p.alive && Math.hypot(p.x - (cell.c + 0.5), p.y - (cell.r + 0.5)) < 0.65) this.hitPlayer(p, b.owner);
             }
           }
           this.syncHUD();
-        },
-
-        hitPlayer(p, attackerIdx) {
-          if (!p.alive || p.invuln > 0) return;
-          if (p.shield) {
-            p.shield = false;
-            p.invuln = 1.3;
-            Sound.powerup();
-            this.addParticles(p.x, p.y, '#34d399', 18, 150);
-            this.addBanter(p.x, p.y - 0.5, '🛡️ SHIELD SAVED!', '#34d399', p.id === 1);
-            this.syncHUD();
-            return;
-          }
-          p.alive = false;
-          this.shake = 14;
-          Sound.blast();
-          Sound.vibrate([30, 30, 60]);
-          this.addParticles(p.x, p.y, p.id === 0 ? '#00e5ff' : '#ff3b9a', 26, 180);
-
-          setTimeout(() => {
-            if (this.mode === 'playing' || this.mode === 'panic') {
-              const alive = this.players.filter((pl) => pl.alive);
-              if (alive.length <= 1) this.finishRound(alive.length === 1 ? alive[0].id : -1);
-            }
-          }, 650);
         },
 
         addPanicCharge(amount) {
@@ -1787,9 +2091,9 @@
           Sound.vibrate([25, 25, 45]);
           this.showBanner('🔥 PANIC FRENZY! TAP BOMBS, SPARKS & CORE!', '#facc15', 2200);
 
-          const cx = Math.floor(this.cols / 2), cy = Math.floor(this.rows / 2);
+          const cx = Math.floor(this.cols / 2) + 0.5, cy = Math.floor(this.rows / 2) + 0.5;
           for (const [dc, dr] of [[-2, -1.5], [2, -1.5], [-2.5, 0], [2.5, 0], [-2, 1.5], [2, 1.5]]) {
-            this.panicSparks.push({ c: cx + dc, r: cy + dr, pulse: Math.random() * 6 });
+            this.panicSparks.push({ x: cx + dc, y: cy + dr, pulse: Math.random() * 6 });
           }
         },
 
@@ -1798,7 +2102,6 @@
           const w = View.screenToWorld(sx, sy);
           const tapOwner = sy > View.h * 0.5 ? 0 : 1;
 
-          // Boss Overload 1P quick-tap helper
           if (this.boss && this.boss.alive && this.overloadActiveT > 0 && Math.hypot(w.x - this.boss.x, w.y - this.boss.y) < 2.2) {
             if (this.settings.aiRival) {
               this.overloadProg += 0.36;
@@ -1816,7 +2119,6 @@
 
           if (this.mode !== 'panic') return;
 
-          // Tap live bombs to supercharge & detonate (+2 range)
           for (let i = this.bombs.length - 1; i >= 0; i--) {
             if (Math.hypot(this.bombs[i].x - w.x, this.bombs[i].y - w.y) < 1.35) {
               const b = this.bombs.splice(i, 1)[0];
@@ -1825,28 +2127,26 @@
             }
           }
 
-          // Tap Dead-Centre MEGA CORE
-          const cx = Math.floor(this.cols / 2), cy = Math.floor(this.rows / 2);
+          const cx = Math.floor(this.cols / 2) + 0.5, cy = Math.floor(this.rows / 2) + 0.5;
           if (Math.hypot(cx - w.x, cy - w.y) < 1.5) {
             this.coreBalance += tapOwner === 0 ? -1 : 1;
             this.players[tapOwner].score += 20;
             Sound.drop();
-            this.addParticles(cx, cy, tapOwner === 0 ? '#00e5ff' : '#ff3b9a', 8, 120);
+            this.addParticles(cx, cy, tapOwner === 0 ? '#00f0ff' : '#ff2e93', 8, 120);
             this.syncHUD();
             return;
           }
 
-          // Tap Gold Sparks
           for (let i = this.panicSparks.length - 1; i >= 0; i--) {
             const sp = this.panicSparks[i];
-            if (Math.hypot(sp.c - w.x, sp.r - w.y) < 1.35) {
+            if (Math.hypot(sp.x - w.x, sp.y - w.y) < 1.35) {
               this.panicSparks.splice(i, 1);
               const pl = this.players[tapOwner];
               pl.score += 60;
               pl.flame = Math.min(7, pl.flame + 1);
               pl.speed = Math.min(CFG.MAX_SPEED, pl.speed + 0.35);
               Sound.powerup();
-              this.addParticles(sp.c, sp.r, '#facc15', 14, 140);
+              this.addParticles(sp.x, sp.y, '#facc15', 14, 140);
               this.syncHUD();
               return;
             }
@@ -1865,30 +2165,24 @@
             p.speed = Math.min(CFG.MAX_SPEED, p.speed + 0.4);
             p.shield = true;
             Sound.victory();
-            this.showBanner(`👑 P${winIdx + 1} MEGA CORE: +FIRE, +SPEED & SHIELD!`, winIdx === 0 ? '#00e5ff' : '#ff3b9a', 2000);
+            this.showBanner(`👑 P${winIdx + 1} MEGA CORE: +FIRE, +SPEED & SHIELD!`, winIdx === 0 ? '#00f0ff' : '#ff2e93', 2000);
           }
           this.syncHUD();
         },
 
-        finishRound(winIdx, customTitle) {
+        finishMatch(winIdx, customTitle) {
           this.mode = 'victory';
           document.body.classList.remove('panic-active');
-          if (winIdx >= 0) this.wins[winIdx]++;
           Sound.victory();
           Sound.vibrate([30, 30, 70]);
-          this.renderPips();
           this.syncBossBars();
 
-          const target = this.settings.series === 0 ? 999 : Math.ceil(this.settings.series / 2);
-          const matchOver = winIdx >= 0 && this.wins[winIdx] >= target;
-          const title = customTitle || (winIdx === -1 ? 'DOUBLE KO DRAW!' : (matchOver ? `P${winIdx + 1} CHAMPION! 🏆` : `P${winIdx + 1} WINS ROUND!`));
-
+          const title = customTitle || (winIdx === -1 ? 'DRAW!' : `P${winIdx + 1} WINS! 🏆`);
           ['p1', 'p2'].forEach((k) => {
-            document.getElementById(`vic-k-${k}`).textContent = matchOver ? 'MATCH VICTORY' : 'ROUND COMPLETE';
+            document.getElementById(`vic-k-${k}`).textContent = 'MATCH COMPLETE';
             document.getElementById(`vic-t-${k}`).textContent = title;
-            document.getElementById(`vic-s-${k}`).textContent = `ROUNDS: P1 ${this.wins[0]} — ${this.wins[1]} P2 • SCORE: ${this.players[0].score} — ${this.players[1].score}`;
+            document.getElementById(`vic-s-${k}`).textContent = `KO: P1 ${this.players[0].kos} — ${this.players[1].kos} P2 • SCORE: ${this.players[0].score} — ${this.players[1].score}`;
           });
-          document.getElementById('btn-next-round').textContent = matchOver ? 'NEW MATCH' : 'NEXT ROUND';
           document.getElementById('victory-overlay').classList.remove('hidden');
         },
 
@@ -1904,7 +2198,7 @@
           const th = this.theme();
           for (let i = 0; i < 5; i++) {
             this.debris.push({
-              x: c + (Math.random() - 0.5) * 0.4, y: r + (Math.random() - 0.5) * 0.4,
+              x: c + 0.5 + (Math.random() - 0.5) * 0.4, y: r + 0.5 + (Math.random() - 0.5) * 0.4,
               vx: (Math.random() - 0.5) * 4.5, vy: -2.2 - Math.random() * 3.5,
               rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14,
               col: i % 2 === 0 ? th.softTop : th.softSide, life: 0.5
@@ -1913,7 +2207,7 @@
         },
 
         addBanter(wx, wy, text, col, rot) {
-          this.banters.push({ x: wx, y: wy, text, col, rot: !!rot, life: 2.0 });
+          this.banters.push({ x: wx, y: wy, text, col, rot: !!rot, life: 1.9 });
         },
 
         showBanner(text, col, ms) {
@@ -1929,12 +2223,11 @@
         },
 
         /* ============================================================
-           8. MAIN SIMULATION UPDATE
+           10. MAIN SIMULATION UPDATE
         ============================================================ */
         update(dt) {
           if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 26);
 
-          // Update Boss even during menu attract so it patrols live behind Start card!
           this.updateBoss(dt);
           if (this.mode === 'menu') {
             View.updateCamera(dt, false);
@@ -1945,7 +2238,7 @@
           this.dangerSet.clear();
           for (const b of this.bombs) {
             if (b.fuse <= CFG.DANGER_WARN) {
-              const bc = Math.round(b.x), br = Math.round(b.y);
+              const bc = Math.floor(b.x), br = Math.floor(b.y);
               this.dangerSet.add(`${bc},${br}`);
               for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
                 for (let s = 1; s <= b.range; s++) {
@@ -1963,7 +2256,6 @@
             if (this.panicTimer <= 0) this.endPanicFrenzy();
           }
 
-          // Round Clock & Hurry-Up Spiral Crush Blocks
           if (this.mode === 'playing') {
             this.roundClock = Math.max(0, this.roundClock - dt);
             if (!this.hurryActive && this.roundClock <= CFG.HURRY_TIME) {
@@ -1979,13 +2271,29 @@
                 this.grid[cr][cc] = CFG.CRUSH;
                 Sound.crumble();
                 for (const p of this.players) {
-                  if (p.alive && Math.round(p.x) === cc && Math.round(p.y) === cr) this.hitPlayer(p, 1 - p.id);
+                  if (p.alive && Math.floor(p.x) === cc && Math.floor(p.y) === cr) this.hitPlayer(p, 1 - p.id);
                 }
               }
+            }
+            if (this.roundClock <= 0 && this.settings.livesMode === 0) {
+              const winIdx = this.players[0].score >= this.players[1].score ? 0 : 1;
+              this.finishMatch(winIdx, `TIME UP! P${winIdx + 1} WINS!`);
+              return;
             }
           }
 
           if (this.settings.aiRival) this.stepAI(dt);
+
+          // Update bomb pass-through ownership: remove player once their centre leaves the bomb's tile
+          for (const b of this.bombs) {
+            const bc = Math.floor(b.x), br = Math.floor(b.y);
+            for (const pid of Array.from(b.passableBy)) {
+              const pl = this.players[pid];
+              if (!pl || !pl.alive || Math.floor(pl.x) !== bc || Math.floor(pl.y) !== br) {
+                b.passableBy.delete(pid);
+              }
+            }
+          }
 
           // Skull-tag bump transfer
           const [p1, p2] = this.players;
@@ -1997,63 +2305,38 @@
             }
           }
 
-          // Players Movement
+          // Players Update (Respawn countdown OR Grid-Locked Rail Movement)
           for (let i = 0; i < 2; i++) {
             const p = this.players[i];
-            if (!p || !p.alive) continue;
+            if (!p) continue;
+            if (!p.alive) {
+              if (p.respawnT > 0) {
+                p.respawnT -= dt;
+                if (p.respawnT <= 0) this.completeRespawn(p);
+              }
+              continue;
+            }
+
             if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
             if (p.slowT > 0) p.slowT = Math.max(0, p.slowT - dt);
             if (p.skullT > 0) { p.skullT = Math.max(0, p.skullT - dt); if (p.skullT <= 0) p.skullType = null; }
             p.blinkT -= dt; if (p.blinkT < -0.14) p.blinkT = 2.2 + Math.random() * 3.5;
             if (p.skullType === 'rapid') this.dropBomb(i);
 
-            for (const bid of p.passBombs) {
-              const bm = this.bombs.find((b) => b.id === bid);
-              if (!bm || Math.hypot(p.x - bm.x, p.y - bm.y) > 0.78) p.passBombs.delete(bid);
-            }
-
             const raw = (i === 1 && this.settings.aiRival) ? this.aiDir : Input.getMoveVec(i);
-            const flip = p.skullType === 'reverse' ? -1 : 1;
-            const mv = { x: raw.x * flip, y: raw.y * flip };
-            if (Math.hypot(mv.x, mv.y) > 0.12) {
-              let dx = 0, dy = 0;
-              if (Math.abs(mv.x) > Math.abs(mv.y)) dx = Math.sign(mv.x);
-              else dy = Math.sign(mv.y);
-              p.fx = dx; p.fy = dy;
-
-              const spd = p.speed * (p.skullType === 'hyper' ? 1.45 : 1) * (p.slowT > 0 ? 0.55 : 1);
-              const nx = p.x + dx * spd * dt, ny = p.y + dy * spd * dt;
-              p.stride += dt * spd * 3.8;
-
-              if (dx !== 0 && Math.abs(p.y - Math.round(p.y)) <= 0.42) p.y += (Math.round(p.y) - p.y) * Math.min(1, 16 * dt);
-              if (dy !== 0 && Math.abs(p.x - Math.round(p.x)) <= 0.42) p.x += (Math.round(p.x) - p.x) * Math.min(1, 16 * dt);
-
-              const tc = Math.round(nx + dx * 0.36), tr = Math.round(ny + dy * 0.36);
-              let blocked = !this.inBounds(tc, tr) || this.grid[tr][tc] !== CFG.EMPTY;
-              if (!blocked) {
-                for (const b of this.bombs) {
-                  if (Math.round(b.x) === tc && Math.round(b.y) === tr && !p.passBombs.has(b.id)) {
-                    if (p.kick) { b.vx = dx * 9.5; b.vy = dy * 9.5; Sound.kick(); }
-                    else blocked = true;
-                  }
-                }
-              }
-              if (!blocked) {
-                p.x = Math.max(0, Math.min(this.cols - 1, nx));
-                p.y = Math.max(0, Math.min(this.rows - 1, ny));
-              }
-            }
+            this.stepPlayerOnRail(p, raw, dt);
 
             // Collect Power-Ups
             for (let k = this.powerups.length - 1; k >= 0; k--) {
-              if (Math.hypot(p.x - this.powerups[k].x, p.y - this.powerups[k].y) < 0.65) {
+              const pu = this.powerups[k];
+              if (Math.hypot(p.x - (pu.c + 0.5), p.y - (pu.r + 0.5)) < 0.65) {
                 this.applyPowerUp(p, this.powerups.splice(k, 1)[0]);
               }
             }
 
             // Lava Hazard Damage
             for (const lv of this.lavaTiles) {
-              if (Math.hypot(p.x - lv.c, p.y - lv.r) < 0.55) this.hitPlayer(p, -1);
+              if (Math.hypot(p.x - (lv.c + 0.5), p.y - (lv.r + 0.5)) < 0.55) this.hitPlayer(p, -1);
             }
           }
 
@@ -2077,19 +2360,17 @@
               ls.phase = 'fire'; ls.t = 0.55;
               Sound.blast(); this.shake = 12;
               for (const p of this.players) {
-                if (p.alive && (Math.round(p.x) === ls.c || Math.round(p.y) === ls.r)) this.hitPlayer(p, -1);
+                if (p.alive && (Math.floor(p.x) === ls.c || Math.floor(p.y) === ls.r)) this.hitPlayer(p, -1);
               }
-            } else if (ls.phase === 'fire' && ls.t <= 0) {
-              this.bossLasers.splice(i, 1);
-            }
+            } else if (ls.phase === 'fire' && ls.t <= 0) this.bossLasers.splice(i, 1);
           }
           for (let i = this.bossMines.length - 1; i >= 0; i--) {
             const mn = this.bossMines[i];
             mn.life -= dt;
-            const triggered = this.players.some((p) => p.alive && Math.hypot(p.x - mn.c, p.y - mn.r) < 1.3);
+            const triggered = this.players.some((p) => p.alive && Math.hypot(p.x - (mn.c + 0.5), p.y - (mn.r + 0.5)) < 1.3);
             if (mn.life <= 0 || triggered) {
               this.bossMines.splice(i, 1);
-              this.detonateBomb({ x: mn.c, y: mn.r, owner: -1, range: 2, pierce: false }, 0);
+              this.detonateBomb({ x: mn.c + 0.5, y: mn.r + 0.5, owner: -1, range: 2, pierce: false }, 0);
             }
           }
           for (let i = this.webPulses.length - 1; i >= 0; i--) {
@@ -2101,26 +2382,28 @@
             if (wp.r >= wp.maxR || wp.life <= 0) this.webPulses.splice(i, 1);
           }
 
-          // Bombs
+          // Bombs (sliding strictly along grid rails)
           for (let i = this.bombs.length - 1; i >= 0; i--) {
             const b = this.bombs[i];
             if (!b.remote) b.fuse -= dt;
             if (b.vx !== 0 || b.vy !== 0) {
               const nx = b.x + b.vx * dt, ny = b.y + b.vy * dt;
-              const tc = Math.round(nx + Math.sign(b.vx) * 0.42), tr = Math.round(ny + Math.sign(b.vy) * 0.42);
-              if (!this.inBounds(tc, tr) || this.grid[tr][tc] !== CFG.EMPTY || this.bombs.some((ob) => ob !== b && Math.round(ob.x) === tc && Math.round(ob.y) === tr)) {
-                b.vx = 0; b.vy = 0; b.x = Math.round(b.x); b.y = Math.round(b.y);
+              const tc = Math.floor(nx + Math.sign(b.vx) * 0.42), tr = Math.floor(ny + Math.sign(b.vy) * 0.42);
+              if (!this.inBounds(tc, tr) || this.grid[tr][tc] !== CFG.EMPTY || this.bombs.some((ob) => ob !== b && Math.floor(ob.x) === tc && Math.floor(ob.y) === tr)) {
+                b.vx = 0; b.vy = 0; b.x = Math.floor(b.x) + 0.5; b.y = Math.floor(b.y) + 0.5;
               } else { b.x = nx; b.y = ny; }
             }
             if (b.fuse <= 0) { this.bombs.splice(i, 1); this.detonateBomb(b, 0); }
           }
 
-          // Enemies
+          // Enemies (Grid-Rail Locked)
           for (const en of this.enemies) {
             en.bob += dt * 7;
             const nx = en.x + en.dirX * en.speed * dt, ny = en.y + en.dirY * en.speed * dt;
-            const tc = Math.round(nx + en.dirX * 0.36), tr = Math.round(ny + en.dirY * 0.36);
+            const tc = Math.floor(nx + en.dirX * 0.45), tr = Math.floor(ny + en.dirY * 0.45);
             if (!this.inBounds(tc, tr) || this.grid[tr][tc] !== CFG.EMPTY) {
+              en.x = Math.floor(en.x) + 0.5;
+              en.y = Math.floor(en.y) + 0.5;
               const d = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(Math.random() * 4)];
               en.dirX = d[0]; en.dirY = d[1];
             } else { en.x = nx; en.y = ny; }
@@ -2130,6 +2413,7 @@
           }
 
           // VFX Decay
+          for (let i = this.spawnBeams.length - 1; i >= 0; i--) { this.spawnBeams[i].life -= dt; if (this.spawnBeams[i].life <= 0) this.spawnBeams.splice(i, 1); }
           for (let i = this.blasts.length - 1; i >= 0; i--) { this.blasts[i].life -= dt; if (this.blasts[i].life <= 0) this.blasts.splice(i, 1); }
           for (let i = this.debris.length - 1; i >= 0; i--) { const d = this.debris[i]; d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 12 * dt; d.rot += d.vr * dt; d.life -= dt; if (d.life <= 0) this.debris.splice(i, 1); }
           for (let i = this.rings.length - 1; i >= 0; i--) { const rg = this.rings[i]; rg.life -= dt * 2.4; rg.r += (rg.maxR - rg.r) * Math.min(1, dt * 10); if (rg.life <= 0) this.rings.splice(i, 1); }
@@ -2156,7 +2440,7 @@
             else if (pu.type === 'pierce') p.pierce = true;
             else if (pu.type === 'shield') p.shield = true;
           }
-          this.addBanter(p.x, p.y - 0.5, `${pu.icon} ${pu.label}!`, pu.col, p.id === 1);
+          this.addBanter(p.x, p.y - 0.5, `${pu.icon} ${pu.label}`, pu.col, p.id === 1);
           this.syncHUD();
         },
 
@@ -2167,13 +2451,13 @@
           const p2 = this.players[1], p1 = this.players[0];
           if (!p2 || !p2.alive) return;
 
-          const curKey = `${Math.round(p2.x)},${Math.round(p2.y)}`;
-          const inDanger = this.dangerSet.has(curKey) || this.bombs.some((b) => Math.hypot(b.x - p2.x, b.y - p2.y) < 1.9);
+          const curC = Math.floor(p2.x), curR = Math.floor(p2.y);
+          const inDanger = this.dangerSet.has(`${curC},${curR}`) || this.bombs.some((b) => Math.hypot(b.x - p2.x, b.y - p2.y) < 1.9);
           const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
           if (inDanger) {
             for (const [dx, dy] of dirs) {
-              const nc = Math.round(p2.x) + dx, nr = Math.round(p2.y) + dy;
-              if (this.inBounds(nc, nr) && this.grid[nr][nc] === CFG.EMPTY && !this.dangerSet.has(`${nc},${nr}`)) {
+              const nc = curC + dx, nr = curR + dy;
+              if (this.isTileWalkable(nc, nr, p2) && !this.dangerSet.has(`${nc},${nr}`)) {
                 this.aiDir = { x: dx, y: dy }; return;
               }
             }
@@ -2184,12 +2468,12 @@
           if (Math.random() < 0.72) this.aiDir = Math.abs(dx) > Math.abs(dy) ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) };
           else { const d = dirs[Math.floor(Math.random() * 4)]; this.aiDir = { x: d[0], y: d[1] }; }
 
-          const nearSoft = dirs.some(([ox, oy]) => this.inBounds(Math.round(p2.x) + ox, Math.round(p2.y) + oy) && this.grid[Math.round(p2.y) + oy][Math.round(p2.x) + ox] === CFG.SOFT);
+          const nearSoft = dirs.some(([ox, oy]) => this.inBounds(curC + ox, curR + oy) && this.grid[curR + oy][curC + ox] === CFG.SOFT);
           if (!inDanger && (nearSoft || Math.hypot(dx, dy) < 2.6) && Math.random() < 0.35) this.dropBomb(1);
         },
 
         /* ============================================================
-           9. 2.5D NEO-ARCADE RENDERER + TACTICAL RADAR MINIMAP
+           11. 2.5D NEO-ARCADE RENDERER + SPAWN PADS + RADAR MINIMAP
         ============================================================ */
         render() {
           if (!ctx) return;
@@ -2216,7 +2500,7 @@
           ctx.fill();
           ctx.stroke();
 
-          // 1. Checkered Arena Floor + Lava + Danger Chevrons
+          // 1. Checkered Arena Floor + Danger Chevrons
           for (let r = 0; r < this.rows; r++) {
             for (let c = 0; c < this.cols; c++) {
               const x = c * T, y = r * T;
@@ -2227,6 +2511,27 @@
                 ctx.fillRect(x, y, T, T);
               }
             }
+          }
+
+          // 2. Glowing Hexagonal Neon Spawn Pads
+          for (const sp of this.spawnPads) {
+            const sx = (sp.c + 0.5) * T, sy = (sp.r + 0.5) * T;
+            const col = sp.owner === 0 ? '#00f0ff' : '#ff2e93';
+            ctx.save();
+            ctx.translate(sx, sy);
+            ctx.fillStyle = sp.owner === 0 ? 'rgba(0, 240, 255, 0.16)' : 'rgba(255, 46, 147, 0.16)';
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            for (let k = 0; k < 6; k++) {
+              const a = (k * Math.PI) / 3;
+              const px = Math.cos(a) * T * 0.42, py = Math.sin(a) * T * 0.42;
+              if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
           }
 
           for (const lv of this.lavaTiles) {
@@ -2242,7 +2547,7 @@
             ctx.fill();
           }
 
-          // 2. 2.5D Extruded Pillars, Soft Bricks & Crush Blocks
+          // 3. 2.5D Extruded Pillars, Soft Bricks & Crush Blocks
           for (let r = 0; r < this.rows; r++) {
             for (let c = 0; c < this.cols; c++) {
               const t = this.grid[r][c];
@@ -2269,7 +2574,7 @@
             }
           }
 
-          // 3. Boss Laser Beams, Proximity Mines, Mortar Reticles & Web Pulses
+          // 4. Boss Lasers, Mines, Mortars, Web Pulses
           for (const ls of this.bossLasers) {
             const x = ls.c * T, y = ls.r * T;
             ctx.fillStyle = ls.phase === 'warn' ? 'rgba(239, 68, 68, 0.28)' : 'rgba(255, 255, 255, 0.88)';
@@ -2292,14 +2597,14 @@
 
           for (const m of this.mortars) {
             const u = Math.min(1, m.t / m.dur);
-            const tx = (m.tx + 0.5) * T, ty = (m.ty + 0.5) * T;
+            const tx = m.tx * T, ty = m.ty * T;
             ctx.strokeStyle = '#ff2a55';
             ctx.lineWidth = 2;
             ctx.beginPath();
             safeArc(ctx, tx, ty, T * (0.8 - u * 0.4), 0, Math.PI * 2);
             ctx.stroke();
-            const bx = ((m.sx + (m.tx - m.sx) * u) + 0.5) * T;
-            const by = ((m.sy + (m.ty - m.sy) * u) + 0.5) * T - Math.sin(u * Math.PI) * T * 3;
+            const bx = (m.sx + (m.tx - m.sx) * u) * T;
+            const by = (m.sy + (m.ty - m.sy) * u) * T - Math.sin(u * Math.PI) * T * 3;
             ctx.fillStyle = '#1e293b';
             ctx.beginPath();
             safeArc(ctx, bx, by, T * 0.34, 0, Math.PI * 2);
@@ -2311,15 +2616,15 @@
             ctx.globalAlpha = Math.max(0, wp.life);
             ctx.lineWidth = 3;
             ctx.beginPath();
-            safeArc(ctx, (wp.x + 0.5) * T, (wp.y + 0.5) * T, wp.r * T, 0, Math.PI * 2);
+            safeArc(ctx, wp.x * T, wp.y * T, wp.r * T, 0, Math.PI * 2);
             ctx.stroke();
           }
           ctx.globalAlpha = 1;
 
-          // 4. Power-Ups, Bombs, Enemies, Players & Boss
+          // 5. Power-Ups, Bombs, Enemies, Respawn Rings, Players & Boss
           for (const pu of this.powerups) {
             pu.bob += 0.08;
-            const px = (pu.x + 0.5) * T, py = (pu.y + 0.5) * T + Math.sin(pu.bob) * 2.5;
+            const px = (pu.c + 0.5) * T, py = (pu.r + 0.5) * T + Math.sin(pu.bob) * 2.5;
             ctx.fillStyle = 'rgba(10, 14, 24, 0.90)';
             ctx.strokeStyle = pu.col;
             ctx.lineWidth = 2;
@@ -2334,10 +2639,10 @@
           }
 
           for (const b of this.bombs) {
-            const px = (b.x + 0.5) * T, py = (b.y + 0.5) * T;
+            const px = b.x * T, py = b.y * T;
             const sc = 1 + Math.sin(this.time * 14) * 0.1;
             ctx.fillStyle = '#1e293b';
-            ctx.strokeStyle = b.owner === 0 ? '#00e5ff' : (b.owner === 1 ? '#ff3b9a' : '#facc15');
+            ctx.strokeStyle = b.owner === 0 ? '#00f0ff' : (b.owner === 1 ? '#ff2e93' : '#facc15');
             ctx.lineWidth = 2;
             ctx.beginPath();
             safeArc(ctx, px, py, T * 0.36 * sc, 0, Math.PI * 2);
@@ -2350,7 +2655,7 @@
           }
 
           for (const en of this.enemies) {
-            const px = (en.x + 0.5) * T, py = (en.y + 0.5) * T + Math.sin(en.bob) * 2;
+            const px = en.x * T, py = en.y * T + Math.sin(en.bob) * 2;
             ctx.fillStyle = en.kind === 'spark' ? '#38bdf8' : '#fb923c';
             ctx.beginPath();
             safeArc(ctx, px, py, T * 0.36, 0, Math.PI * 2);
@@ -2360,15 +2665,45 @@
             ctx.stroke();
           }
 
+          // Respawn Countdown Rings over target warp-in tiles
           for (const pl of this.players) {
-            if (pl.alive && !(pl.invuln > 0 && Math.floor(this.time * 16) % 2 === 0)) {
-              this.drawBomberman(pl, T);
+            if (!pl.alive && pl.respawnT > 0) {
+              const rx = (pl.respawnC + 0.5) * T, ry = (pl.respawnR + 0.5) * T;
+              const col = pl.id === 0 ? '#00f0ff' : '#ff2e93';
+              const frac = 1 - (pl.respawnT / CFG.RESPAWN_DELAY);
+              ctx.strokeStyle = col;
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              safeArc(ctx, rx, ry, T * 0.52, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+              ctx.stroke();
+              ctx.fillStyle = '#ffffff';
+              ctx.font = `bold ${Math.max(9, Math.floor(T * 0.36))}px monospace`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(pl.respawnT.toFixed(1), rx, ry);
             }
+          }
+
+          for (const pl of this.players) {
+            if (pl.alive) this.drawBomberman(pl, T);
           }
 
           if (this.boss && this.boss.alive) this.drawBoss(this.boss, T);
 
-          // 5. Layered Additive Explosions, Debris, Particles, Panic Sparks
+          // 6. Holographic Vertical Warp-In Spawn Beams
+          for (const sb of this.spawnBeams) {
+            const u = Math.max(0, sb.life / sb.maxLife);
+            const sx = (sb.c + 0.5) * T, sy = (sb.r + 0.5) * T;
+            ctx.save();
+            ctx.globalAlpha = u * 0.85;
+            ctx.fillStyle = sb.col;
+            ctx.fillRect(sx - T * 0.32 * u, sy - T * 5, T * 0.64 * u, T * 5.2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(sx - T * 0.12 * u, sy - T * 5, T * 0.24 * u, T * 5.2);
+            ctx.restore();
+          }
+
+          // 7. Layered Additive Explosions, Debris, Particles, Panic Sparks
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           for (const bl of this.blasts) {
@@ -2390,14 +2725,14 @@
             ctx.globalAlpha = Math.max(0, rg.life);
             ctx.lineWidth = 3;
             ctx.beginPath();
-            safeArc(ctx, (rg.x + 0.5) * T, (rg.y + 0.5) * T, rg.r * T, 0, Math.PI * 2);
+            safeArc(ctx, rg.x * T, rg.y * T, rg.r * T, 0, Math.PI * 2);
             ctx.stroke();
           }
           ctx.globalAlpha = 1;
 
           for (const db of this.debris) {
             ctx.save();
-            ctx.translate((db.x + 0.5) * T, (db.y + 0.5) * T);
+            ctx.translate(db.x * T, db.y * T);
             ctx.rotate(db.rot);
             ctx.fillStyle = db.col;
             ctx.fillRect(-3, -3, 6, 6);
@@ -2408,19 +2743,18 @@
             ctx.fillStyle = pt.col;
             ctx.globalAlpha = Math.max(0, pt.life * 2);
             ctx.beginPath();
-            safeArc(ctx, (pt.x + 0.5) * T, (pt.y + 0.5) * T, pt.r * T, 0, Math.PI * 2);
+            safeArc(ctx, pt.x * T, pt.y * T, pt.r * T, 0, Math.PI * 2);
             ctx.fill();
           }
           ctx.globalAlpha = 1;
 
           if (this.mode === 'panic') {
             for (const sp of this.panicSparks) {
-              const px = (sp.c + 0.5) * T, py = (sp.r + 0.5) * T;
               ctx.fillStyle = 'rgba(250, 204, 21, 0.35)';
               ctx.strokeStyle = '#facc15';
               ctx.lineWidth = 2.5;
               ctx.beginPath();
-              safeArc(ctx, px, py, T * 0.52, 0, Math.PI * 2);
+              safeArc(ctx, sp.x * T, sp.y * T, T * 0.52, 0, Math.PI * 2);
               ctx.fill();
               ctx.stroke();
             }
@@ -2440,9 +2774,8 @@
           }
 
           for (const bn of this.banters) {
-            const px = (bn.x + 0.5) * T, py = (bn.y + 0.5) * T;
             ctx.save();
-            ctx.translate(px, py);
+            ctx.translate(bn.x * T, bn.y * T);
             if (bn.rot) ctx.rotate(Math.PI);
             ctx.globalAlpha = Math.min(1, bn.life * 1.4);
             ctx.font = 'bold 11px sans-serif';
@@ -2462,7 +2795,7 @@
 
           ctx.restore(); // End world camera transform
 
-          // 6. Screen-Space Panic Gauges & Tactical Radar Minimap (when zoomed)
+          // 8. Screen-Space Panic Gauges & Tactical Radar Minimap
           const gPct = this.mode === 'panic' ? (this.panicTimer / CFG.PANIC_DUR) : (this.panicMeter / 100);
           const gTop = View.playTop + 10, gFull = Math.max(40, View.playH - 20);
           const gH = gFull * Math.max(0, Math.min(1, gPct));
@@ -2490,13 +2823,37 @@
         },
 
         drawBomberman(pl, T) {
-          const px = (pl.x + 0.5) * T, py = (pl.y + 0.5) * T;
+          const px = pl.x * T, py = pl.y * T;
           const isP1 = pl.id === 0;
-          const teamCol = isP1 ? '#00e5ff' : '#ff3b9a';
+          const teamCol = isP1 ? '#00f0ff' : '#ff2e93';
           const step = Math.sin(pl.stride) * 2.5;
 
           ctx.save();
           ctx.translate(px, py);
+
+          // Subtle Neon Directional Rail Chevron under feet
+          if (pl.fx !== 0 || pl.fy !== 0) {
+            ctx.save();
+            ctx.rotate(Math.atan2(pl.fy, pl.fx));
+            ctx.strokeStyle = isP1 ? 'rgba(0, 240, 255, 0.65)' : 'rgba(255, 46, 147, 0.65)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(T * 0.36, -T * 0.14);
+            ctx.lineTo(T * 0.52, 0);
+            ctx.lineTo(T * 0.36, T * 0.14);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Flashing Holographic Spawn Shield Invulnerability
+          if (pl.invuln > 0) {
+            ctx.strokeStyle = Math.floor(this.time * 18) % 2 === 0 ? teamCol : '#ffffff';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            safeArc(ctx, 0, -T * 0.04, T * 0.52, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
           ctx.fillStyle = 'rgba(0,0,0,0.4)';
           ctx.beginPath();
           safeArc(ctx, 0, T * 0.30, T * 0.34, 0, Math.PI * 2);
@@ -2544,15 +2901,14 @@
         },
 
         drawBoss(b, T) {
-          const px = (b.x + 0.5) * T;
-          const py = (b.y + 0.5) * T - b.jumpZ * T;
+          const px = b.x * T;
+          const py = b.y * T - b.jumpZ * T;
           const R = T * 0.92;
           const flash = b.hitFlash > 0 && Math.floor(this.time * 24) % 2 === 0;
 
           ctx.save();
           ctx.translate(px, py);
 
-          // Ground shadow
           ctx.fillStyle = 'rgba(0,0,0,0.45)';
           ctx.beginPath();
           safeArc(ctx, 0, R * 0.8 + b.jumpZ * T, R * 0.95, 0, Math.PI * 2);
@@ -2567,7 +2923,6 @@
           }
 
           if (b.id === 'mecha') {
-            // Iron Mecha-Bomber
             ctx.fillStyle = flash ? '#ffffff' : '#64748b';
             ctx.strokeStyle = '#facc15';
             ctx.lineWidth = 3;
@@ -2580,7 +2935,6 @@
             ctx.fillRect(-R * 1.05, -R * 0.4, R * 0.25, R * 0.7);
             ctx.fillRect(R * 0.80, -R * 0.4, R * 0.25, R * 0.7);
           } else if (b.id === 'magma') {
-            // Pyro Magma-Slime Overlord
             const wob = Math.sin(b.legPhase) * 0.08;
             ctx.scale(1 + wob, 1 - wob);
             ctx.fillStyle = flash ? '#ffffff' : '#ea580c';
@@ -2596,8 +2950,7 @@
             safeArc(ctx, R * 0.32, -R * 0.2, R * 0.16, 0, Math.PI * 2);
             ctx.fill();
           } else {
-            // Cyber Neon Arachnid (6 articulated legs)
-            ctx.strokeStyle = '#00e5ff';
+            ctx.strokeStyle = '#00f0ff';
             ctx.lineWidth = 3;
             for (let k = -1; k <= 1; k++) {
               const swing = Math.sin(b.legPhase + k) * 5;
@@ -2613,13 +2966,12 @@
             safeArc(ctx, 0, 0, R * 0.80, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
-            ctx.fillStyle = '#00e5ff';
+            ctx.fillStyle = '#00f0ff';
             ctx.beginPath();
             safeArc(ctx, Math.cos(this.time * 4) * 5, Math.sin(this.time * 4) * 5, R * 0.26, 0, Math.PI * 2);
             ctx.fill();
           }
 
-          // Pulsing Gold 2-HOLD OVERLOAD Weak-Point Ring
           if (this.overloadActiveT > 0 && b.stunT <= 0) {
             ctx.strokeStyle = '#facc15';
             ctx.lineWidth = 3.5;
@@ -2638,7 +2990,6 @@
             ctx.textAlign = 'center';
             ctx.fillText(this.settings.aiRival ? 'TAP OVERLOAD!' : '2-HOLD OVERLOAD!', 0, -R * 1.48);
           }
-
           ctx.restore();
         },
 
@@ -2650,7 +3001,7 @@
           const sx = mw / this.cols, sy = mh / this.rows;
 
           ctx.fillStyle = 'rgba(10, 14, 24, 0.78)';
-          ctx.strokeStyle = 'rgba(0, 229, 255, 0.55)';
+          ctx.strokeStyle = 'rgba(0, 240, 255, 0.55)';
           ctx.lineWidth = 1.5;
           drawRoundRect(ctx, mx - 3, my - 3, mw + 6, mh + 6, 8);
           ctx.fill();
@@ -2669,22 +3020,27 @@
             }
           }
 
-          // Bombs, Players & Pulsing Boss Skull on Minimap
+          // Spawn Pads, Bombs, Players & Boss on Minimap
+          for (const sp of this.spawnPads) {
+            ctx.fillStyle = sp.owner === 0 ? 'rgba(0,240,255,0.45)' : 'rgba(255,46,147,0.45)';
+            ctx.fillRect(mx + sp.c * sx, my + sp.r * sy, sx, sy);
+          }
+
           ctx.fillStyle = '#facc15';
-          for (const b of this.bombs) ctx.fillRect(mx + b.x * sx, my + b.y * sy, Math.max(2, sx), Math.max(2, sy));
+          for (const b of this.bombs) ctx.fillRect(mx + (b.x - 0.5) * sx, my + (b.y - 0.5) * sy, Math.max(2, sx), Math.max(2, sy));
 
           for (const p of this.players) {
             if (!p.alive) continue;
-            ctx.fillStyle = p.id === 0 ? '#00e5ff' : '#ff3b9a';
+            ctx.fillStyle = p.id === 0 ? '#00f0ff' : '#ff2e93';
             ctx.beginPath();
-            safeArc(ctx, mx + (p.x + 0.5) * sx, my + (p.y + 0.5) * sy, 3.2, 0, Math.PI * 2);
+            safeArc(ctx, mx + p.x * sx, my + p.y * sy, 3.2, 0, Math.PI * 2);
             ctx.fill();
           }
 
           if (this.boss && this.boss.alive) {
             ctx.fillStyle = Math.floor(this.time * 8) % 2 === 0 ? '#ff2a55' : '#facc15';
             ctx.beginPath();
-            safeArc(ctx, mx + (this.boss.x + 0.5) * sx, my + (this.boss.y + 0.5) * sy, 4.5, 0, Math.PI * 2);
+            safeArc(ctx, mx + this.boss.x * sx, my + this.boss.y * sy, 4.5, 0, Math.PI * 2);
             ctx.fill();
           }
         },
@@ -2698,7 +3054,17 @@
             const p = this.players[i];
             if (!p) continue;
             const k = i === 0 ? 'p1' : 'p2';
-            document.getElementById(`score-${k}`).textContent = p.score;
+            document.getElementById(`score-${k}`).textContent = `KO ${p.kos} • ${p.score}`;
+
+            const lvEl = document.getElementById(`lives-${k}`);
+            if (!p.alive && p.respawnT > 0) {
+              lvEl.classList.add('respawning');
+              lvEl.textContent = `WARP ${p.respawnT.toFixed(1)}s`;
+            } else {
+              lvEl.classList.remove('respawning');
+              lvEl.textContent = this.settings.livesMode === 0 ? '♥∞' : '♥'.repeat(Math.max(0, p.lives));
+            }
+
             const ck = document.getElementById(`clock-${k}`);
             ck.textContent = clockTxt;
             ck.classList.toggle('hurry', this.hurryActive);
@@ -2721,20 +3087,14 @@
             if (p.skullT > 0) ic += '💀';
             document.getElementById(`pu-${k}`).textContent = ic;
           }
-          document.getElementById('tag-p2').textContent = this.settings.aiRival ? 'AI RIVAL' : 'P2 ROSE';
+          document.getElementById('tag-p2').textContent = this.settings.aiRival ? 'AI' : 'P2';
         },
 
-        renderPips() {
-          const target = this.settings.series === 0 ? Math.max(3, this.wins[0], this.wins[1]) : Math.ceil(this.settings.series / 2);
-          [0, 1].forEach((idx) => {
-            const wrap = document.getElementById(idx === 0 ? 'pips-p1' : 'pips-p2');
-            if (!wrap) return;
-            wrap.innerHTML = '';
-            for (let i = 0; i < target; i++) {
-              const d = document.createElement('div');
-              d.className = 'pip' + (i < this.wins[idx] ? (idx === 0 ? ' p1-win' : ' p2-win') : '');
-              wrap.appendChild(d);
-            }
+        applyCtrlModeUI() {
+          const isDpad = this.settings.ctrlMode === 'dpad';
+          ['p1', 'p2'].forEach((k) => {
+            document.getElementById(`stick-zone-${k}`).classList.toggle('hidden-ctrl', isDpad);
+            document.getElementById(`dpad-zone-${k}`).classList.toggle('hidden-ctrl', !isDpad);
           });
         },
 
@@ -2755,11 +3115,12 @@
       };
 
       /* ============================================================
-         10. MULTI-TOUCH & ACCURATE P2 JOYSTICK INPUT MANAGER
+         12. MULTI-TOUCH RAIL STICK, 4-WAY D-PAD & KEYBOARD MANAGER
       ============================================================ */
       const Input = {
         sticks: [{ id: null, x: 0, y: 0, cx: 0, cy: 0 }, { id: null, x: 0, y: 0, cx: 0, cy: 0 }],
-        canvasPtrs: new Map(), // pointerId -> { x, y }
+        dpad: [{ x: 0, y: 0 }, { x: 0, y: 0 }],
+        canvasPtrs: new Map(),
         keys: {},
 
         countCanvasPointersNear(wx, wy, radTiles) {
@@ -2786,6 +3147,7 @@
               this.sticks[idx].x = dx / maxR;
               this.sticks[idx].y = dy / maxR;
 
+              // Visual knob tracks thumb 1:1 even inside P2's 180deg rotated deck
               const vx = isRotated180 ? -dx : dx;
               const vy = isRotated180 ? -dy : dy;
               knob.style.transform = `translate3d(${vx}px, ${vy}px, 0)`;
@@ -2800,12 +3162,7 @@
               this.sticks[idx].cy = rect.top + rect.height * 0.5;
               moveThumb(e.clientX, e.clientY);
             });
-
-            zone.addEventListener('pointermove', (e) => {
-              if (this.sticks[idx].id !== e.pointerId) return;
-              moveThumb(e.clientX, e.clientY);
-            });
-
+            zone.addEventListener('pointermove', (e) => { if (this.sticks[idx].id === e.pointerId) moveThumb(e.clientX, e.clientY); });
             const release = (e) => {
               if (this.sticks[idx].id !== e.pointerId) return;
               this.sticks[idx].id = null; this.sticks[idx].x = 0; this.sticks[idx].y = 0;
@@ -2817,6 +3174,26 @@
 
           bindStick(0, 'stick-zone-p1', 'stick-base-p1', 'stick-knob-p1', false);
           bindStick(1, 'stick-zone-p2', 'stick-base-p2', 'stick-knob-p2', true);
+
+          // 4-Way D-Pad Buttons
+          document.querySelectorAll('.dpad-btn').forEach((btn) => {
+            const pIdx = Number(btn.dataset.p);
+            const dx = Number(btn.dataset.dx);
+            const dy = Number(btn.dataset.dy);
+            btn.addEventListener('pointerdown', (e) => {
+              e.preventDefault(); Sound.unlock();
+              if (pIdx === 1 && Game.settings.aiRival) return;
+              btn.classList.add('active');
+              this.dpad[pIdx] = { x: dx, y: dy };
+            });
+            const rel = () => {
+              btn.classList.remove('active');
+              if (this.dpad[pIdx].x === dx && this.dpad[pIdx].y === dy) this.dpad[pIdx] = { x: 0, y: 0 };
+            };
+            btn.addEventListener('pointerup', rel);
+            btn.addEventListener('pointercancel', rel);
+            btn.addEventListener('pointerleave', rel);
+          });
 
           document.getElementById('bomb-p1').addEventListener('pointerdown', (e) => { e.preventDefault(); Sound.unlock(); Game.dropBomb(0); });
           document.getElementById('kick-p1').addEventListener('pointerdown', (e) => { e.preventDefault(); Sound.unlock(); Game.kickOrDetonate(0); });
@@ -2842,12 +3219,11 @@
             if (e.code === 'KeyE' || e.code === 'KeyF') Game.kickOrDetonate(0);
             if (!Game.settings.aiRival) {
               if (e.code === 'Enter') { e.preventDefault(); Game.dropBomb(1); }
-              if (e.code === 'Slash' || e.code === 'ShiftRight' || e.code === 'ShiftLeft') Game.kickOrDetonate(1);
+              if (e.code === 'Slash' || e.code === 'ShiftRight') Game.kickOrDetonate(1);
             }
           });
           window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
 
-          // Menu & Settings Bindings
           const bindSeg = (id, cb) => {
             document.querySelectorAll(`#${id} button`).forEach((b) => {
               b.addEventListener('click', () => {
@@ -2857,29 +3233,36 @@
             });
           };
 
-          bindSeg('seg-size', (b) => { Game.settings.boardKey = b.dataset.sz; Game.initRound(true); });
-          bindSeg('seg-boss', (b) => { Game.settings.bossMode = b.dataset.bs; Game.initRound(true); });
+          bindSeg('seg-lives', (b) => { Game.settings.livesMode = Number(b.dataset.lv); });
+          bindSeg('seg-size', (b) => { Game.settings.boardKey = b.dataset.sz; Game.initMatch(true); });
+          bindSeg('seg-boss', (b) => { Game.settings.bossMode = b.dataset.bs; Game.initMatch(true); });
           bindSeg('seg-mode', (b) => { Game.settings.aiRival = b.dataset.ai === '1'; Game.syncHUD(); });
-          bindSeg('seg-cam', (b) => { Game.settings.camMode = b.dataset.cm; View.updateCamera(0.016, true); });
+          bindSeg('seg-ctrl', (b) => { Game.settings.ctrlMode = b.dataset.ct; Game.applyCtrlModeUI(); });
           bindSeg('seg-theme', (b) => { Game.settings.themeIdx = Number(b.dataset.t); });
 
+          bindSeg('pause-ctrl-seg', (b) => { Game.settings.ctrlMode = b.dataset.ct; Game.applyCtrlModeUI(); });
           bindSeg('pause-size-seg', (b) => { Game.settings.boardKey = b.dataset.sz; });
-          bindSeg('pause-boss-seg', (b) => { Game.settings.bossMode = b.dataset.bs; });
-          bindSeg('pause-series-seg', (b) => { Game.settings.series = Number(b.dataset.s); Game.renderPips(); });
 
-          document.getElementById('btn-start').addEventListener('click', () => { Sound.unlock(); Game.wins = [0, 0]; Game.initRound(false); });
-          document.getElementById('btn-next-round').addEventListener('click', () => {
-            const target = Game.settings.series === 0 ? 999 : Math.ceil(Game.settings.series / 2);
-            if (Game.wins[0] >= target || Game.wins[1] >= target) Game.wins = [0, 0];
-            Game.initRound(false);
-          });
-          document.getElementById('btn-vic-menu').addEventListener('click', () => Game.initRound(true));
+          document.getElementById('btn-start').addEventListener('click', () => { Sound.unlock(); Game.initMatch(false); });
+          document.getElementById('btn-next-round').addEventListener('click', () => { Sound.unlock(); Game.initMatch(false); });
+          document.getElementById('btn-vic-menu').addEventListener('click', () => Game.initMatch(true));
 
           document.getElementById('btn-cam-quick').addEventListener('click', () => {
             Game.settings.camMode = Game.settings.camMode === 'auto' ? 'full' : 'auto';
             View.updateCamera(0.016, true);
-            Game.showBanner(Game.settings.camMode === 'auto' ? '🎥 AUTO SMART CAM' : '🗺️ FULL MAP VIEW', '#00e5ff', 1200);
+            Game.showBanner(Game.settings.camMode === 'auto' ? '🎥 AUTO SMART CAM' : '🗺️ FULL MAP VIEW', '#00f0ff', 1200);
           });
+
+          const syncMuteBtns = () => {
+            const bm = document.getElementById('btn-mute-quick');
+            bm.textContent = Sound.enabled ? '🔊' : '🔇';
+            bm.classList.toggle('muted', !Sound.enabled);
+            const ba = document.getElementById('btn-audio');
+            ba.textContent = Sound.enabled ? '🔊 AUDIO: ON' : '🔇 AUDIO: OFF';
+            ba.classList.toggle('on', Sound.enabled);
+          };
+          document.getElementById('btn-mute-quick').addEventListener('click', () => { Sound.enabled = !Sound.enabled; syncMuteBtns(); });
+          document.getElementById('btn-audio').addEventListener('click', () => { Sound.enabled = !Sound.enabled; syncMuteBtns(); });
 
           const openLeg = () => document.getElementById('legend-overlay').classList.remove('hidden');
           const closeLeg = () => document.getElementById('legend-overlay').classList.add('hidden');
@@ -2891,8 +3274,8 @@
             if (Game.mode === 'playing' || Game.mode === 'panic') {
               Game._prevMode = Game.mode;
               Game.mode = 'paused';
+              document.querySelectorAll('#pause-ctrl-seg button').forEach((b) => b.classList.toggle('active', b.dataset.ct === Game.settings.ctrlMode));
               document.querySelectorAll('#pause-size-seg button').forEach((b) => b.classList.toggle('active', b.dataset.sz === Game.settings.boardKey));
-              document.querySelectorAll('#pause-boss-seg button').forEach((b) => b.classList.toggle('active', b.dataset.bs === Game.settings.bossMode));
               document.getElementById('btn-ai-tog').textContent = Game.settings.aiRival ? '🤖 MODE: 1P AI' : '🤖 MODE: 2P';
               document.getElementById('pause-overlay').classList.remove('hidden');
             }
@@ -2901,15 +3284,9 @@
             document.getElementById('pause-overlay').classList.add('hidden');
             Game.mode = Game._prevMode || 'playing';
           });
-          document.getElementById('btn-restart').addEventListener('click', () => Game.initRound(false));
-          document.getElementById('btn-pause-menu').addEventListener('click', () => Game.initRound(true));
+          document.getElementById('btn-restart').addEventListener('click', () => Game.initMatch(false));
+          document.getElementById('btn-pause-menu').addEventListener('click', () => Game.initMatch(true));
 
-          const btnAudio = document.getElementById('btn-audio');
-          btnAudio.addEventListener('click', () => {
-            Sound.enabled = !Sound.enabled;
-            btnAudio.textContent = Sound.enabled ? '🔊 AUDIO: ON' : '🔇 AUDIO: OFF';
-            btnAudio.classList.toggle('on', Sound.enabled);
-          });
           const btnHap = document.getElementById('btn-haptics');
           btnHap.addEventListener('click', () => {
             Sound.haptics = !Sound.haptics;
@@ -2931,7 +3308,8 @@
         },
 
         getMoveVec(idx) {
-          let x = this.sticks[idx].x, y = this.sticks[idx].y;
+          let x = this.sticks[idx].x + this.dpad[idx].x;
+          let y = this.sticks[idx].y + this.dpad[idx].y;
           if (idx === 0) {
             if (this.keys['KeyA']) x -= 1;
             if (this.keys['KeyD']) x += 1;
@@ -2948,17 +3326,19 @@
       };
 
       /* ============================================================
-         11. BOOTSTRAP
+         13. BOOTSTRAP
       ============================================================ */
       window.onload = function () {
         View.resize();
         window.addEventListener('resize', () => View.resize());
         window.addEventListener('orientationchange', () => setTimeout(() => View.resize(), 120));
         if (window.visualViewport) window.visualViewport.addEventListener('resize', () => View.resize());
+        if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => View.resize()).observe(document.body);
         setTimeout(() => View.resize(), 120);
 
         Input.init();
-        Game.initRound(true);
+        Game.applyCtrlModeUI();
+        Game.initMatch(true);
 
         Game.lastTs = performance.now();
         requestAnimationFrame((t) => Game.loop(t));

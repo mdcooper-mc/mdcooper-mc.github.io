@@ -205,16 +205,17 @@
     </div>
     <div class="games-grid">
       {{ $games := slice
-        (dict "title" "Bamboozle Mastermind" "file" "bamboozle_mastermind.html" "art" "Cyber-vault_cracked_by_golden_orb_14d0d64d.jpg")
-        (dict "title" "Beanris Frenzy Duel" "file" "beanris_frenzy_duel.html" "art" "Retro_arcade_pixel_art_icon_67e1e004.jpg")
-        (dict "title" "Blast Burrow Duel" "file" "blast_burrow_duel.html" "art" "Subterranean_cavern_with_crystal…_bcf521d8.jpg")
-        (dict "title" "Bomber Clash Duel" "file" "bomber_clash_duel.html" "art" "Bomber_helmets_behind_metallic_bomb_878e6c36.jpg")
-        (dict "title" "Crossfire Duo" "file" "crossfire_duo.html" "art" "Cyber_characters_in_neon_maze_b392b3e8.jpg")
-        (dict "title" "Crown Clash Blitz Draughts" "file" "crown_clash_blitz_draughts.html" "art" "Counters_colliding_on_Othello_board_d9e8d33f.jpg")
-        (dict "title" "Dirt Clash Finger Drift" "file" "dirt_clash_finger_drift.html" "art" "Buggy_racing_on_dirt_track_73aba636.jpg")
-        (dict "title" "Smash TV Duo Arcade" "file" "smash_t_v_duo_arcade.html" "art" "Retro_arcade_pixel_art_icon_67e1e004.jpg")
-        (dict "title" "Star Clash Blitz" "file" "star_clash_blitz_chinese_checkers.html" "art" "Counters_colliding_on_Othello_board_d9e8d33f.jpg")
-        (dict "title" "Zarch Virus Sector" "file" "zarch_virus_sector.html" "art" "Spacescraft_hovering_over_grid_t…_fc24d387.jpg")
+        (dict "title" "Astro Clash" "file" "astro_clash.html" "art" "astro_clash.html_f77c3591.jpg")
+        (dict "title" "Bamboozle" "file" "bamboozle.html" "art" "bamboozle.html_dcdb4f30.jpg")
+        (dict "title" "Beanies" "file" "beanies.html" "art" "beanies.html_d5b849ae.jpg")
+        (dict "title" "Bomberman" "file" "bomberman.html" "art" "bomberman.html_1f585263.jpg")
+        (dict "title" "Chinese Checkers" "file" "chinese_checkers.html" "art" "chinese_checkers.html_b0b1ce29.jpg")
+        (dict "title" "Crossfire" "file" "crossfire.html" "art" "crossfire.html_6fe30449.jpg")
+        (dict "title" "Dirt Drift" "file" "dirt_drift.html" "art" "dirt_drift.html_489c6c13.jpg")
+        (dict "title" "Othello Panic" "file" "othello_panic.html" "art" "othello_panic.html_7abff41c.jpg")
+        (dict "title" "Smash TV" "file" "smash_tv.html" "art" "smash_tv.html_49cc9d09.jpg")
+        (dict "title" "Tank Clash" "file" "tank_clash.html" "art" "tank_clash.html_70f5574a.jpg")
+        (dict "title" "Zarch" "file" "zarch.html" "art" "zarch.html_14d838b8.jpg")
       }}
       {{ range $games }}
       <a
@@ -225,7 +226,7 @@
       >
         <img
           class="game-card-img"
-          src="{{ (printf "games/tile-art/%s" .art) | relURL }}"
+          src="{{ (printf "games/%s" .art) | relURL }}"
           alt="{{ .title }}"
           loading="lazy"
         >

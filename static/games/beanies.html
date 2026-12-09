@@ -1,0 +1,2182 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>BEANRIS // FRENZY DUEL</title>
+  <style>
+    :root {
+      --p1: #00f0ff;
+      --p1-glow: rgba(0, 240, 255, 0.55);
+      --p2: #ff2e93;
+      --p2-glow: rgba(255, 46, 147, 0.55);
+      --gold: #facc15;
+      --amber: #f59e0b;
+      --crimson: #ff2a55;
+      --emerald: #34d399;
+      --violet: #c084fc;
+      --panel: rgba(16, 13, 36, 0.92);
+      --border: rgba(255, 226, 178, 0.24);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --mono: ui-monospace, 'SF Mono', 'Consolas', monospace;
+      --deck-h: clamp(72px, 11vh, 94px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      user-select: none;
+      background: #0c0a1d;
+      color: var(--text);
+      font-family: var(--sans);
+    }
+
+    /* Full-bleed fixed canvas: guaranteed visible and non-zero */
+    #gameCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      background: #0c0a1d;
+      touch-action: none;
+    }
+
+    /* Frenzy Mode Pulsing Border */
+    body.frenzy-active::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+      box-shadow: inset 0 0 38px rgba(250, 204, 21, 0.95), inset 0 0 85px rgba(255, 46, 147, 0.60);
+      animation: frenzyPulse 0.32s infinite alternate;
+    }
+
+    @keyframes frenzyPulse {
+      from { opacity: 0.55; }
+      to { opacity: 1; }
+    }
+
+    /* ============================================================
+       FACE-TO-FACE CONTROL BARS (P2 TOP 180deg, P1 BOTTOM UPRIGHT)
+    ============================================================ */
+    .deck-band {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: var(--deck-h);
+      z-index: 18;
+      pointer-events: none;
+      display: flex;
+      justify-content: center;
+      padding: 3px 6px;
+    }
+
+    #deck-p2 {
+      top: 0;
+      padding-top: max(3px, env(safe-area-inset-top));
+      transform: rotate(180deg);
+    }
+
+    #deck-p1 {
+      bottom: 0;
+      padding-bottom: max(3px, env(safe-area-inset-bottom));
+    }
+
+    .deck-inner {
+      width: 100%;
+      max-width: 560px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 3px;
+      pointer-events: none;
+    }
+
+    .hud-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 2px 8px;
+      border-radius: 9px;
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      pointer-events: none;
+    }
+
+    #deck-p1 .hud-strip { border-color: rgba(0, 240, 255, 0.52); }
+    #deck-p2 .hud-strip { border-color: rgba(255, 46, 147, 0.52); }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .p-badge {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 5px;
+      letter-spacing: 0.7px;
+      white-space: nowrap;
+    }
+    .p1-badge { color: #04131c; background: var(--p1); box-shadow: 0 0 8px var(--p1-glow); }
+    .p2-badge { color: #240413; background: var(--p2); box-shadow: 0 0 8px var(--p2-glow); }
+
+    .pips-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pip {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.30);
+    }
+    .pip.p1-win { background: var(--p1); box-shadow: 0 0 7px var(--p1-glow); border-color: #fff; }
+    .pip.p2-win { background: var(--p2); box-shadow: 0 0 7px var(--p2-glow); border-color: #fff; }
+
+    .nuis-pill {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 900;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: rgba(239, 68, 68, 0.25);
+      border: 1px solid rgba(239, 68, 68, 0.7);
+      color: #fecaca;
+      display: none;
+    }
+    .nuis-pill.show { display: inline-block; }
+
+    .shield-pill {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 900;
+      color: #6ee7b7;
+      display: none;
+    }
+    .shield-pill.show { display: inline-block; }
+
+    .score-val {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--gold);
+      min-width: 48px;
+      text-align: right;
+    }
+
+    .ctrl-row {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr 1.35fr;
+      gap: 5px;
+      pointer-events: none;
+    }
+
+    .c-btn {
+      height: 100%;
+      min-height: 38px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: linear-gradient(180deg, rgba(34, 28, 68, 0.92), rgba(16, 13, 36, 0.96));
+      color: #ffffff;
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 900;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      pointer-events: auto;
+      touch-action: none;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      transition: transform 0.06s ease, filter 0.08s ease;
+    }
+    .c-btn:active, .c-btn.pressed {
+      transform: scale(0.92);
+      filter: brightness(1.3);
+    }
+
+    #deck-p1 .c-btn { border-color: rgba(0, 240, 255, 0.50); }
+    #deck-p2 .c-btn { border-color: rgba(255, 46, 147, 0.50); }
+
+    .c-btn.bonus-btn {
+      font-size: 9px;
+      letter-spacing: 0.4px;
+      line-height: 1.1;
+      background: linear-gradient(180deg, rgba(45, 36, 82, 0.85), rgba(20, 16, 44, 0.92));
+      color: var(--muted);
+    }
+    .c-btn.bonus-btn.ready {
+      border-color: var(--gold) !important;
+      background: linear-gradient(180deg, rgba(250, 204, 21, 0.48), rgba(180, 83, 9, 0.85));
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
+      animation: bonusGlow 0.85s infinite alternate;
+    }
+
+    @keyframes bonusGlow {
+      from { filter: brightness(1); }
+      to { filter: brightness(1.25); }
+    }
+
+    /* Compact Side Rim Menu & Legend Buttons */
+    .rim-controls {
+      position: fixed;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 22;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .rim-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border);
+      background: rgba(16, 13, 36, 0.90);
+      color: #f8fafc;
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .rim-btn:active { transform: scale(0.92); }
+
+    /* Dual-Oriented Floating Announcement Banners */
+    .banner {
+      position: fixed;
+      left: 50%;
+      z-index: 24;
+      padding: 5px 14px;
+      border-radius: 99px;
+      background: rgba(14, 11, 32, 0.96);
+      border: 2px solid var(--gold);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 900;
+      letter-spacing: 0.9px;
+      color: #ffffff;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.68);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    #banner-p1 { bottom: calc(var(--deck-h) + 6px); transform: translateX(-50%) scale(0.86); }
+    #banner-p2 { top: calc(var(--deck-h) + 6px); transform: translateX(-50%) rotate(180deg) scale(0.86); }
+    #banner-p1.show { opacity: 1; transform: translateX(-50%) scale(1); }
+    #banner-p2.show { opacity: 1; transform: translateX(-50%) rotate(180deg) scale(1); }
+
+    /* ============================================================
+       TRANSLUCENT OVERLAYS (STRICT display:none WHEN HIDDEN)
+    ============================================================ */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(10, 8, 26, 0.54);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+      overflow-y: auto;
+    }
+
+    .overlay.hidden {
+      display: none !important;
+      pointer-events: none !important;
+    }
+
+    .card {
+      width: min(395px, 93vw);
+      padding: 14px 15px 13px;
+      border-radius: 20px;
+      background: rgba(18, 14, 42, 0.92);
+      border: 2px solid var(--gold);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.68);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: center;
+    }
+
+    .card-kicker {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 1.8px;
+      color: var(--gold);
+    }
+
+    .card-title {
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: 1.4px;
+      color: #ffffff;
+    }
+
+    .card-sub {
+      font-size: 11px;
+      line-height: 1.38;
+      color: var(--muted);
+    }
+
+    .seg {
+      display: flex;
+      background: rgba(8, 6, 20, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg button {
+      flex: 1;
+      padding: 7px 4px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .seg button.active {
+      background: linear-gradient(135deg, #0284c7, #7c3aed);
+      color: #ffffff;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 12px 18px;
+      border-radius: 99px;
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      background: linear-gradient(135deg, var(--p1), var(--gold), var(--p2));
+      color: #070516;
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 1.6px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    }
+    .primary-btn:active { transform: scale(0.96); }
+
+    .sec-btn {
+      width: 100%;
+      padding: 8px 14px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+    }
+
+    .toggle-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .tog-btn {
+      padding: 7px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .tog-btn.on {
+      border-color: var(--p1);
+      color: var(--p1);
+      background: rgba(0, 240, 255, 0.14);
+    }
+
+    /* Dual-Oriented Victory Overlay */
+    #victory-overlay {
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    }
+
+    .half-card {
+      width: 100%;
+      max-width: 440px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(18, 14, 42, 0.95);
+      border: 2px solid var(--border);
+      text-align: center;
+    }
+    .half-card.p2-card { transform: rotate(180deg); border-color: var(--p2); }
+    .half-card.p1-card { border-color: var(--p1); }
+
+    .legend-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      text-align: left;
+    }
+
+    .leg-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      padding: 5px 7px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.06);
+      font-size: 9.5px;
+      line-height: 1.28;
+      color: #e2e8f0;
+    }
+    .leg-ic { font-size: 14px; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Player 2 Top Control Deck (Rotated 180deg — Hot Rose) -->
+  <div id="deck-p2" class="deck-band">
+    <div class="deck-inner">
+      <div class="hud-strip">
+        <div class="hud-left">
+          <span class="p-badge p2-badge" id="tag-p2">P2 ROSE</span>
+          <span class="nuis-pill" id="nuis-p2">⚠️ 0</span>
+          <span class="shield-pill" id="shld-p2">🛡️</span>
+        </div>
+        <div class="pips-row" id="pips-p2"></div>
+        <span class="score-val" id="score-p2">0</span>
+      </div>
+      <div class="ctrl-row">
+        <button type="button" class="c-btn" id="p2-left">◀</button>
+        <button type="button" class="c-btn" id="p2-right">▶</button>
+        <button type="button" class="c-btn" id="p2-rot">↻</button>
+        <button type="button" class="c-btn" id="p2-drop">▼</button>
+        <button type="button" class="c-btn bonus-btn" id="p2-bonus">⚡ BONUS<span id="p2-blbl" style="font-size:7.5px">0%</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Player 1 Bottom Control Deck (Upright — Electric Cyan) -->
+  <div id="deck-p1" class="deck-band">
+    <div class="deck-inner">
+      <div class="ctrl-row">
+        <button type="button" class="c-btn" id="p1-left">◀</button>
+        <button type="button" class="c-btn" id="p1-right">▶</button>
+        <button type="button" class="c-btn" id="p1-rot">↻</button>
+        <button type="button" class="c-btn" id="p1-drop">▼</button>
+        <button type="button" class="c-btn bonus-btn" id="p1-bonus">⚡ BONUS<span id="p1-blbl" style="font-size:7.5px">0%</span></button>
+      </div>
+      <div class="hud-strip">
+        <div class="hud-left">
+          <span class="p-badge p1-badge">P1 CYAN</span>
+          <span class="nuis-pill" id="nuis-p1">⚠️ 0</span>
+          <span class="shield-pill" id="shld-p1">🛡️</span>
+        </div>
+        <div class="pips-row" id="pips-p1"></div>
+        <span class="score-val" id="score-p1">0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Side Rim Menu & Legend Controls -->
+  <div class="rim-controls">
+    <button type="button" class="rim-btn" id="btn-pause" title="Pause &amp; Settings">☰</button>
+    <button type="button" class="rim-btn" id="btn-legend" title="Rules &amp; Bonuses">?</button>
+  </div>
+
+  <!-- Dual-Oriented Banners -->
+  <div id="banner-p2" class="banner">FRENZY MODE!</div>
+  <div id="banner-p1" class="banner">FRENZY MODE!</div>
+
+  <!-- Compact Translucent Start Overlay -->
+  <div id="start-overlay" class="overlay">
+    <div class="card">
+      <div class="card-kicker">MEAN BEAN MACHINE × TETRIS</div>
+      <div class="card-title">BEANRIS // FRENZY DUEL</div>
+      <div class="card-sub">
+        Pop <strong>4+ matching colour beans</strong> or clear full <strong>8-wide Tetris rows</strong> to send Nuisance stones, trigger <strong>Chroma Shift</strong> colour sabotage, and clash hands on the <strong>Frenzy Bridge</strong>!
+      </div>
+      <div class="seg" id="seg-mode">
+        <button type="button" data-ai="0" class="active">2P FACE-TO-FACE</button>
+        <button type="button" data-ai="1">1P VS AI RIVAL</button>
+      </div>
+      <div class="toggle-row">
+        <div class="seg" id="seg-series">
+          <button type="button" data-s="3" class="active">BEST OF 3</button>
+          <button type="button" data-s="0">ENDLESS</button>
+        </div>
+        <div class="seg" id="seg-speed">
+          <button type="button" data-sp="0.85">CHILL</button>
+          <button type="button" data-sp="1.0" class="active">ARCADE</button>
+          <button type="button" data-sp="1.35">TURBO</button>
+        </div>
+      </div>
+      <button type="button" id="btn-start" class="primary-btn">START DUEL</button>
+      <button type="button" id="btn-start-legend" class="sec-btn">SPECIAL BEANS, BONUSES &amp; CONTROLS</button>
+    </div>
+  </div>
+
+  <!-- Dual-Oriented Victory Overlay -->
+  <div id="victory-overlay" class="overlay hidden">
+    <div class="half-card p2-card">
+      <div class="card-kicker" id="vic-k-p2">ROUND COMPLETE</div>
+      <div class="card-title" id="vic-t-p2">P2 WINS!</div>
+      <div class="card-sub" id="vic-s-p2">P1 0 — 0 P2</div>
+    </div>
+
+    <div class="card" style="width:min(330px, 88vw)">
+      <button type="button" id="btn-next-round" class="primary-btn">NEXT ROUND</button>
+      <button type="button" id="btn-vic-menu" class="sec-btn">MAIN MENU</button>
+    </div>
+
+    <div class="half-card p1-card">
+      <div class="card-kicker" id="vic-k-p1">ROUND COMPLETE</div>
+      <div class="card-title" id="vic-t-p1">P1 WINS!</div>
+      <div class="card-sub" id="vic-s-p1">P1 0 — 0 P2</div>
+    </div>
+  </div>
+
+  <!-- Pause & Settings Overlay -->
+  <div id="pause-overlay" class="overlay hidden">
+    <div class="card">
+      <div class="card-kicker">SETTINGS &amp; PAUSE</div>
+      <div class="card-title">PAUSED</div>
+      <div class="toggle-row">
+        <button type="button" id="btn-audio" class="tog-btn on">🔊 AUDIO: ON</button>
+        <button type="button" id="btn-haptics" class="tog-btn on">📳 HAPTICS: ON</button>
+      </div>
+      <div class="seg" id="pause-mode-seg">
+        <button type="button" data-ai="0">2P FACE-TO-FACE</button>
+        <button type="button" data-ai="1">1P VS AI RIVAL</button>
+      </div>
+      <div class="seg" id="pause-speed-seg">
+        <button type="button" data-sp="0.85">CHILL</button>
+        <button type="button" data-sp="1.0">ARCADE</button>
+        <button type="button" data-sp="1.35">TURBO</button>
+      </div>
+      <button type="button" id="btn-resume" class="primary-btn">RESUME</button>
+      <button type="button" id="btn-restart" class="sec-btn">NEW ROUND</button>
+      <button type="button" id="btn-pause-menu" class="sec-btn">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- Special Beans, Bonuses & Controls Legend -->
+  <div id="legend-overlay" class="overlay hidden">
+    <div class="card" style="width:min(420px, 94vw)">
+      <div class="card-kicker">SPECIAL BEANS, BONUSES &amp; FRENZY</div>
+      <div class="legend-grid">
+        <div class="leg-item"><span class="leg-ic">🌈</span><div><strong>Chroma Prism</strong><br>Shifts rival's bean colours!</div></div>
+        <div class="leg-item"><span class="leg-ic">⚡</span><div><strong>Row Laser Bean</strong><br>Clears its full horizontal row!</div></div>
+        <div class="leg-item"><span class="leg-ic">💣</span><div><strong>Bomb Bean</strong><br>Blasts a 3×3 area &amp; nuisance!</div></div>
+        <div class="leg-item"><span class="leg-ic">🔥</span><div><strong>5s Frenzy Mode</strong><br>Cross hands on bridge orbs!</div></div>
+        <div class="leg-item"><span class="leg-ic">🎨</span><div><strong>Chroma Scramble</strong><br>Recolours rival's top 3 rows</div></div>
+        <div class="leg-item"><span class="leg-ic">🪨</span><div><strong>Nuisance Surge</strong><br>Drops +5 stone garbage tiles</div></div>
+        <div class="leg-item"><span class="leg-ic">🧲</span><div><strong>Colour Magnet</strong><br>Sorts your bottom rows!</div></div>
+        <div class="leg-item"><span class="leg-ic">🛡️</span><div><strong>Aegis Shield</strong><br>Blocks next garbage drop</div></div>
+      </div>
+      <div class="leg-item" style="text-align:left">
+        <span class="leg-ic">🎮</span>
+        <div>
+          <strong>Touch:</strong> Use buttons OR drag horizontally on your well, tap to rotate, swipe toward your edge to hard drop.<br>
+          <strong>Desktop:</strong> P1 A/D + W (Rot) + S (Soft) + Space (Drop) + E (Bonus) • P2 Arrows + Enter (Drop) + Shift (Bonus).
+        </div>
+      </div>
+      <button type="button" id="btn-legend-ok" class="primary-btn">GOT IT</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ============================================================
+         1. CONFIGURATION, COLOURS & PIECE DEFINITIONS
+      ============================================================ */
+      const CFG = Object.freeze({
+        COLS: 8,
+        ROWS: 10,
+        FRENZY_DUR: 5.0,
+        DAS_DELAY: 0.16,
+        DAS_RATE: 0.065,
+        BASE_FALL: 0.72,
+        CHAIN_DELAY: 0.30,
+        BANTER: [
+          'Wrong shade, darling!',
+          'Match THAT!',
+          'Oops, redecorated!',
+          'Nice palette swap!',
+          'Too colourful for you?'
+        ]
+      });
+
+      const BEAN_COLORS = [
+        { id: 0, name: 'Ruby',     hi: '#ff9aa2', mid: '#ef233c', lo: '#780016', glow: 'rgba(239, 35, 60, 0.55)' },
+        { id: 1, name: 'Cyan',     hi: '#a5f3fc', mid: '#00d4ff', lo: '#0369a1', glow: 'rgba(0, 212, 255, 0.55)' },
+        { id: 2, name: 'Lime',     hi: '#bef264', mid: '#22c55e', lo: '#14532d', glow: 'rgba(34, 197, 94, 0.55)' },
+        { id: 3, name: 'Gold',     hi: '#fef08a', mid: '#eab308', lo: '#854d0e', glow: 'rgba(234, 179, 8, 0.55)' },
+        { id: 4, name: 'Amethyst', hi: '#e9d5ff', mid: '#a855f7', lo: '#4c1d95', glow: 'rgba(168, 85, 247, 0.55)' }
+      ];
+
+      // Balanced bag: Mean Bean pairs, Triominoes, and classic Tetris Tetrominoes
+      const PIECE_SHAPES = [
+        // 2-bean Mean Bean pairs (weighted)
+        [[0, 0], [1, 0]],
+        [[0, 0], [0, 1]],
+        [[0, 0], [1, 0]],
+        // 3-bean Triominoes
+        [[0, 0], [1, 0], [0, 1]],
+        [[-1, 0], [0, 0], [1, 0]],
+        // 4-bean Tetris Tetrominoes (I, O, T, L, J, S, Z)
+        [[-1, 0], [0, 0], [1, 0], [2, 0]],
+        [[0, 0], [1, 0], [0, 1], [1, 1]],
+        [[-1, 0], [0, 0], [1, 0], [0, 1]],
+        [[-1, 0], [0, 0], [1, 0], [1, 1]],
+        [[-1, 0], [0, 0], [1, 0], [-1, 1]],
+        [[0, 0], [1, 0], [-1, 1], [0, 1]],
+        [[-1, 0], [0, 0], [0, 1], [1, 1]]
+      ];
+
+      const BONUSES = [
+        { type: 'scramble', icon: '🎨', label: 'SCRAMBLE' },
+        { type: 'surge',    icon: '🪨', label: 'SURGE +5' },
+        { type: 'magnet',   icon: '🧲', label: 'MAGNET' },
+        { type: 'shield',   icon: '🛡️', label: 'SHIELD' }
+      ];
+
+      const PENTATONIC = [392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+
+      /* ============================================================
+         2. CROSS-BROWSER CANVAS HELPERS (NO ctx.roundRect)
+      ============================================================ */
+      function drawRoundRect(c, x, y, w, h, r) {
+        const rad = Math.max(0, Math.min(r || 0, Math.abs(w) * 0.5, Math.abs(h) * 0.5));
+        c.beginPath();
+        c.moveTo(x + rad, y);
+        c.arcTo(x + w, y, x + w, y + h, rad);
+        c.arcTo(x + w, y + h, x, y + h, rad);
+        c.arcTo(x, y + h, x, y, rad);
+        c.arcTo(x, y, x + w, y, rad);
+        c.closePath();
+      }
+
+      function safeArc(c, x, y, r, s, e, ccw) {
+        c.arc(x, y, Number.isFinite(r) ? Math.max(0.5, r) : 0.5, s, e, !!ccw);
+      }
+
+      /* ============================================================
+         3. SAFE PROCEDURAL WEB AUDIO SYNTHESISER & HAPTICS
+      ============================================================ */
+      const Sound = {
+        ctx: null,
+        enabled: true,
+        haptics: true,
+        unlock() {
+          try {
+            if (!this.ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) this.ctx = new AC();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+          } catch (_) { this.ctx = null; }
+        },
+        vibrate(p) {
+          if (!this.haptics || !navigator.vibrate) return;
+          try { navigator.vibrate(p); } catch (_) {}
+        },
+        tone(f1, f2, dur, type, vol) {
+          if (!this.enabled) return;
+          this.unlock();
+          if (!this.ctx) return;
+          try {
+            const t = this.ctx.currentTime;
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = type || 'triangle';
+            o.frequency.setValueAtTime(f1, t);
+            o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+            g.gain.setValueAtTime(vol || 0.12, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+            o.connect(g);
+            g.connect(this.ctx.destination);
+            o.start(t);
+            o.stop(t + dur + 0.01);
+          } catch (_) {}
+        },
+        move() { this.tone(360, 420, 0.035, 'triangle', 0.07); },
+        rotate() { this.tone(520, 740, 0.055, 'sine', 0.09); },
+        drop() { this.tone(240, 95, 0.08, 'triangle', 0.13); },
+        pop(chain) {
+          const f = PENTATONIC[Math.min(PENTATONIC.length - 1, Math.max(0, chain - 1))];
+          this.tone(f, f * 1.18, 0.16, 'sine', 0.14);
+        },
+        laser() { this.tone(1180, 260, 0.24, 'sawtooth', 0.14); },
+        chroma() {
+          [587, 740, 880, 1174].forEach((f, i) => setTimeout(() => this.tone(f, f * 1.05, 0.14, 'sine', 0.11), i * 38));
+        },
+        frenzy() {
+          this.tone(440, 960, 0.18, 'sawtooth', 0.13);
+          setTimeout(() => this.tone(960, 1420, 0.22, 'triangle', 0.13), 150);
+        },
+        orb() { this.tone(680, 1120, 0.07, 'triangle', 0.13); },
+        victory() {
+          [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => this.tone(f, f * 1.02, 0.26, 'triangle', 0.14), i * 75));
+        }
+      };
+
+      /* ============================================================
+         4. MULTI-STAGE VIEWPORT & OPPOSED WELL LAYOUT
+      ============================================================ */
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const View = {
+        w: 360,
+        h: 640,
+        dpr: 1,
+        deckH: 82,
+        cell: 20,
+        wellW: 160,
+        wellH: 200,
+        wellX: 100,
+        bridgeY: 300,
+        bridgeH: 48,
+        p1WellY: 348,
+        p2WellY: 100,
+
+        measure() {
+          const vw = Math.max(
+            window.visualViewport ? window.visualViewport.width : 0,
+            window.innerWidth || 0,
+            document.documentElement.clientWidth || 0,
+            360
+          );
+          const vh = Math.max(
+            window.visualViewport ? window.visualViewport.height : 0,
+            window.innerHeight || 0,
+            document.documentElement.clientHeight || 0,
+            640
+          );
+          return { vw: Math.floor(vw), vh: Math.floor(vh) };
+        },
+
+        resize() {
+          try {
+            const { vw, vh } = this.measure();
+            this.dpr = Math.min(window.devicePixelRatio || 1, 2.0);
+            this.w = vw;
+            this.h = vh;
+
+            canvas.width = Math.max(1, Math.floor(vw * this.dpr));
+            canvas.height = Math.max(1, Math.floor(vh * this.dpr));
+            if (ctx) ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+            this.deckH = Math.max(72, Math.min(94, Math.floor(vh * 0.11)));
+            this.bridgeH = Math.max(44, Math.min(62, Math.floor(vh * 0.075)));
+
+            const playH = Math.max(220, vh - this.deckH * 2 - this.bridgeH - 12);
+            const maxCellH = Math.floor(playH / (CFG.ROWS * 2));
+            const maxCellW = Math.floor((vw - 84) / CFG.COLS);
+            this.cell = Math.max(12, Math.min(maxCellH, maxCellW, 30));
+
+            this.wellW = this.cell * CFG.COLS;
+            this.wellH = this.cell * CFG.ROWS;
+            this.wellX = Math.floor((vw - this.wellW) * 0.5);
+            this.bridgeY = Math.floor((vh - this.bridgeH) * 0.5);
+            this.p1WellY = this.bridgeY + this.bridgeH;
+            this.p2WellY = this.bridgeY - this.wellH;
+          } catch (err) {
+            Game.lastError = String(err);
+          }
+        },
+
+        ensureSized() {
+          const { vw, vh } = this.measure();
+          if (canvas.width === 0 || canvas.height === 0 || Math.abs(vw - this.w) > 2 || Math.abs(vh - this.h) > 2) {
+            this.resize();
+          }
+        },
+
+        // Grid cell (c, r) to screen centre: r=0 is at the bridge, r=9 is at the player's own edge
+        cellToScreen(pIdx, c, r) {
+          const x = this.wellX + (c + 0.5) * this.cell;
+          const y = pIdx === 0
+            ? this.p1WellY + (r + 0.5) * this.cell
+            : this.p2WellY + (CFG.ROWS - 1 - r + 0.5) * this.cell;
+          return { x, y };
+        }
+      };
+
+      /* ============================================================
+         5. GAME ENGINE (MEAN BEAN MACHINE x TETRIS + FRENZY)
+      ============================================================ */
+      const Game = {
+        mode: 'menu', // 'menu' | 'playing' | 'frenzy' | 'paused' | 'victory'
+        _prevMode: 'playing',
+        settings: {
+          aiRival: false,
+          series: 3, // 3 (BO3) or 0 (Endless)
+          speedMult: 1.0
+        },
+        wins: [0, 0],
+        time: 0,
+        lastTs: 0,
+        shake: 0,
+        frenzyMeter: 0,
+        frenzyTimer: 0,
+        frenzyOrbs: [],
+        coreBalance: 0,
+        lastError: '',
+
+        players: [],
+        bolts: [],      // Flying garbage / Chroma Shift plasma bolts
+        lasers: [],     // Horizontal row sweep flashes
+        particles: [],
+        banters: [],
+
+        initRound(keepMenu) {
+          this.bolts = [];
+          this.lasers = [];
+          this.particles = [];
+          this.banters = [];
+          this.frenzyMeter = 0;
+          this.frenzyTimer = 0;
+          this.frenzyOrbs = [];
+          this.coreBalance = 0;
+
+          const s1 = this.players[0] ? this.players[0].score : 0;
+          const s2 = this.players[1] ? this.players[1].score : 0;
+          this.players = [this.makePlayer(0, s1), this.makePlayer(1, s2)];
+
+          // Seed colourful demo beans at the bottom of both wells when on Start menu
+          if (keepMenu) {
+            for (const p of this.players) {
+              for (let r = CFG.ROWS - 3; r < CFG.ROWS; r++) {
+                for (let c = 0; c < CFG.COLS; c++) {
+                  if (Math.random() < 0.72) {
+                    p.grid[r][c] = { color: Math.floor(Math.random() * 5), special: Math.random() < 0.12 ? 'chroma' : null, nuisance: false };
+                  }
+                }
+              }
+            }
+          }
+
+          for (const p of this.players) {
+            p.nextPiece = this.generatePiece();
+            this.spawnNextPiece(p);
+          }
+
+          document.body.classList.remove('frenzy-active');
+          document.getElementById('victory-overlay').classList.add('hidden');
+          document.getElementById('pause-overlay').classList.add('hidden');
+          document.getElementById('legend-overlay').classList.add('hidden');
+
+          if (keepMenu) {
+            this.mode = 'menu';
+            document.getElementById('start-overlay').classList.remove('hidden');
+          } else {
+            this.mode = 'playing';
+            document.getElementById('start-overlay').classList.add('hidden');
+          }
+          this.syncHUD();
+          this.renderPips();
+        },
+
+        makePlayer(id, score) {
+          return {
+            id,
+            score: score || 0,
+            grid: Array.from({ length: CFG.ROWS }, () => Array(CFG.COLS).fill(null)),
+            active: null,
+            nextPiece: null,
+            fallT: 0,
+            resolving: false,
+            resolveT: 0,
+            chain: 0,
+            pendingNuisance: 0,
+            bonusCharge: 0,     // 0..100
+            bankedBonus: null,
+            shield: false,
+            aiTimer: 0.45,
+            aiPlan: null
+          };
+        },
+
+        generatePiece() {
+          const shape = PIECE_SHAPES[Math.floor(Math.random() * PIECE_SHAPES.length)];
+          const cells = shape.map(([dx, dy]) => ({
+            dx, dy,
+            color: Math.floor(Math.random() * BEAN_COLORS.length),
+            special: null
+          }));
+          // Regular chance for Special Beans (Chroma Prism, Row Laser, Bomb)
+          const roll = Math.random();
+          if (roll < 0.34) {
+            const idx = Math.floor(Math.random() * cells.length);
+            cells[idx].special = roll < 0.16 ? 'chroma' : (roll < 0.25 ? 'laser' : 'bomb');
+          }
+          return { x: 3, y: 0, cells };
+        },
+
+        spawnNextPiece(p) {
+          p.active = p.nextPiece || this.generatePiece();
+          p.active.x = 3;
+          p.active.y = 0;
+          p.nextPiece = this.generatePiece();
+          p.fallT = 0;
+          p.aiPlan = null;
+
+          if (!this.canPlace(p, p.active.x, p.active.y, p.active.cells)) {
+            if (this.mode === 'playing' || this.mode === 'frenzy') {
+              this.finishRound(1 - p.id);
+            }
+          }
+        },
+
+        canPlace(p, x, y, cells) {
+          for (const cell of cells) {
+            const cx = x + cell.dx, cy = y + cell.dy;
+            if (cx < 0 || cx >= CFG.COLS || cy >= CFG.ROWS) return false;
+            if (cy >= 0 && p.grid[cy][cx]) return false;
+          }
+          return true;
+        },
+
+        movePiece(pIdx, dir) {
+          if (this.mode !== 'playing' && this.mode !== 'frenzy') return;
+          const p = this.players[pIdx];
+          if (!p || !p.active || p.resolving) return;
+          if (this.canPlace(p, p.active.x + dir, p.active.y, p.active.cells)) {
+            p.active.x += dir;
+            Sound.move();
+          }
+        },
+
+        rotatePiece(pIdx) {
+          if (this.mode !== 'playing' && this.mode !== 'frenzy') return;
+          const p = this.players[pIdx];
+          if (!p || !p.active || p.resolving) return;
+          const rotated = p.active.cells.map((c) => ({ ...c, dx: -c.dy, dy: c.dx }));
+          for (const kick of [0, -1, 1, -2, 2]) {
+            if (this.canPlace(p, p.active.x + kick, p.active.y, rotated)) {
+              p.active.x += kick;
+              p.active.cells = rotated;
+              Sound.rotate();
+              return;
+            }
+          }
+        },
+
+        softDrop(pIdx) {
+          if (this.mode !== 'playing' && this.mode !== 'frenzy') return;
+          const p = this.players[pIdx];
+          if (!p || !p.active || p.resolving) return;
+          if (this.canPlace(p, p.active.x, p.active.y + 1, p.active.cells)) {
+            p.active.y++;
+            p.fallT = 0;
+          } else {
+            this.lockActivePiece(p);
+          }
+        },
+
+        hardDrop(pIdx) {
+          if (this.mode !== 'playing' && this.mode !== 'frenzy') return;
+          const p = this.players[pIdx];
+          if (!p || !p.active || p.resolving) return;
+          while (this.canPlace(p, p.active.x, p.active.y + 1, p.active.cells)) {
+            p.active.y++;
+          }
+          Sound.drop();
+          Sound.vibrate(10);
+          this.lockActivePiece(p);
+        },
+
+        lockActivePiece(p) {
+          if (!p.active) return;
+          for (const cell of p.active.cells) {
+            const cx = p.active.x + cell.dx, cy = p.active.y + cell.dy;
+            if (cy >= 0 && cy < CFG.ROWS && cx >= 0 && cx < CFG.COLS) {
+              p.grid[cy][cx] = { color: cell.color, special: cell.special, nuisance: false };
+            }
+          }
+          p.active = null;
+          this.applyGravity(p);
+          p.chain = 0;
+          p.resolving = true;
+          p.resolveT = 0.08;
+        },
+
+        applyGravity(p) {
+          for (let c = 0; c < CFG.COLS; c++) {
+            let writeR = CFG.ROWS - 1;
+            for (let r = CFG.ROWS - 1; r >= 0; r--) {
+              if (p.grid[r][c]) {
+                if (r !== writeR) {
+                  p.grid[writeR][c] = p.grid[r][c];
+                  p.grid[r][c] = null;
+                }
+                writeR--;
+              }
+            }
+          }
+        },
+
+        /* ============================================================
+           6. DUAL CLEAR RULES (MEAN BEAN CHAINS + TETRA-SWEEP LINES)
+        ============================================================ */
+        resolveStep(p) {
+          const toClear = new Set();
+          let lineClears = 0;
+          let beanGroups = 0;
+
+          // 1. Tetris Full-Row Line Clear (TETRA-SWEEP)
+          for (let r = 0; r < CFG.ROWS; r++) {
+            let full = true;
+            for (let c = 0; c < CFG.COLS; c++) {
+              if (!p.grid[r][c]) { full = false; break; }
+            }
+            if (full) {
+              lineClears++;
+              for (let c = 0; c < CFG.COLS; c++) toClear.add(`${c},${r}`);
+              const pos = View.cellToScreen(p.id, 3.5, r);
+              this.lasers.push({ y: pos.y, col: p.id === 0 ? '#00f0ff' : '#ff2e93', life: 0.35 });
+            }
+          }
+
+          // 2. Mean Bean 4+ Orthogonal Colour Chains
+          const visited = Array.from({ length: CFG.ROWS }, () => Array(CFG.COLS).fill(false));
+          for (let r = 0; r < CFG.ROWS; r++) {
+            for (let c = 0; c < CFG.COLS; c++) {
+              const cell = p.grid[r][c];
+              if (!cell || cell.nuisance || visited[r][c]) continue;
+              const group = [];
+              const q = [[c, r]];
+              visited[r][c] = true;
+              while (q.length > 0) {
+                const [cc, cr] = q.shift();
+                group.push([cc, cr]);
+                for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                  const nc = cc + dc, nr = cr + dr;
+                  if (nc >= 0 && nc < CFG.COLS && nr >= 0 && nr < CFG.ROWS && !visited[nr][nc]) {
+                    const nb = p.grid[nr][nc];
+                    if (nb && !nb.nuisance && nb.color === cell.color) {
+                      visited[nr][nc] = true;
+                      q.push([nc, nr]);
+                    }
+                  }
+                }
+              }
+              if (group.length >= 4) {
+                beanGroups++;
+                for (const [gc, gr] of group) toClear.add(`${gc},${gr}`);
+              }
+            }
+          }
+
+          if (toClear.size === 0) {
+            // End of cascade -> drop pending nuisance if any, then spawn next piece
+            p.resolving = false;
+            if (p.pendingNuisance > 0) this.dropPendingNuisance(p);
+            this.spawnNextPiece(p);
+            this.syncHUD();
+            return;
+          }
+
+          // Pop adjacent Nuisance tiles & trigger Special Beans inside cleared set
+          const extra = [];
+          let chromaTriggered = false;
+          let specialsBroken = 0;
+
+          for (const key of toClear) {
+            const [c, r] = key.split(',').map(Number);
+            const cell = p.grid[r][c];
+            if (!cell) continue;
+
+            if (cell.special) {
+              specialsBroken++;
+              if (cell.special === 'chroma') {
+                chromaTriggered = true;
+              } else if (cell.special === 'laser') {
+                for (let x = 0; x < CFG.COLS; x++) extra.push(`${x},${r}`);
+                const pos = View.cellToScreen(p.id, 3.5, r);
+                this.lasers.push({ y: pos.y, col: '#facc15', life: 0.35 });
+                Sound.laser();
+              } else if (cell.special === 'bomb') {
+                for (let dr = -1; dr <= 1; dr++) {
+                  for (let dc = -1; dc <= 1; dc++) {
+                    const nc = c + dc, nr = r + dr;
+                    if (nc >= 0 && nc < CFG.COLS && nr >= 0 && nr < CFG.ROWS && p.grid[nr][nc]) {
+                      extra.push(`${nc},${nr}`);
+                    }
+                  }
+                }
+                Sound.laser();
+              }
+            }
+
+            // Clear adjacent nuisance beans
+            for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+              const nc = c + dc, nr = r + dr;
+              if (nc >= 0 && nc < CFG.COLS && nr >= 0 && nr < CFG.ROWS) {
+                if (p.grid[nr][nc] && p.grid[nr][nc].nuisance) extra.push(`${nc},${nr}`);
+              }
+            }
+          }
+          for (const k of extra) toClear.add(k);
+
+          p.chain++;
+          if (lineClears > 0) Sound.laser();
+          else Sound.pop(p.chain);
+          Sound.vibrate(p.chain >= 2 ? [14, 18, 14] : 10);
+          this.shake = Math.max(this.shake, 4 + p.chain * 2);
+
+          // Clear cells & spawn particles
+          let clearedCount = 0;
+          for (const key of toClear) {
+            const [c, r] = key.split(',').map(Number);
+            const cell = p.grid[r][c];
+            if (!cell) continue;
+            const pos = View.cellToScreen(p.id, c, r);
+            const col = cell.nuisance ? '#94a3b8' : BEAN_COLORS[cell.color].mid;
+            this.addParticles(pos.x, pos.y, col, 6, 110);
+            p.grid[r][c] = null;
+            clearedCount++;
+          }
+
+          p.score += clearedCount * 25 * p.chain + lineClears * 180;
+          this.addFrenzyCharge(clearedCount * 2.4 + lineClears * 14 + (p.chain > 1 ? 12 : 0));
+
+          // Charge Bankable Bonus
+          if (specialsBroken > 0 || p.chain >= 2 || lineClears > 0) {
+            this.chargeBonus(p, specialsBroken * 45 + (p.chain >= 2 ? 40 : 0) + lineClears * 35);
+          }
+
+          // Floating Chain / Tetra-Sweep Callout
+          const midPos = View.cellToScreen(p.id, 3.5, 4);
+          if (lineClears > 0) {
+            this.addBanter(midPos.x, midPos.y, `⚡ TETRA-SWEEP ×${lineClears}!`, '#facc15', p.id === 1);
+          } else if (p.chain >= 2) {
+            this.addBanter(midPos.x, midPos.y, `🔥 ${p.chain}× CHAIN!`, p.id === 0 ? '#00f0ff' : '#ff2e93', p.id === 1);
+          }
+
+          // Send Competitive Nuisance Garbage across the Clash Bridge!
+          const attack = Math.max(0, Math.floor((clearedCount - 2) * 0.55) + lineClears * 3 + (p.chain - 1) * 2);
+          if (attack > 0) this.sendNuisance(p.id, attack);
+
+          // Trigger Chroma Shift Colour-Changing Sabotage!
+          if (chromaTriggered) this.fireChromaShift(p.id, 6);
+
+          this.applyGravity(p);
+          p.resolveT = CFG.CHAIN_DELAY;
+          this.syncHUD();
+        },
+
+        sendNuisance(fromIdx, amount) {
+          const attacker = this.players[fromIdx];
+          const rival = this.players[1 - fromIdx];
+          if (!attacker || !rival) return;
+
+          // Offset own incoming nuisance first
+          if (attacker.pendingNuisance > 0) {
+            const cancel = Math.min(attacker.pendingNuisance, amount);
+            attacker.pendingNuisance -= cancel;
+            amount -= cancel;
+          }
+          if (amount <= 0) return;
+
+          if (rival.shield) {
+            rival.shield = false;
+            const rp = View.cellToScreen(rival.id, 3.5, 2);
+            this.addBanter(rp.x, rp.y, '🛡️ AEGIS BLOCKED!', '#34d399', rival.id === 1);
+            Sound.chroma();
+            this.syncHUD();
+            return;
+          }
+
+          rival.pendingNuisance += amount;
+          const sp = View.cellToScreen(fromIdx, 3.5, 1);
+          const ep = View.cellToScreen(1 - fromIdx, 3.5, 1);
+          this.bolts.push({ sx: sp.x, sy: sp.y, tx: ep.x, ty: ep.y, t: 0, col: fromIdx === 0 ? '#00f0ff' : '#ff2e93' });
+        },
+
+        dropPendingNuisance(p) {
+          let count = Math.min(p.pendingNuisance, CFG.COLS * 2);
+          p.pendingNuisance -= count;
+          const cols = [0, 1, 2, 3, 4, 5, 6, 7];
+          for (let i = cols.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = cols[i]; cols[i] = cols[j]; cols[j] = tmp;
+          }
+          let ci = 0;
+          while (count > 0) {
+            const c = cols[ci % cols.length];
+            ci++;
+            if (!p.grid[0][c]) {
+              p.grid[0][c] = { color: -1, special: null, nuisance: true };
+            }
+            count--;
+          }
+          this.applyGravity(p);
+          Sound.drop();
+          this.shake = Math.max(this.shake, 6);
+        },
+
+        fireChromaShift(fromIdx, maxTiles) {
+          const rival = this.players[1 - fromIdx];
+          if (!rival) return;
+          Sound.chroma();
+          Sound.vibrate([12, 16, 12]);
+
+          const sp = View.cellToScreen(fromIdx, 3.5, 1);
+          const ep = View.cellToScreen(rival.id, 3.5, 4);
+          this.bolts.push({ sx: sp.x, sy: sp.y, tx: ep.x, ty: ep.y, t: 0, col: '#facc15' });
+
+          const targets = [];
+          for (let r = 0; r < CFG.ROWS; r++) {
+            for (let c = 0; c < CFG.COLS; c++) {
+              if (rival.grid[r][c] && !rival.grid[r][c].nuisance) targets.push([c, r]);
+            }
+          }
+          for (let i = targets.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = targets[i]; targets[i] = targets[j]; targets[j] = tmp;
+          }
+
+          const limit = Math.min(maxTiles, targets.length);
+          for (let k = 0; k < limit; k++) {
+            const [c, r] = targets[k];
+            const cell = rival.grid[r][c];
+            cell.color = (cell.color + 1 + Math.floor(Math.random() * 3)) % BEAN_COLORS.length;
+            const pos = View.cellToScreen(rival.id, c, r);
+            this.addParticles(pos.x, pos.y, BEAN_COLORS[cell.color].mid, 6, 95);
+          }
+
+          const line = CFG.BANTER[Math.floor(Math.random() * CFG.BANTER.length)];
+          this.addBanter(ep.x, ep.y, `🌈 CHROMA SHIFT! ${line}`, '#facc15', rival.id === 1);
+        },
+
+        chargeBonus(p, amount) {
+          if (p.bankedBonus) return;
+          p.bonusCharge = Math.min(100, p.bonusCharge + amount);
+          if (p.bonusCharge >= 100) {
+            p.bankedBonus = BONUSES[Math.floor(Math.random() * BONUSES.length)];
+            Sound.chroma();
+            this.syncHUD();
+          }
+        },
+
+        activateBonus(pIdx) {
+          if (this.mode !== 'playing' && this.mode !== 'frenzy') return;
+          const p = this.players[pIdx];
+          if (!p || !p.bankedBonus) return;
+          const b = p.bankedBonus;
+          p.bankedBonus = null;
+          p.bonusCharge = 0;
+          Sound.vibrate(20);
+
+          if (b.type === 'scramble') {
+            this.fireChromaShift(pIdx, 14);
+          } else if (b.type === 'surge') {
+            this.sendNuisance(pIdx, 5);
+            this.showBanner(`🪨 P${pIdx + 1} NUISANCE SURGE (+5)!`, '#f59e0b', 1400);
+          } else if (b.type === 'magnet') {
+            // Sort bottom 4 rows of own well by colour!
+            const beans = [];
+            for (let r = CFG.ROWS - 4; r < CFG.ROWS; r++) {
+              for (let c = 0; c < CFG.COLS; c++) {
+                if (p.grid[r][c] && !p.grid[r][c].nuisance) {
+                  beans.push(p.grid[r][c]);
+                  p.grid[r][c] = null;
+                }
+              }
+            }
+            beans.sort((a, b2) => a.color - b2.color);
+            let bi = 0;
+            for (let r = CFG.ROWS - 1; r >= CFG.ROWS - 4; r--) {
+              for (let c = 0; c < CFG.COLS; c++) {
+                if (!p.grid[r][c] && bi < beans.length) p.grid[r][c] = beans[bi++];
+              }
+            }
+            this.applyGravity(p);
+            p.resolving = true;
+            p.resolveT = 0.1;
+            Sound.chroma();
+            this.showBanner(`🧲 P${pIdx + 1} COLOUR MAGNET SORT!`, '#00f0ff', 1400);
+          } else if (b.type === 'shield') {
+            p.shield = true;
+            Sound.chroma();
+            this.showBanner(`🛡️ P${pIdx + 1} AEGIS SHIELD ACTIVE!`, '#34d399', 1400);
+          }
+          this.syncHUD();
+        },
+
+        /* ============================================================
+           7. HAND-TOUCHING FRENZY MODE (5.0s ON CENTRAL CLASH BRIDGE)
+        ============================================================ */
+        addFrenzyCharge(amount) {
+          if (this.mode !== 'playing') return;
+          this.frenzyMeter = Math.min(100, this.frenzyMeter + amount);
+          if (this.frenzyMeter >= 100) this.startFrenzyMode();
+        },
+
+        startFrenzyMode() {
+          this.mode = 'frenzy';
+          this.frenzyTimer = CFG.FRENZY_DUR;
+          this.coreBalance = 0;
+          this.frenzyOrbs = [];
+          document.body.classList.add('frenzy-active');
+          Sound.frenzy();
+          Sound.vibrate([25, 25, 45]);
+          this.showBanner('🔥 FRENZY MODE! TAP BRIDGE ORBS & MEGA CORE!', '#facc15', 2200);
+
+          const by = View.bridgeY + View.bridgeH * 0.5;
+          const cx = View.w * 0.5;
+          const types = ['gold', 'chroma', 'hammer', 'gold', 'chroma', 'hammer'];
+          const offsets = [-115, -72, -36, 36, 72, 115];
+          for (let i = 0; i < 6; i++) {
+            this.frenzyOrbs.push({
+              x: Math.max(28, Math.min(View.w - 28, cx + offsets[i] * (View.w / 380))),
+              y: by + (i % 2 === 0 ? -7 : 7),
+              type: types[i],
+              pulse: i * 1.1
+            });
+          }
+        },
+
+        handleBridgeTap(sx, sy) {
+          if (this.mode !== 'frenzy') return false;
+          const by = View.bridgeY + View.bridgeH * 0.5;
+          if (Math.abs(sy - by) > View.bridgeH * 1.15) return false;
+
+          const tapOwner = sy >= by ? 0 : 1;
+          const cx = View.w * 0.5;
+
+          // 1. Dead-Centre Mega Core Tug-of-War
+          if (Math.hypot(sx - cx, sy - by) < 28) {
+            this.coreBalance += tapOwner === 0 ? -1 : 1;
+            this.players[tapOwner].score += 30;
+            Sound.orb();
+            Sound.vibrate(10);
+            this.addParticles(cx, by, tapOwner === 0 ? '#00f0ff' : '#ff2e93', 8, 120);
+            this.syncHUD();
+            return true;
+          }
+
+          // 2. Pulsing Frenzy Orbs (Gold, Chroma Swapper, Hammer)
+          for (let i = this.frenzyOrbs.length - 1; i >= 0; i--) {
+            const orb = this.frenzyOrbs[i];
+            if (Math.hypot(sx - orb.x, sy - orb.y) < 26) {
+              this.frenzyOrbs.splice(i, 1);
+              Sound.orb();
+              Sound.vibrate(14);
+              this.addParticles(orb.x, orb.y, '#facc15', 14, 140);
+
+              if (orb.type === 'gold') {
+                this.sendNuisance(tapOwner, 2);
+              } else if (orb.type === 'chroma') {
+                this.fireChromaShift(tapOwner, 4);
+              } else if (orb.type === 'hammer') {
+                const pl = this.players[tapOwner];
+                let smashed = 0;
+                for (let r = 0; r < CFG.ROWS && smashed < 4; r++) {
+                  for (let c = 0; c < CFG.COLS && smashed < 4; c++) {
+                    if (pl.grid[r][c] && pl.grid[r][c].nuisance) {
+                      pl.grid[r][c] = null;
+                      smashed++;
+                    }
+                  }
+                }
+                this.applyGravity(pl);
+              }
+              this.syncHUD();
+              return true;
+            }
+          }
+          return false;
+        },
+
+        endFrenzyMode() {
+          this.mode = 'playing';
+          this.frenzyMeter = 0;
+          this.frenzyOrbs = [];
+          document.body.classList.remove('frenzy-active');
+
+          if (this.coreBalance !== 0) {
+            const winIdx = this.coreBalance < 0 ? 0 : 1;
+            this.sendNuisance(winIdx, 4);
+            this.players[winIdx].shield = true;
+            Sound.victory();
+            this.showBanner(`👑 P${winIdx + 1} MEGA CORE: +4 GARBAGE & SHIELD!`, winIdx === 0 ? '#00f0ff' : '#ff2e93', 1900);
+          }
+          this.syncHUD();
+        },
+
+        /* ============================================================
+           8. AI RIVAL, MAIN UPDATE & VICTORY
+        ============================================================ */
+        stepAI(dt) {
+          const p2 = this.players[1];
+          if (!p2 || !p2.active || p2.resolving) return;
+          p2.aiTimer -= dt;
+          if (p2.aiTimer > 0) return;
+          p2.aiTimer = 0.24;
+
+          if (p2.bankedBonus && Math.random() < 0.35) {
+            this.activateBonus(1);
+            return;
+          }
+
+          if (p2.aiPlan === null) {
+            // Pick a column with lowest stack height
+            let bestC = 3, bestH = -1;
+            for (let c = 0; c < CFG.COLS; c++) {
+              let h = 0;
+              while (h < CFG.ROWS && !p2.grid[h][c]) h++;
+              if (h > bestH) { bestH = h; bestC = c; }
+            }
+            p2.aiPlan = Math.max(1, Math.min(CFG.COLS - 2, bestC));
+          }
+
+          if (p2.active.x < p2.aiPlan) this.movePiece(1, 1);
+          else if (p2.active.x > p2.aiPlan) this.movePiece(1, -1);
+          else this.hardDrop(1);
+        },
+
+        update(dt) {
+          if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 26);
+
+          if (this.mode === 'frenzy') {
+            this.frenzyTimer -= dt;
+            if (this.settings.aiRival && Math.random() < dt * 2.4) this.coreBalance += 1;
+            if (this.frenzyTimer <= 0) this.endFrenzyMode();
+          }
+
+          if (this.mode === 'playing' || this.mode === 'frenzy') {
+            Input.updateDAS(dt);
+            if (this.settings.aiRival) this.stepAI(dt);
+
+            const fallInterval = CFG.BASE_FALL / (this.settings.speedMult * (this.mode === 'frenzy' ? 0.55 : 1.0));
+            for (const p of this.players) {
+              if (p.resolving) {
+                p.resolveT -= dt;
+                if (p.resolveT <= 0) this.resolveStep(p);
+              } else if (p.active) {
+                p.fallT += dt;
+                if (p.fallT >= fallInterval) {
+                  p.fallT = 0;
+                  this.softDrop(p.id);
+                }
+              }
+            }
+          }
+
+          for (let i = this.bolts.length - 1; i >= 0; i--) {
+            const b = this.bolts[i];
+            b.t += dt * 3.6;
+            if (b.t >= 1) {
+              this.addParticles(b.tx, b.ty, b.col, 12, 130);
+              this.bolts.splice(i, 1);
+            }
+          }
+          for (let i = this.lasers.length - 1; i >= 0; i--) {
+            this.lasers[i].life -= dt;
+            if (this.lasers[i].life <= 0) this.lasers.splice(i, 1);
+          }
+          for (let i = this.particles.length - 1; i >= 0; i--) {
+            const pt = this.particles[i];
+            pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vx *= 0.92; pt.vy *= 0.92; pt.life -= dt;
+            if (pt.life <= 0) this.particles.splice(i, 1);
+          }
+          for (let i = this.banters.length - 1; i >= 0; i--) {
+            this.banters[i].y -= 20 * dt; this.banters[i].life -= dt;
+            if (this.banters[i].life <= 0) this.banters.splice(i, 1);
+          }
+        },
+
+        finishRound(winIdx) {
+          this.mode = 'victory';
+          this.wins[winIdx]++;
+          document.body.classList.remove('frenzy-active');
+          Sound.victory();
+          Sound.vibrate([30, 30, 70]);
+          this.renderPips();
+
+          const target = this.settings.series === 0 ? 999 : Math.ceil(this.settings.series / 2);
+          const matchOver = this.wins[winIdx] >= target;
+          const title = matchOver ? `P${winIdx + 1} CHAMPION! 🏆` : `P${winIdx + 1} WINS ROUND!`;
+
+          ['p1', 'p2'].forEach((k) => {
+            document.getElementById(`vic-k-${k}`).textContent = matchOver ? 'MATCH VICTORY' : 'ROUND COMPLETE';
+            document.getElementById(`vic-t-${k}`).textContent = title;
+            document.getElementById(`vic-s-${k}`).textContent = `ROUNDS: P1 ${this.wins[0]} — ${this.wins[1]} P2 • SCORE: ${this.players[0].score} — ${this.players[1].score}`;
+          });
+          document.getElementById('btn-next-round').textContent = matchOver ? 'NEW MATCH' : 'NEXT ROUND';
+          document.getElementById('victory-overlay').classList.remove('hidden');
+        },
+
+        addParticles(x, y, col, count, spd) {
+          for (let i = 0; i < count; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const s = (spd || 100) * (0.3 + Math.random() * 0.9);
+            this.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 2 + Math.random() * 3, col, life: 0.35 + Math.random() * 0.3 });
+          }
+        },
+
+        addBanter(x, y, text, col, rot) {
+          this.banters.push({ x, y, text, col, rot: !!rot, life: 1.8 });
+        },
+
+        showBanner(text, col, ms) {
+          ['banner-p1', 'banner-p2'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = text;
+            el.style.borderColor = col || '#facc15';
+            el.classList.add('show');
+            clearTimeout(el._t);
+            el._t = setTimeout(() => el.classList.remove('show'), ms || 1700);
+          });
+        },
+
+        /* ============================================================
+           9. STEAMPUNK-CYBERNETIC CANDY FACTORY RENDERER
+        ============================================================ */
+        render() {
+          if (!ctx) return;
+
+          // 1. Deep Factory Gradient Backdrop + Turning Metallic Gears
+          const bgGrad = ctx.createLinearGradient(0, 0, 0, View.h);
+          bgGrad.addColorStop(0, '#1e1036');
+          bgGrad.addColorStop(0.5, '#120d28');
+          bgGrad.addColorStop(1, '#0b192c');
+          ctx.fillStyle = bgGrad;
+          ctx.fillRect(0, 0, View.w, View.h);
+
+          this.drawGear(View.w * 0.14, View.h * 0.25, 58, 10, this.time * 0.4, 'rgba(255, 46, 147, 0.10)');
+          this.drawGear(View.w * 0.86, View.h * 0.75, 64, 12, -this.time * 0.35, 'rgba(0, 240, 255, 0.10)');
+          this.drawGear(View.w * 0.85, View.h * 0.28, 42, 8, this.time * 0.55, 'rgba(250, 204, 21, 0.08)');
+          this.drawGear(View.w * 0.15, View.h * 0.72, 46, 8, -this.time * 0.5, 'rgba(192, 132, 252, 0.09)');
+
+          ctx.save();
+          if (this.shake > 0) ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
+
+          // 2. Render Opposed P1 & P2 Wells + Next Piece Previews
+          for (let i = 0; i < 2; i++) {
+            this.drawWell(this.players[i]);
+          }
+
+          // 3. Central Contested Clash Bridge & Frenzy Meter
+          this.drawClashBridge();
+
+          // 4. Row Laser Sweeps, Plasma Bolts, Particles & Banter
+          for (const ls of this.lasers) {
+            ctx.fillStyle = ls.col;
+            ctx.globalAlpha = Math.max(0, ls.life * 2.6);
+            ctx.fillRect(View.wellX, ls.y - View.cell * 0.42, View.wellW, View.cell * 0.84);
+          }
+          ctx.globalAlpha = 1;
+
+          for (const b of this.bolts) {
+            const px = b.sx + (b.tx - b.sx) * Math.min(1, b.t);
+            const py = b.sy + (b.ty - b.sy) * Math.min(1, b.t);
+            ctx.strokeStyle = b.col;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(b.sx + (b.tx - b.sx) * Math.max(0, b.t - 0.3), b.sy + (b.ty - b.sy) * Math.max(0, b.t - 0.3));
+            ctx.lineTo(px, py);
+            ctx.stroke();
+          }
+
+          for (const pt of this.particles) {
+            ctx.fillStyle = pt.col;
+            ctx.globalAlpha = Math.max(0, pt.life * 2.1);
+            ctx.beginPath();
+            safeArc(ctx, pt.x, pt.y, pt.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+
+          for (const bn of this.banters) {
+            ctx.save();
+            ctx.translate(bn.x, bn.y);
+            if (bn.rot) ctx.rotate(Math.PI);
+            ctx.globalAlpha = Math.min(1, bn.life * 1.4);
+            ctx.font = 'bold 11px sans-serif';
+            const tw = ctx.measureText(bn.text).width + 14;
+            ctx.fillStyle = 'rgba(14, 11, 32, 0.94)';
+            ctx.strokeStyle = bn.col;
+            ctx.lineWidth = 1.6;
+            drawRoundRect(ctx, -tw * 0.5, -12, tw, 22, 10);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(bn.text, 0, -1);
+            ctx.restore();
+          }
+
+          ctx.restore();
+        },
+
+        drawGear(x, y, r, teeth, rot, col) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(rot);
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          for (let i = 0; i < teeth * 2; i++) {
+            const a = (i * Math.PI) / teeth;
+            const rr = i % 2 === 0 ? r : r * 0.80;
+            const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#0c0a1d';
+          ctx.beginPath();
+          safeArc(ctx, 0, 0, r * 0.36, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        },
+
+        drawWell(p) {
+          if (!p) return;
+          const isP1 = p.id === 0;
+          const wy = isP1 ? View.p1WellY : View.p2WellY;
+          const rimCol = isP1 ? '#00f0ff' : '#ff2e93';
+          const C = View.cell;
+
+          // Riveted Glowing Well Frame
+          ctx.fillStyle = 'rgba(10, 12, 28, 0.90)';
+          ctx.strokeStyle = rimCol;
+          ctx.lineWidth = 2.5;
+          drawRoundRect(ctx, View.wellX - 3, wy - 3, View.wellW + 6, View.wellH + 6, 8);
+          ctx.fill();
+          ctx.stroke();
+
+          // Subtle Grid Lines
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+          ctx.lineWidth = 1;
+          for (let c = 1; c < CFG.COLS; c++) {
+            ctx.beginPath();
+            ctx.moveTo(View.wellX + c * C, wy);
+            ctx.lineTo(View.wellX + c * C, wy + View.wellH);
+            ctx.stroke();
+          }
+          for (let r = 1; r < CFG.ROWS; r++) {
+            ctx.beginPath();
+            ctx.moveTo(View.wellX, wy + r * C);
+            ctx.lineTo(View.wellX + View.wellW, wy + r * C);
+            ctx.stroke();
+          }
+
+          // Check if stack is dangerously high (widens cartoon eyes!)
+          let danger = false;
+          for (let c = 0; c < CFG.COLS; c++) {
+            if (p.grid[2][c]) { danger = true; break; }
+          }
+
+          // Organic Jelly Bridges between adjacent matching beans
+          for (let r = 0; r < CFG.ROWS; r++) {
+            for (let c = 0; c < CFG.COLS; c++) {
+              const cell = p.grid[r][c];
+              if (!cell || cell.nuisance) continue;
+              const pos = View.cellToScreen(p.id, c, r);
+              ctx.fillStyle = BEAN_COLORS[cell.color].mid;
+              if (c + 1 < CFG.COLS && p.grid[r][c + 1] && !p.grid[r][c + 1].nuisance && p.grid[r][c + 1].color === cell.color) {
+                ctx.fillRect(pos.x, pos.y - C * 0.28, C, C * 0.56);
+              }
+              if (r + 1 < CFG.ROWS && p.grid[r + 1][c] && !p.grid[r + 1][c].nuisance && p.grid[r + 1][c].color === cell.color) {
+                const pos2 = View.cellToScreen(p.id, c, r + 1);
+                ctx.fillRect(pos.x - C * 0.28, Math.min(pos.y, pos2.y), C * 0.56, C);
+              }
+            }
+          }
+
+          // Placed Beans
+          for (let r = 0; r < CFG.ROWS; r++) {
+            for (let c = 0; c < CFG.COLS; c++) {
+              const cell = p.grid[r][c];
+              if (!cell) continue;
+              const pos = View.cellToScreen(p.id, c, r);
+              this.drawBean(pos.x, pos.y, C * 0.44, cell, danger, !isP1);
+            }
+          }
+
+          // Ghost Landing Shadow + Active Falling Piece
+          if (p.active) {
+            let gy = p.active.y;
+            while (this.canPlace(p, p.active.x, gy + 1, p.active.cells)) gy++;
+
+            ctx.globalAlpha = 0.24;
+            for (const cell of p.active.cells) {
+              const cy = gy + cell.dy;
+              if (cy >= 0 && cy < CFG.ROWS) {
+                const pos = View.cellToScreen(p.id, p.active.x + cell.dx, cy);
+                this.drawBean(pos.x, pos.y, C * 0.42, cell, false, !isP1);
+              }
+            }
+            ctx.globalAlpha = 1;
+
+            for (const cell of p.active.cells) {
+              const cy = p.active.y + cell.dy;
+              if (cy >= 0 && cy < CFG.ROWS) {
+                const pos = View.cellToScreen(p.id, p.active.x + cell.dx, cy);
+                this.drawBean(pos.x, pos.y, C * 0.44, cell, false, !isP1);
+              }
+            }
+          }
+
+          // Next Piece Preview Box (left side of each well)
+          if (p.nextPiece && View.wellX > 36) {
+            const nx = Math.max(8, View.wellX - 38);
+            const ny = isP1 ? wy + 8 : wy + View.wellH - 52;
+            ctx.fillStyle = 'rgba(14, 12, 34, 0.88)';
+            ctx.strokeStyle = rimCol;
+            ctx.lineWidth = 1.4;
+            drawRoundRect(ctx, nx, ny, 32, 44, 7);
+            ctx.fill();
+            ctx.stroke();
+            for (const cell of p.nextPiece.cells) {
+              const bx = nx + 14 + cell.dx * 7;
+              const by = ny + 22 + (isP1 ? cell.dy : -cell.dy) * 7;
+              ctx.fillStyle = BEAN_COLORS[cell.color].mid;
+              ctx.beginPath();
+              safeArc(ctx, bx, by, 3.6, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        },
+
+        drawBean(x, y, r, cell, wideEyes, rotated) {
+          ctx.save();
+          ctx.translate(x, y);
+          if (rotated) ctx.rotate(Math.PI);
+
+          if (cell.nuisance) {
+            ctx.fillStyle = '#64748b';
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            safeArc(ctx, 0, 0, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-r * 0.35, -2, r * 0.25, 2.5);
+            ctx.fillRect(r * 0.10, -2, r * 0.25, 2.5);
+            ctx.restore();
+            return;
+          }
+
+          const col = BEAN_COLORS[cell.color] || BEAN_COLORS[0];
+          const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+          grad.addColorStop(0, col.hi);
+          grad.addColorStop(0.55, col.mid);
+          grad.addColorStop(1, col.lo);
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          safeArc(ctx, 0, 0, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (cell.special) {
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.font = `${Math.max(9, Math.floor(r * 1.15))}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(cell.special === 'chroma' ? '🌈' : (cell.special === 'laser' ? '⚡' : '💣'), 0, 1);
+          } else {
+            // Expressive Blinking Cartoon Eyes
+            const blink = Math.sin(this.time * 2.5 + x * 0.1) > 0.96;
+            if (!blink) {
+              const er = wideEyes ? r * 0.26 : r * 0.20;
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              safeArc(ctx, -r * 0.28, -r * 0.08, er, 0, Math.PI * 2);
+              safeArc(ctx, r * 0.28, -r * 0.08, er, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#0f172a';
+              ctx.beginPath();
+              safeArc(ctx, -r * 0.26, -r * 0.06, er * 0.5, 0, Math.PI * 2);
+              safeArc(ctx, r * 0.26, -r * 0.06, er * 0.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+        },
+
+        drawClashBridge() {
+          const y = View.bridgeY, h = View.bridgeH, cy = y + h * 0.5;
+          ctx.fillStyle = 'rgba(18, 14, 42, 0.94)';
+          ctx.fillRect(0, y, View.w, h);
+          ctx.strokeStyle = this.mode === 'frenzy' ? '#facc15' : 'rgba(255, 226, 178, 0.35)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(0, y); ctx.lineTo(View.w, y);
+          ctx.moveTo(0, y + h); ctx.lineTo(View.w, y + h);
+          ctx.stroke();
+
+          // Shared FRENZY METER bar
+          const pct = this.mode === 'frenzy' ? (this.frenzyTimer / CFG.FRENZY_DUR) : (this.frenzyMeter / 100);
+          const barW = Math.max(120, View.w - 84);
+          const bx = (View.w - barW) * 0.5;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.10)';
+          drawRoundRect(ctx, bx, cy - 6, barW, 12, 6);
+          ctx.fill();
+
+          const grad = ctx.createLinearGradient(bx, 0, bx + barW, 0);
+          grad.addColorStop(0, '#00f0ff');
+          grad.addColorStop(0.5, '#facc15');
+          grad.addColorStop(1, '#ff2e93');
+          ctx.fillStyle = grad;
+          drawRoundRect(ctx, bx, cy - 6, barW * Math.max(0, Math.min(1, pct)), 12, 6);
+          ctx.fill();
+
+          if (this.mode !== 'frenzy') {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 9.5px monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`FRENZY METER ${Math.floor(this.frenzyMeter)}%`, View.w * 0.5, cy);
+          } else {
+            // Frenzy Orbs & Dead-Centre Mega Core
+            for (const orb of this.frenzyOrbs) {
+              const sc = 1 + Math.sin(this.time * 12 + orb.pulse) * 0.14;
+              ctx.fillStyle = 'rgba(18, 14, 42, 0.95)';
+              ctx.strokeStyle = orb.type === 'gold' ? '#facc15' : (orb.type === 'chroma' ? '#c084fc' : '#38bdf8');
+              ctx.lineWidth = 2.5;
+              ctx.beginPath();
+              safeArc(ctx, orb.x, orb.y, 17 * sc, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+              ctx.font = '14px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(orb.type === 'gold' ? '🪨' : (orb.type === 'chroma' ? '🌈' : '🔨'), orb.x, orb.y + 1);
+            }
+
+            const cx = View.w * 0.5;
+            ctx.fillStyle = '#0c0a1d';
+            ctx.strokeStyle = this.coreBalance < 0 ? '#00f0ff' : (this.coreBalance > 0 ? '#ff2e93' : '#facc15');
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            safeArc(ctx, cx, cy, 22, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#facc15';
+            ctx.font = 'bold 9.5px monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`${this.frenzyTimer.toFixed(1)}s`, cx, cy);
+          }
+        },
+
+        syncHUD() {
+          for (let i = 0; i < 2; i++) {
+            const p = this.players[i];
+            if (!p) continue;
+            const k = i === 0 ? 'p1' : 'p2';
+            document.getElementById(`score-${k}`).textContent = p.score;
+
+            const np = document.getElementById(`nuis-${k}`);
+            np.classList.toggle('show', p.pendingNuisance > 0);
+            np.textContent = `⚠️ ${p.pendingNuisance}`;
+
+            document.getElementById(`shld-${k}`).classList.toggle('show', p.shield);
+
+            const bb = document.getElementById(`${k}-bonus`);
+            const bl = document.getElementById(`${k}-blbl`);
+            if (p.bankedBonus) {
+              bb.classList.add('ready');
+              bl.textContent = `${p.bankedBonus.icon} ${p.bankedBonus.label}`;
+            } else {
+              bb.classList.remove('ready');
+              bl.textContent = `${Math.floor(p.bonusCharge)}%`;
+            }
+          }
+          document.getElementById('tag-p2').textContent = this.settings.aiRival ? 'AI RIVAL' : 'P2 ROSE';
+        },
+
+        renderPips() {
+          const target = this.settings.series === 0 ? Math.max(2, this.wins[0], this.wins[1]) : Math.ceil(this.settings.series / 2);
+          [0, 1].forEach((idx) => {
+            const wrap = document.getElementById(idx === 0 ? 'pips-p1' : 'pips-p2');
+            if (!wrap) return;
+            wrap.innerHTML = '';
+            for (let i = 0; i < target; i++) {
+              const d = document.createElement('div');
+              d.className = 'pip' + (i < this.wins[idx] ? (idx === 0 ? ' p1-win' : ' p2-win') : '');
+              wrap.appendChild(d);
+            }
+          });
+        },
+
+        loop(ts) {
+          requestAnimationFrame((t) => this.loop(t));
+          const dt = Math.min(0.05, (ts - this.lastTs) / 1000 || 0.016);
+          this.lastTs = ts;
+          this.time += dt;
+
+          try {
+            View.ensureSized();
+            this.update(dt);
+          } catch (err) {
+            this.lastError = String(err);
+          }
+
+          try {
+            this.render();
+          } catch (err) {
+            this.lastError = String(err);
+          }
+        }
+      };
+
+      /* ============================================================
+         10. MULTI-TOUCH BUTTONS (DAS), WELL GESTURES & KEYBOARD
+      ============================================================ */
+      const Input = {
+        das: [{ dir: 0, t: 0, rep: 0 }, { dir: 0, t: 0, rep: 0 }],
+        gestures: new Map(), // pointerId -> { pIdx, sx, sy, lastCol, moved }
+
+        updateDAS(dt) {
+          for (let i = 0; i < 2; i++) {
+            const d = this.das[i];
+            if (d.dir === 0) continue;
+            d.t += dt;
+            if (d.t >= CFG.DAS_DELAY) {
+              d.rep += dt;
+              if (d.rep >= CFG.DAS_RATE) {
+                d.rep = 0;
+                Game.movePiece(i, d.dir);
+              }
+            }
+          }
+        },
+
+        init() {
+          const bindMoveBtn = (id, pIdx, dir) => {
+            const el = document.getElementById(id);
+            el.addEventListener('pointerdown', (e) => {
+              e.preventDefault(); Sound.unlock();
+              if (pIdx === 1 && Game.settings.aiRival) return;
+              el.classList.add('pressed');
+              Game.movePiece(pIdx, dir);
+              this.das[pIdx] = { dir, t: 0, rep: 0 };
+            });
+            const rel = () => {
+              el.classList.remove('pressed');
+              if (this.das[pIdx].dir === dir) this.das[pIdx].dir = 0;
+            };
+            el.addEventListener('pointerup', rel);
+            el.addEventListener('pointercancel', rel);
+            el.addEventListener('pointerleave', rel);
+          };
+
+          bindMoveBtn('p1-left', 0, -1);
+          bindMoveBtn('p1-right', 0, 1);
+          // P2 deck is rotated 180deg, so P2's left button moves screen-right (+1)
+          bindMoveBtn('p2-left', 1, 1);
+          bindMoveBtn('p2-right', 1, -1);
+
+          document.getElementById('p1-rot').addEventListener('pointerdown', (e) => { e.preventDefault(); Sound.unlock(); Game.rotatePiece(0); });
+          document.getElementById('p1-drop').addEventListener('pointerdown', (e) => { e.preventDefault(); Sound.unlock(); Game.hardDrop(0); });
+          document.getElementById('p1-bonus').addEventListener('pointerdown', (e) => { e.preventDefault(); Sound.unlock(); Game.activateBonus(0); });
+
+          document.getElementById('p2-rot').addEventListener('pointerdown', (e) => { e.preventDefault(); if (!Game.settings.aiRival) { Sound.unlock(); Game.rotatePiece(1); } });
+          document.getElementById('p2-drop').addEventListener('pointerdown', (e) => { e.preventDefault(); if (!Game.settings.aiRival) { Sound.unlock(); Game.hardDrop(1); } });
+          document.getElementById('p2-bonus').addEventListener('pointerdown', (e) => { e.preventDefault(); if (!Game.settings.aiRival) { Sound.unlock(); Game.activateBonus(1); } });
+
+          // Direct Canvas Touch Gestures (Bridge Frenzy Taps + Well Drag/Tap/Swipe)
+          canvas.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            Sound.unlock();
+            const x = e.clientX, y = e.clientY;
+            if (Game.handleBridgeTap(x, y)) return;
+            if (Game.mode !== 'playing' && Game.mode !== 'frenzy') return;
+
+            const pIdx = y >= View.bridgeY + View.bridgeH * 0.5 ? 0 : 1;
+            if (pIdx === 1 && Game.settings.aiRival) return;
+            const col = Math.floor((x - View.wellX) / Math.max(1, View.cell));
+            this.gestures.set(e.pointerId, { pIdx, sx: x, sy: y, lastCol: col, moved: false });
+          });
+
+          canvas.addEventListener('pointermove', (e) => {
+            const g = this.gestures.get(e.pointerId);
+            if (!g) return;
+            const col = Math.floor((e.clientX - View.wellX) / Math.max(1, View.cell));
+            if (col !== g.lastCol) {
+              Game.movePiece(g.pIdx, Math.sign(col - g.lastCol));
+              g.lastCol = col;
+              g.moved = true;
+            }
+          });
+
+          const endGesture = (e) => {
+            const g = this.gestures.get(e.pointerId);
+            if (!g) return;
+            this.gestures.delete(e.pointerId);
+            const dy = e.clientY - g.sy;
+            const towardOwnEdge = g.pIdx === 0 ? dy > 36 : dy < -36;
+            if (towardOwnEdge) {
+              Game.hardDrop(g.pIdx);
+            } else if (!g.moved && Math.hypot(e.clientX - g.sx, dy) < 16) {
+              Game.rotatePiece(g.pIdx);
+            }
+          };
+          canvas.addEventListener('pointerup', endGesture);
+          canvas.addEventListener('pointercancel', endGesture);
+
+          // Desktop Keyboard Support
+          window.addEventListener('keydown', (e) => {
+            if (Game.mode !== 'playing' && Game.mode !== 'frenzy') return;
+            if (e.code === 'KeyA') Game.movePiece(0, -1);
+            else if (e.code === 'KeyD') Game.movePiece(0, 1);
+            else if (e.code === 'KeyW') Game.rotatePiece(0);
+            else if (e.code === 'KeyS') Game.softDrop(0);
+            else if (e.code === 'Space') { e.preventDefault(); Game.hardDrop(0); }
+            else if (e.code === 'KeyE') Game.activateBonus(0);
+            else if (!Game.settings.aiRival) {
+              if (e.code === 'ArrowLeft') Game.movePiece(1, -1);
+              else if (e.code === 'ArrowRight') Game.movePiece(1, 1);
+              else if (e.code === 'ArrowUp') Game.rotatePiece(1);
+              else if (e.code === 'ArrowDown') Game.softDrop(1);
+              else if (e.code === 'Enter') { e.preventDefault(); Game.hardDrop(1); }
+              else if (e.code === 'ShiftRight' || e.code === 'ShiftLeft') Game.activateBonus(1);
+            }
+          });
+
+          // Menu & Settings Bindings
+          const bindSeg = (id, cb) => {
+            document.querySelectorAll(`#${id} button`).forEach((b) => {
+              b.addEventListener('click', () => {
+                document.querySelectorAll(`#${id} button`).forEach((x) => x.classList.toggle('active', x === b));
+                cb(b);
+              });
+            });
+          };
+          bindSeg('seg-mode', (b) => { Game.settings.aiRival = b.dataset.ai === '1'; Game.syncHUD(); });
+          bindSeg('seg-series', (b) => { Game.settings.series = Number(b.dataset.s); Game.renderPips(); });
+          bindSeg('seg-speed', (b) => { Game.settings.speedMult = Number(b.dataset.sp); });
+          bindSeg('pause-mode-seg', (b) => { Game.settings.aiRival = b.dataset.ai === '1'; Game.syncHUD(); });
+          bindSeg('pause-speed-seg', (b) => { Game.settings.speedMult = Number(b.dataset.sp); });
+
+          document.getElementById('btn-start').addEventListener('click', () => { Sound.unlock(); Game.wins = [0, 0]; Game.initRound(false); });
+          document.getElementById('btn-next-round').addEventListener('click', () => {
+            const target = Game.settings.series === 0 ? 999 : Math.ceil(Game.settings.series / 2);
+            if (Game.wins[0] >= target || Game.wins[1] >= target) Game.wins = [0, 0];
+            Game.initRound(false);
+          });
+          document.getElementById('btn-vic-menu').addEventListener('click', () => Game.initRound(true));
+
+          const openLeg = () => document.getElementById('legend-overlay').classList.remove('hidden');
+          const closeLeg = () => document.getElementById('legend-overlay').classList.add('hidden');
+          document.getElementById('btn-start-legend').addEventListener('click', openLeg);
+          document.getElementById('btn-legend').addEventListener('click', openLeg);
+          document.getElementById('btn-legend-ok').addEventListener('click', closeLeg);
+
+          document.getElementById('btn-pause').addEventListener('click', () => {
+            if (Game.mode === 'playing' || Game.mode === 'frenzy') {
+              Game._prevMode = Game.mode;
+              Game.mode = 'paused';
+              document.querySelectorAll('#pause-mode-seg button').forEach((b) => b.classList.toggle('active', (b.dataset.ai === '1') === Game.settings.aiRival));
+              document.querySelectorAll('#pause-speed-seg button').forEach((b) => b.classList.toggle('active', Number(b.dataset.sp) === Game.settings.speedMult));
+              document.getElementById('pause-overlay').classList.remove('hidden');
+            }
+          });
+          document.getElementById('btn-resume').addEventListener('click', () => {
+            document.getElementById('pause-overlay').classList.add('hidden');
+            Game.mode = Game._prevMode || 'playing';
+          });
+          document.getElementById('btn-restart').addEventListener('click', () => Game.initRound(false));
+          document.getElementById('btn-pause-menu').addEventListener('click', () => Game.initRound(true));
+
+          const btnAudio = document.getElementById('btn-audio');
+          btnAudio.addEventListener('click', () => {
+            Sound.enabled = !Sound.enabled;
+            btnAudio.textContent = Sound.enabled ? '🔊 AUDIO: ON' : '🔇 AUDIO: OFF';
+            btnAudio.classList.toggle('on', Sound.enabled);
+          });
+          const btnHap = document.getElementById('btn-haptics');
+          btnHap.addEventListener('click', () => {
+            Sound.haptics = !Sound.haptics;
+            btnHap.textContent = Sound.haptics ? '📳 HAPTICS: ON' : '📳 HAPTICS: OFF';
+            btnHap.classList.toggle('on', Sound.haptics);
+          });
+        }
+      };
+
+      /* ============================================================
+         11. BOOTSTRAP & MULTI-STAGE RESIZE OBSERVERS
+      ============================================================ */
+      window.onload = function () {
+        View.resize();
+        window.addEventListener('resize', () => View.resize());
+        window.addEventListener('orientationchange', () => setTimeout(() => View.resize(), 120));
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', () => View.resize());
+        if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => View.resize()).observe(document.body);
+        setTimeout(() => View.resize(), 120);
+
+        Input.init();
+        Game.initRound(true);
+
+        Game.lastTs = performance.now();
+        requestAnimationFrame((t) => Game.loop(t));
+      };
+    })();
+  </script>
+</body>
+</html>
