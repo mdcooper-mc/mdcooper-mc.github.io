@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>ASTRO CLASH // WIREFRAME DUO</title>
+  <title>ASTRO CLASH // WIREFRAME QUAD</title>
   <style>
     :root {
       --bg: #05070e;
@@ -11,6 +11,10 @@
       --p1-glow: rgba(0, 240, 255, 0.55);
       --p2: #ff2e93;
       --p2-glow: rgba(255, 46, 147, 0.55);
+      --p3: #39ff14;
+      --p3-glow: rgba(57, 255, 20, 0.55);
+      --p4: #ffb800;
+      --p4-glow: rgba(255, 184, 0, 0.55);
       --gold: #facc15;
       --violet: #a855f7;
       --emerald: #34d399;
@@ -22,6 +26,10 @@
       --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       --mono: ui-monospace, 'SF Mono', 'Consolas', monospace;
       --deck-h: clamp(96px, 14vh, 124px);
+    }
+
+    body.quad-mode {
+      --deck-h: clamp(86px, 12.8vh, 106px);
     }
 
     * {
@@ -82,8 +90,139 @@
       padding-bottom: max(4px, env(safe-area-inset-bottom));
     }
 
+    #deck-p3 {
+      top: 0;
+      left: 0;
+      right: auto;
+      padding-top: max(3px, env(safe-area-inset-top));
+      transform: rotate(180deg);
+    }
+
+    #deck-p4 {
+      bottom: 0;
+      right: 0;
+      left: auto;
+      padding-bottom: max(3px, env(safe-area-inset-bottom));
+    }
+
     .deck-band.hidden-deck {
       display: none !important;
+    }
+
+    /* Compact 4-Corner Pod Geometry for 3P / 4P Mode */
+    body.quad-mode .deck-band {
+      width: calc(50% - 3px);
+      max-width: 245px;
+      padding: 3px 4px;
+    }
+    body.quad-mode #deck-p1 {
+      left: 0;
+      right: auto;
+      padding-left: max(4px, env(safe-area-inset-left));
+    }
+    body.quad-mode #deck-p2 {
+      right: 0;
+      left: auto;
+      padding-left: max(4px, env(safe-area-inset-right));
+    }
+    body.quad-mode #deck-p3 {
+      left: 0;
+      right: auto;
+      padding-right: max(4px, env(safe-area-inset-left));
+    }
+    body.quad-mode #deck-p4 {
+      right: 0;
+      left: auto;
+      padding-right: max(4px, env(safe-area-inset-right));
+    }
+
+    body.quad-mode .deck-inner {
+      gap: 2px;
+    }
+
+    body.quad-mode .hud-bar {
+      padding: 2px 5px;
+      gap: 3px;
+      border-radius: 8px;
+    }
+
+    body.quad-mode .p-badge {
+      font-size: 8px;
+      padding: 1.5px 4px;
+    }
+
+    body.quad-mode .lives-txt {
+      font-size: 8.5px;
+    }
+
+    body.quad-mode .up-badges,
+    body.quad-mode .wave-pill,
+    body.quad-mode .msl-cd {
+      display: none;
+    }
+
+    body.quad-mode .msl-hud {
+      min-width: 38px;
+      gap: 1px;
+    }
+
+    body.quad-mode .msl-hud-top {
+      font-size: 7.5px;
+      gap: 2px;
+    }
+
+    body.quad-mode .score-val {
+      font-size: 9.5px;
+      min-width: 26px;
+    }
+
+    body.quad-mode .controls-row {
+      padding: 0 2px;
+      gap: 3px;
+    }
+
+    body.quad-mode .stick-zone {
+      width: 52px;
+      height: 52px;
+    }
+
+    body.quad-mode .stick-base {
+      width: 46px;
+      height: 46px;
+    }
+
+    body.quad-mode .stick-knob {
+      width: 19px;
+      height: 19px;
+    }
+
+    body.quad-mode .action-btns {
+      gap: 4px;
+    }
+
+    body.quad-mode .act-btn {
+      height: 42px;
+      border-radius: 10px;
+      font-size: 7.5px;
+    }
+
+    body.quad-mode .act-btn .ic {
+      font-size: 13px;
+    }
+
+    body.quad-mode .btn-fire {
+      width: 44px;
+    }
+
+    body.quad-mode .btn-msl {
+      width: 40px;
+    }
+
+    body.quad-mode .ammo-badge {
+      font-size: 7.5px;
+      padding: 0.5px 3.5px;
+      top: -5px;
+      right: -4px;
     }
 
     .deck-inner {
@@ -113,6 +252,8 @@
 
     #deck-p1 .hud-bar { border-color: rgba(0, 240, 255, 0.50); }
     #deck-p2 .hud-bar { border-color: rgba(255, 46, 147, 0.50); }
+    #deck-p3 .hud-bar { border-color: rgba(57, 255, 20, 0.50); }
+    #deck-p4 .hud-bar { border-color: rgba(255, 184, 0, 0.50); }
 
     .hud-group {
       display: flex;
@@ -131,6 +272,8 @@
     }
     .p1-badge { color: #04131c; background: var(--p1); box-shadow: 0 0 8px var(--p1-glow); }
     .p2-badge { color: #240413; background: var(--p2); box-shadow: 0 0 8px var(--p2-glow); }
+    .p3-badge { color: #051c04; background: var(--p3); box-shadow: 0 0 8px var(--p3-glow); }
+    .p4-badge { color: #241600; background: var(--p4); box-shadow: 0 0 8px var(--p4-glow); }
 
     .lives-txt {
       font-family: var(--mono);
@@ -177,7 +320,7 @@
       text-align: right;
     }
 
-    /* Live Missile Counter & 5s Regeneration Progress Bar */
+    /* Live Missile Counter & Fast 2.2s Regeneration Progress Bar */
     .msl-hud {
       display: flex;
       flex-direction: column;
@@ -255,6 +398,8 @@
 
     #deck-p1 .stick-base { border-color: rgba(0, 240, 255, 0.72); }
     #deck-p2 .stick-base { border-color: rgba(255, 46, 147, 0.72); }
+    #deck-p3 .stick-base { border-color: rgba(57, 255, 20, 0.72); }
+    #deck-p4 .stick-base { border-color: rgba(255, 184, 0, 0.72); }
 
     .stick-knob {
       width: 26px;
@@ -272,6 +417,16 @@
     #deck-p2 .stick-knob {
       background: radial-gradient(circle at 30% 30%, #ffffff, #f9a8d4 45%, #be185d 100%);
       box-shadow: 0 0 12px var(--p2-glow);
+    }
+
+    #deck-p3 .stick-knob {
+      background: radial-gradient(circle at 30% 30%, #ffffff, #a3ff94 45%, #15803d 100%);
+      box-shadow: 0 0 12px var(--p3-glow);
+    }
+
+    #deck-p4 .stick-knob {
+      background: radial-gradient(circle at 30% 30%, #ffffff, #fde047 45%, #b45309 100%);
+      box-shadow: 0 0 12px var(--p4-glow);
     }
 
     .action-btns {
@@ -312,6 +467,14 @@
     #deck-p2 .btn-fire {
       background: linear-gradient(180deg, rgba(255, 46, 147, 0.36), rgba(112, 16, 62, 0.85));
       border-color: rgba(255, 46, 147, 0.90);
+    }
+    #deck-p3 .btn-fire {
+      background: linear-gradient(180deg, rgba(57, 255, 20, 0.34), rgba(16, 86, 22, 0.85));
+      border-color: rgba(57, 255, 20, 0.90);
+    }
+    #deck-p4 .btn-fire {
+      background: linear-gradient(180deg, rgba(255, 184, 0, 0.36), rgba(114, 64, 8, 0.85));
+      border-color: rgba(255, 184, 0, 0.90);
     }
 
     .btn-msl {
@@ -500,6 +663,22 @@
       color: var(--muted);
     }
 
+    .opt-lbl {
+      font-family: var(--mono);
+      font-size: 8px;
+      font-weight: 900;
+      letter-spacing: 1.2px;
+      color: var(--muted);
+      text-align: left;
+      margin-bottom: -4px;
+      padding-left: 3px;
+    }
+
+    .row-flex {
+      display: flex;
+      gap: 6px;
+    }
+
     .seg {
       display: flex;
       background: rgba(5, 7, 16, 0.90);
@@ -616,17 +795,17 @@
     <div class="boss-track"><div class="boss-fill" id="boss-fill-p1"></div></div>
   </div>
 
-  <!-- Player 2 Top Deck (Rotated 180deg — Hot Rose) -->
+  <!-- Player 2 Top Deck (Rotated 180deg — Hot Rose; Top-Right in 3P/4P) -->
   <div id="deck-p2" class="deck-band">
     <div class="deck-inner">
       <div class="hud-bar">
         <div class="hud-group">
-          <span class="p-badge p2-badge" id="tag-p2">P2 ROSE</span>
+          <span class="p-badge p2-badge" id="tag-p2">P2</span>
           <span class="lives-txt" id="lives-p2">♥∞</span>
           <div class="up-badges" id="ups-p2"></div>
         </div>
         <div class="msl-hud">
-          <div class="msl-hud-top"><span id="msl-txt-p2">MSL 10/10</span><span class="msl-cd" id="msl-cd-p2">FULL</span></div>
+          <div class="msl-hud-top"><span id="msl-txt-p2">MSL 25/25</span><span class="msl-cd" id="msl-cd-p2">FULL</span></div>
           <div class="msl-bar"><div class="msl-fill" id="msl-fill-p2"></div></div>
         </div>
         <span class="wave-pill" id="wave-p2">W1</span>
@@ -637,14 +816,42 @@
           <div class="stick-base" id="stick-base-p2"><div class="stick-knob" id="stick-knob-p2"></div></div>
         </div>
         <div class="action-btns">
-          <div class="act-btn btn-msl" id="msl-p2"><span class="ammo-badge" id="ammo-p2">10</span><span class="ic">🚀</span>MSL</div>
+          <div class="act-btn btn-msl" id="msl-p2"><span class="ammo-badge" id="ammo-p2">25</span><span class="ic">🚀</span>MSL</div>
           <div class="act-btn btn-fire" id="fire-p2"><span class="ic">⚡</span>FIRE</div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Player 1 Bottom Deck (Upright — Electric Cyan) -->
+  <!-- Player 3 Top-Left Corner Deck (Rotated 180deg — Acid Lime) -->
+  <div id="deck-p3" class="deck-band hidden-deck">
+    <div class="deck-inner">
+      <div class="hud-bar">
+        <div class="hud-group">
+          <span class="p-badge p3-badge" id="tag-p3">P3</span>
+          <span class="lives-txt" id="lives-p3">♥∞</span>
+          <div class="up-badges" id="ups-p3"></div>
+        </div>
+        <div class="msl-hud">
+          <div class="msl-hud-top"><span id="msl-txt-p3">25/25</span><span class="msl-cd" id="msl-cd-p3">FULL</span></div>
+          <div class="msl-bar"><div class="msl-fill" id="msl-fill-p3"></div></div>
+        </div>
+        <span class="wave-pill" id="wave-p3">W1</span>
+        <span class="score-val" id="score-p3">0</span>
+      </div>
+      <div class="controls-row">
+        <div class="stick-zone" id="stick-zone-p3">
+          <div class="stick-base" id="stick-base-p3"><div class="stick-knob" id="stick-knob-p3"></div></div>
+        </div>
+        <div class="action-btns">
+          <div class="act-btn btn-msl" id="msl-p3"><span class="ammo-badge" id="ammo-p3">25</span><span class="ic">🚀</span>MSL</div>
+          <div class="act-btn btn-fire" id="fire-p3"><span class="ic">⚡</span>FIRE</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Player 1 Bottom Deck (Upright — Electric Cyan; Bottom-Left in 3P/4P) -->
   <div id="deck-p1" class="deck-band">
     <div class="deck-inner">
       <div class="controls-row">
@@ -652,22 +859,50 @@
           <div class="stick-base" id="stick-base-p1"><div class="stick-knob" id="stick-knob-p1"></div></div>
         </div>
         <div class="action-btns">
-          <div class="act-btn btn-msl" id="msl-p1"><span class="ammo-badge" id="ammo-p1">10</span><span class="ic">🚀</span>MSL</div>
+          <div class="act-btn btn-msl" id="msl-p1"><span class="ammo-badge" id="ammo-p1">25</span><span class="ic">🚀</span>MSL</div>
           <div class="act-btn btn-fire" id="fire-p1"><span class="ic">⚡</span>FIRE</div>
         </div>
       </div>
       <div class="hud-bar">
         <div class="hud-group">
-          <span class="p-badge p1-badge">P1 CYAN</span>
+          <span class="p-badge p1-badge">P1</span>
           <span class="lives-txt" id="lives-p1">♥∞</span>
           <div class="up-badges" id="ups-p1"></div>
         </div>
         <div class="msl-hud">
-          <div class="msl-hud-top"><span id="msl-txt-p1">MSL 10/10</span><span class="msl-cd" id="msl-cd-p1">FULL</span></div>
+          <div class="msl-hud-top"><span id="msl-txt-p1">MSL 25/25</span><span class="msl-cd" id="msl-cd-p1">FULL</span></div>
           <div class="msl-bar"><div class="msl-fill" id="msl-fill-p1"></div></div>
         </div>
         <span class="wave-pill" id="wave-p1">W1</span>
         <span class="score-val" id="score-p1">0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Player 4 Bottom-Right Corner Deck (Upright — Solar Amber) -->
+  <div id="deck-p4" class="deck-band hidden-deck">
+    <div class="deck-inner">
+      <div class="controls-row">
+        <div class="stick-zone" id="stick-zone-p4">
+          <div class="stick-base" id="stick-base-p4"><div class="stick-knob" id="stick-knob-p4"></div></div>
+        </div>
+        <div class="action-btns">
+          <div class="act-btn btn-msl" id="msl-p4"><span class="ammo-badge" id="ammo-p4">25</span><span class="ic">🚀</span>MSL</div>
+          <div class="act-btn btn-fire" id="fire-p4"><span class="ic">⚡</span>FIRE</div>
+        </div>
+      </div>
+      <div class="hud-bar">
+        <div class="hud-group">
+          <span class="p-badge p4-badge">P4</span>
+          <span class="lives-txt" id="lives-p4">♥∞</span>
+          <div class="up-badges" id="ups-p4"></div>
+        </div>
+        <div class="msl-hud">
+          <div class="msl-hud-top"><span id="msl-txt-p4">25/25</span><span class="msl-cd" id="msl-cd-p4">FULL</span></div>
+          <div class="msl-bar"><div class="msl-fill" id="msl-fill-p4"></div></div>
+        </div>
+        <span class="wave-pill" id="wave-p4">W1</span>
+        <span class="score-val" id="score-p4">0</span>
       </div>
     </div>
   </div>
@@ -686,15 +921,23 @@
   <!-- Translucent Start Overlay -->
   <div id="start-overlay" class="overlay">
     <div class="card">
-      <div class="card-kicker">NEO-VECTOR SPACE ARCADE • R-TYPE UPGRADES</div>
-      <div class="card-title">ASTRO CLASH // WIREFRAME DUO</div>
+      <div class="card-kicker">NEO-VECTOR SPACE ARCADE • 1–4P R-TYPE UPGRADES</div>
+      <div class="card-title">ASTRO CLASH // WIREFRAME QUAD</div>
       <div class="card-sub">
-        Hold <strong>FIRE</strong> to shoot primary cannons • <strong>TAP</strong> floating upgrade capsules to tractor-beam them • <strong>TAP</strong> any Asteroid, Alien, or Boss to fire one of your <strong>10 regenerating Heat-Seeking Missiles</strong> (1 every 5.0s)!
+        Hold <strong>FIRE</strong> to shoot primary cannons • <strong>TAP</strong> floating upgrade capsules to tractor-beam them • <strong>TAP</strong> any Asteroid, Alien, or Boss to fire one of your <strong>25 fast-regenerating Heat-Seeking Missiles</strong> (1 every 2.2s)!
       </div>
-      <div class="seg" id="seg-mode">
-        <button type="button" data-m="coop" class="active">2P CO-OP</button>
-        <button type="button" data-m="duel">2P DUEL</button>
-        <button type="button" data-m="solo">1P SOLO</button>
+      <div class="opt-lbl">PLAYERS &amp; BATTLE MODE</div>
+      <div class="row-flex">
+        <div class="seg" id="seg-players" style="flex:1.45">
+          <button type="button" data-p="1">1P</button>
+          <button type="button" data-p="2" class="active">2P</button>
+          <button type="button" data-p="3">3P</button>
+          <button type="button" data-p="4">4P</button>
+        </div>
+        <div class="seg" id="seg-mode" style="flex:1">
+          <button type="button" data-m="coop" class="active">CO-OP</button>
+          <button type="button" data-m="duel">DUEL</button>
+        </div>
       </div>
       <div class="toggle-row">
         <button type="button" id="tog-rush" class="tog-btn">💀 BOSS RUSH: OFF</button>
@@ -742,14 +985,14 @@
         <div class="leg-item"><span class="leg-ic">🛰️</span><div><strong>BIT DRONES</strong><br>Twin orbital wingmen firing support bolts</div></div>
         <div class="leg-item"><span class="leg-ic">🔱</span><div><strong>SPREAD</strong><br>Upgrades Single → Twin → 3-Way → 5-Way</div></div>
         <div class="leg-item"><span class="leg-ic">⚡</span><div><strong>WAVE BEAM</strong><br>Piercing laser slices multiple targets</div></div>
-        <div class="leg-item"><span class="leg-ic">🛡️</span><div><strong>AEGIS SHIELD</strong><br>Hex wireframe barrier absorbs 3 hits</div></div>
-        <div class="leg-item"><span class="leg-ic">🚀</span><div><strong>MISSILE RACK</strong><br>Refills ammo + enables Twin Homing Salvo</div></div>
+        <div class="leg-item"><span class="leg-ic">🛡️</span><div><strong>AEGIS SHIELD</strong><br>Hex wireframe barrier absorbs 2 hits</div></div>
+        <div class="leg-item"><span class="leg-ic">🚀</span><div><strong>MISSILE RACK</strong><br>Raises cap to 35 + enables Twin Homing Salvo</div></div>
       </div>
       <div class="leg-item" style="text-align:left">
         <span class="leg-ic">🖐️</span>
         <div>
-          <strong>Touch:</strong> Hold <strong>FIRE</strong> to shoot (zero auto-fire). Tap any upgrade capsule to tractor-beam it (flick centre cores to steal!). Tap any Asteroid, Alien, or Boss to fire a Heat-Seeking Missile (10/10 start, +1 every 5.0s).<br>
-          <strong>Desktop:</strong> P1 WASD + Space/F (Fire) + LShift (Missile) • P2 Arrows + Enter/RShift/Numpad0 (Fire) + Backslash (Missile) • Click canvas to target/collect.
+          <strong>Touch (1–4P):</strong> Hold <strong>FIRE</strong> to shoot. Tap any upgrade capsule to tractor-beam it (flick toward your corner to steal!). Tap any Asteroid, Alien, or Boss in your quadrant to launch a Heat-Seeking Missile (25/25 start, +1 every 2.2s).<br>
+          <strong>Desktop:</strong> P1 WASD + Space/E (Fire) + LShift (Msl) • P2 Arrows + Enter/RShift (Fire) + Backslash (Msl) • P3 IJKL + U (Fire) + O (Msl) • P4 TFGH/Num8456 + R/Num0 (Fire) + Y/Num9 (Msl).
         </div>
       </div>
       <button type="button" id="btn-legend-ok" class="primary-btn">GOT IT</button>
@@ -770,12 +1013,19 @@
         SHIP_DAMP: 0.94,
         RESPAWN_TIME: 2.0,
         INVULN_TIME: 2.2,
-        BASE_MISSILES: 10,
-        RACK_MAX_MISSILES: 14,
-        MSL_REGEN: 5.0,
-        GRAV_MAX_ACCEL: 115, // Strictly well below SHIP_ACCEL (560) so nothing ever gets stuck!
+        BASE_MISSILES: 25,
+        RACK_MAX_MISSILES: 35,
+        MSL_REGEN: 2.2,
+        GRAV_MAX_ACCEL: 115, // Strictly below SHIP_ACCEL (560) so ships never get trapped
         GRAV_SWIRL: 42
       });
+
+      const PLAYER_DEFS = [
+        { id: 0, tag: 'P1', name: 'P1 CYAN',  col: '#00f0ff', rot: false },
+        { id: 1, tag: 'P2', name: 'P2 ROSE',  col: '#ff2e93', rot: true  },
+        { id: 2, tag: 'P3', name: 'P3 LIME',  col: '#39ff14', rot: true  },
+        { id: 3, tag: 'P4', name: 'P4 AMBER', col: '#ffb800', rot: false }
+      ];
 
       const UPGRADE_TYPES = [
         { type: 'FORCE',  code: 'F',  col: '#38bdf8', big: true  },
@@ -912,8 +1162,11 @@
             canvas.height = Math.max(1, Math.floor(vh * this.dpr));
             if (ctx) ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-            const deck = Math.max(96, Math.min(124, Math.floor(vh * 0.14)));
-            this.playTop = Game.settings.gameMode === 'solo' ? 16 : deck;
+            const isQuad = Game.settings.playerCount >= 3;
+            const deck = isQuad
+              ? Math.max(86, Math.min(106, Math.floor(vh * 0.128)))
+              : Math.max(96, Math.min(124, Math.floor(vh * 0.14)));
+            this.playTop = Game.settings.playerCount === 1 ? 16 : deck;
             this.playBot = vh - deck;
             Game.initStars();
           } catch (err) {
@@ -935,7 +1188,8 @@
       const Game = {
         mode: 'menu', // 'menu' | 'playing' | 'paused' | 'gameover'
         settings: {
-          gameMode: 'coop', // 'coop' | 'duel' | 'solo'
+          playerCount: 2,   // 1 | 2 | 3 | 4
+          gameMode: 'coop', // 'coop' | 'duel'
           bossRush: false,
           wingman: true,
           infRespawn: true
@@ -998,15 +1252,23 @@
           this.particles = [];
           this.floats = [];
 
-          const isSolo = this.settings.gameMode === 'solo';
-          document.getElementById('deck-p2').classList.toggle('hidden-deck', isSolo);
+          const pc = this.settings.playerCount;
+          const isSolo = pc === 1;
+          const isQuad = pc >= 3;
+          document.body.classList.toggle('quad-mode', isQuad);
+
+          document.getElementById('deck-p1').classList.remove('hidden-deck');
+          document.getElementById('deck-p2').classList.toggle('hidden-deck', pc < 2);
+          document.getElementById('deck-p3').classList.toggle('hidden-deck', pc < 3);
+          document.getElementById('deck-p4').classList.toggle('hidden-deck', pc < 4);
           View.resize();
 
-          this.players = [
-            this.makePlayer(0, View.w * 0.5, View.playBot - 52, -Math.PI * 0.5)
-          ];
-          if (!isSolo || this.settings.wingman) {
-            this.players.push(this.makePlayer(1, View.w * 0.5, isSolo ? View.playBot - 110 : View.playTop + 52, Math.PI * 0.5));
+          const totalSlots = (isSolo && this.settings.wingman) ? 2 : pc;
+          this.players = [];
+          for (let i = 0; i < totalSlots; i++) {
+            const sp = this.getSpawnPos(i, pc, isSolo);
+            const isAI = (i === 1 && isSolo && this.settings.wingman);
+            this.players.push(this.makePlayer(i, sp.x, sp.y, sp.ang, isAI));
           }
 
           this.spawnCosmicBodies();
@@ -1027,9 +1289,25 @@
           this.syncBossBars();
         },
 
-        makePlayer(id, x, y, ang) {
+        getSpawnPos(id, pc, isSolo) {
+          if (pc <= 2) {
+            if (id === 0) return { x: View.w * 0.5, y: View.playBot - 52, ang: -Math.PI * 0.5 };
+            return { x: View.w * 0.5, y: isSolo ? View.playBot - 110 : View.playTop + 52, ang: Math.PI * 0.5 };
+          }
+          // 3P / 4P corner spawns aligned to each player's corner control pod
+          if (id === 0) return { x: View.w * 0.28, y: View.playBot - 48, ang: -Math.PI * 0.5 };
+          if (id === 1) return { x: View.w * 0.72, y: View.playTop + 48, ang:  Math.PI * 0.5 };
+          if (id === 2) return { x: View.w * 0.28, y: View.playTop + 48, ang:  Math.PI * 0.5 };
+          return              { x: View.w * 0.72, y: View.playBot - 48, ang: -Math.PI * 0.5 };
+        },
+
+        makePlayer(id, x, y, ang, isAI) {
+          const def = PLAYER_DEFS[id] || PLAYER_DEFS[0];
           return {
             id, x, y, vx: 0, vy: 0, ang,
+            isAI: !!isAI,
+            col: def.col,
+            rot: def.rot,
             alive: true,
             respawnT: 0,
             invuln: 2.2,
@@ -1039,7 +1317,7 @@
             missiles: CFG.BASE_MISSILES,
             maxMissiles: CFG.BASE_MISSILES,
             mslRegenT: CFG.MSL_REGEN,
-            // Permanent R-Type Upgrades (stay until destroyed!)
+            // Permanent R-Type Upgrades (stay until destroyed)
             forceLevel: 0, // 0, 1, 2
             bits: false,
             spread: 1,     // 1..4
@@ -1053,7 +1331,6 @@
         spawnCosmicBodies() {
           this.bodies = [];
           const midY = (View.playTop + View.playBot) * 0.5;
-          // 1 Moving Planet + 1 Moving Black Hole
           const planetStyles = [
             { colA: '#38bdf8', colB: '#312e81', ring: '#67e8f9' },
             { colA: '#fb923c', colB: '#7c2d12', ring: null },
@@ -1090,12 +1367,8 @@
           const rockCount = isDemo ? 5 : (bossWave ? 4 : Math.min(10, 4 + this.wave));
           const alienCount = isDemo ? 2 : (bossWave ? 2 : Math.min(7, 1 + Math.floor(this.wave * 0.85)));
 
-          for (let i = 0; i < rockCount; i++) {
-            this.spawnAsteroid(3, null, null);
-          }
-          for (let i = 0; i < alienCount; i++) {
-            this.spawnAlien();
-          }
+          for (let i = 0; i < rockCount; i++) this.spawnAsteroid(3, null, null);
+          for (let i = 0; i < alienCount; i++) this.spawnAlien();
 
           if (bossWave) {
             this.spawnBoss();
@@ -1163,10 +1436,11 @@
 
         spawnBoss() {
           const idx = this.settings.bossRush ? ((this.wave - 1) % 3) : (Math.floor((this.wave / 3) - 1) % 3);
+          const pScale = 1 + Math.max(0, this.players.length - 2) * 0.28;
           const defs = [
-            { id: 'titan', name: 'TITAN DREADNOUGHT', hp: 55 + this.wave * 8, col: '#ff2a55' },
-            { id: 'leviathan', name: 'SINGULARITY LEVIATHAN', hp: 65 + this.wave * 9, col: '#a855f7' },
-            { id: 'hydra', name: 'HYPER-HYDRA OVERLORD', hp: 75 + this.wave * 10, col: '#facc15' }
+            { id: 'titan', name: 'TITAN DREADNOUGHT', hp: Math.round((55 + this.wave * 8) * pScale), col: '#ff2a55' },
+            { id: 'leviathan', name: 'SINGULARITY LEVIATHAN', hp: Math.round((65 + this.wave * 9) * pScale), col: '#a855f7' },
+            { id: 'hydra', name: 'HYPER-HYDRA OVERLORD', hp: Math.round((75 + this.wave * 10) * pScale), col: '#facc15' }
           ];
           const d = defs[idx];
           this.boss = {
@@ -1193,7 +1467,7 @@
           p.fireCD = Math.max(0.09, 0.19 - p.turbo * 0.035);
           Sound.laser(p.beam);
 
-          const col = p.id === 0 ? '#00f0ff' : '#ff2e93';
+          const col = p.col;
           const spd = p.beam ? 540 : 440;
           const addShot = (x, y, ang, dmg, pierce, r) => {
             this.bullets.push({
@@ -1215,7 +1489,6 @@
             for (const a of [-0.30, -0.15, 0, 0.15, 0.30]) addShot(nx, ny, p.ang + a, p.beam ? 2 : 1, p.beam, 3.5);
           }
 
-          // R-Type Force Pod bonus plasma bolts
           if (p.forceLevel > 0) {
             const fx = p.x + Math.cos(p.ang) * 28, fy = p.y + Math.sin(p.ang) * 28;
             addShot(fx, fy, p.ang, 1.5, true, 4.5);
@@ -1225,7 +1498,6 @@
             }
           }
 
-          // R-Type Bit Drones parallel support pulses
           if (p.bits) {
             const px = -Math.sin(p.ang) * 24, py = Math.cos(p.ang) * 24;
             addShot(p.x + px, p.y + py, p.ang, 1, false, 3);
@@ -1237,7 +1509,7 @@
           const p = this.players[pIdx];
           if (!p || !p.alive) return false;
           if (p.missiles <= 0) {
-            this.addFloat(p.x, p.y - 22, 'RECHARGING', '#f59e0b', p.id === 1);
+            this.addFloat(p.x, p.y - 22, 'RECHARGING', '#f59e0b', p.rot);
             return false;
           }
           const tgt = targetObj || this.findNearestHostile(p.x, p.y);
@@ -1247,7 +1519,7 @@
           p.missiles--;
           Sound.lock();
           Sound.vibrate(14);
-          this.reticles.push({ target: tgt, col: p.id === 0 ? '#00f0ff' : '#ff2e93', life: 0.75 });
+          this.reticles.push({ target: tgt, col: p.col, life: 0.75 });
 
           const count = p.twinMsl ? 2 : 1;
           for (let k = 0; k < count; k++) {
@@ -1308,14 +1580,14 @@
           else if (up.type === 'SHIELD') p.shieldHp = 2;
           else if (up.type === 'MSL+') {
             p.maxMissiles = CFG.RACK_MAX_MISSILES;
-            p.missiles = Math.min(p.maxMissiles, p.missiles + 4);
+            p.missiles = Math.min(p.maxMissiles, p.missiles + 8);
             p.twinMsl = true;
           }
           else if (up.type === 'TURBO') p.turbo = Math.min(2, p.turbo + 1);
           else if (up.type === '1UP') { if (!this.settings.infRespawn) p.lives++; p.score += 500; }
 
           p.score += 100;
-          this.addFloat(p.x, p.y - 20, `${up.type}!`, up.col, p.id === 1);
+          this.addFloat(p.x, p.y - 20, `${up.type}!`, up.col, p.rot);
           this.syncHUD();
         },
 
@@ -1330,15 +1602,15 @@
             return;
           }
 
-          // Ship destroyed -> lose R-Type upgrades & enter 2.0s respawn!
+          // Ship destroyed -> reset R-Type upgrades & enter 2.0s respawn
           p.alive = false;
           p.forceLevel = 0; p.bits = false; p.spread = 1; p.beam = false;
           p.shieldHp = 0; p.twinMsl = false; p.turbo = 0;
           Sound.crunch(true);
           Sound.vibrate([30, 30, 50]);
           this.shake = 12;
-          this.rings.push({ x: p.x, y: p.y, r: 8, maxR: 58, col: p.id === 0 ? '#00f0ff' : '#ff2e93', life: 1 });
-          this.addParticles(p.x, p.y, p.id === 0 ? '#00f0ff' : '#ff2e93', 28, 190);
+          this.rings.push({ x: p.x, y: p.y, r: 8, maxR: 58, col: p.col, life: 1 });
+          this.addParticles(p.x, p.y, p.col, 28, 190);
 
           if (this.settings.gameMode === 'duel') {
             p.score = Math.max(0, p.score - 250);
@@ -1368,7 +1640,6 @@
             const nx = dx / d, ny = dy / d;
             const minSafe = bd.r + 18;
             if (d < minSafe) {
-              // Soft radial repulsion + tangential orbital slingshot: NEVER gets stuck!
               ent.vx += (-nx * 140 - ny * 75) * dt;
               ent.vy += (-ny * 140 + nx * 75) * dt;
             } else {
@@ -1386,13 +1657,11 @@
         update(dt) {
           if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 26);
 
-          // Twinkling parallax starfield
           for (const st of this.stars) {
             st.y += st.spd * dt;
             if (st.y > View.h) { st.y = 0; st.x = Math.random() * View.w; }
           }
 
-          // Moving Planets & Black Holes
           for (const bd of this.bodies) {
             bd.spin += dt * (bd.kind === 'blackhole' ? 2.2 : 0.45);
             bd.x += bd.vx * dt;
@@ -1401,23 +1670,24 @@
             if (bd.y < View.playTop + 55 || bd.y > View.playBot - 55) bd.vy *= -1;
           }
 
-          // Players Movement, Respawn & Auto-Fire
           for (let i = 0; i < this.players.length; i++) {
             const p = this.players[i];
             if (!p.alive) {
               if (p.respawnT > 0) {
                 p.respawnT -= dt;
                 if (p.respawnT <= 0) {
+                  const sp = this.getSpawnPos(p.id, this.settings.playerCount, this.settings.playerCount === 1);
                   p.alive = true;
                   p.invuln = CFG.INVULN_TIME;
                   p.vx = 0; p.vy = 0;
-                  p.x = View.w * 0.5;
-                  p.y = p.id === 0 ? View.playBot - 52 : (this.settings.gameMode === 'solo' ? View.playBot - 110 : View.playTop + 52);
+                  p.x = sp.x;
+                  p.y = sp.y;
+                  p.ang = sp.ang;
                   p.maxMissiles = CFG.BASE_MISSILES;
                   p.missiles = CFG.BASE_MISSILES;
                   p.mslRegenT = CFG.MSL_REGEN;
                   Sound.respawn();
-                  this.rings.push({ x: p.x, y: p.y, r: 42, maxR: 8, col: p.id === 0 ? '#00f0ff' : '#ff2e93', life: 0.6 });
+                  this.rings.push({ x: p.x, y: p.y, r: 42, maxR: 8, col: p.col, life: 0.6 });
                   this.syncHUD();
                 }
               }
@@ -1427,7 +1697,7 @@
             if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
             if (p.fireCD > 0) p.fireCD = Math.max(0, p.fireCD - dt);
 
-            // Regenerate 1 Heat-Seeking Missile every 5.0 seconds when below max capacity
+            // Regenerate 1 Heat-Seeking Missile every 2.2 seconds when below max capacity
             if (p.missiles < p.maxMissiles) {
               p.mslRegenT -= dt;
               if (p.mslRegenT <= 0) {
@@ -1439,8 +1709,8 @@
               p.mslRegenT = CFG.MSL_REGEN;
             }
 
-            const isAI = (this.mode === 'menu') || (i === 1 && this.settings.gameMode === 'solo');
-            let mv = isAI ? this.getAIMove(p) : Input.getMoveVec(i);
+            const isAI = (this.mode === 'menu') || p.isAI;
+            const mv = isAI ? this.getAIMove(p) : Input.getMoveVec(i);
             const mLen = Math.hypot(mv.x, mv.y);
             const maxSpd = CFG.SHIP_MAX_SPD * (1 + p.turbo * 0.16);
             if (mLen > 0.12) {
@@ -1459,12 +1729,10 @@
             p.x = Math.max(18, Math.min(View.w - 18, p.x + p.vx * dt));
             p.y = Math.max(View.playTop + 18, Math.min(View.playBot - 18, p.y + p.vy * dt));
 
-            // STRICT MANUAL FIRE: Human players only fire while actively pressing FIRE
             if (isAI || Input.isFiring(i)) {
               this.fireShip(p);
             }
 
-            // Collect Upgrades & Energy Crystals by flying over them
             for (let k = this.upgrades.length - 1; k >= 0; k--) {
               if (Math.hypot(this.upgrades[k].x - p.x, this.upgrades[k].y - p.y) < 28) {
                 this.claimUpgrade(k, p.id);
@@ -1480,7 +1748,6 @@
             }
           }
 
-          // Mothership Spawn Timer
           if (this.mode === 'playing' && !this.mothership && !this.boss) {
             this.mothershipTimer -= dt;
             if (this.mothershipTimer <= 0) {
@@ -1489,7 +1756,6 @@
             }
           }
 
-          // Update Mothership
           if (this.mothership) {
             const ms = this.mothership;
             ms.x += ms.vx * dt;
@@ -1507,7 +1773,6 @@
             if ((ms.vx > 0 && ms.x > View.w + 60) || (ms.vx < 0 && ms.x < -60)) this.mothership = null;
           }
 
-          // Update Boss
           if (this.boss) {
             const bs = this.boss;
             bs.spin += dt * 1.8;
@@ -1536,7 +1801,6 @@
             }
           }
 
-          // Update Asteroids
           for (let i = this.asteroids.length - 1; i >= 0; i--) {
             const as = this.asteroids[i];
             this.applyGravity(as, dt, 0.85);
@@ -1550,7 +1814,6 @@
 
             for (const p of this.players) {
               if (!p.alive) continue;
-              // Force Pod rams small asteroids!
               if (p.forceLevel > 0 && as.size === 1) {
                 const fx = p.x + Math.cos(p.ang) * 26, fy = p.y + Math.sin(p.ang) * 26;
                 if (Math.hypot(fx - as.x, fy - as.y) < as.r + 12) {
@@ -1564,7 +1827,6 @@
             }
           }
 
-          // Update Aliens
           for (let i = this.aliens.length - 1; i >= 0; i--) {
             const al = this.aliens[i];
             al.phase += dt * 3.5;
@@ -1572,7 +1834,12 @@
               al.x += al.vx * dt;
               al.y += Math.sin(al.phase) * 48 * dt;
             } else {
-              const tgt = this.players[0];
+              let tgt = null, bestD = Infinity;
+              for (const pl of this.players) {
+                if (!pl.alive) continue;
+                const dist = Math.hypot(pl.x - al.x, pl.y - al.y);
+                if (dist < bestD) { bestD = dist; tgt = pl; }
+              }
               if (tgt && tgt.alive) {
                 const a = Math.atan2(tgt.y - al.y, tgt.x - al.x);
                 al.vx += Math.cos(a) * 65 * dt;
@@ -1608,7 +1875,6 @@
             }
           }
 
-          // Player Bullets
           for (let i = this.bullets.length - 1; i >= 0; i--) {
             const b = this.bullets[i];
             b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
@@ -1617,7 +1883,6 @@
             if (dead) this.bullets.splice(i, 1);
           }
 
-          // Heat-Seeking Missiles
           for (let i = this.missiles.length - 1; i >= 0; i--) {
             const m = this.missiles[i];
             m.life -= dt;
@@ -1649,7 +1914,6 @@
             }
           }
 
-          // Enemy Bullets (Force Pod absorbs them!)
           for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
             const eb = this.enemyBullets[i];
             eb.x += eb.vx * dt; eb.y += eb.vy * dt; eb.life -= dt;
@@ -1673,7 +1937,6 @@
             if (dead) this.enemyBullets.splice(i, 1);
           }
 
-          // Upgrades, Crystals & VFX Decay
           for (let i = this.upgrades.length - 1; i >= 0; i--) {
             const u = this.upgrades[i];
             u.x += u.vx * dt; u.y += u.vy * dt; u.life -= dt; u.pulse += dt * 6;
@@ -1691,7 +1954,6 @@
           for (let i = this.particles.length - 1; i >= 0; i--) { const pt = this.particles[i]; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vx *= 0.93; pt.vy *= 0.93; pt.life -= dt; if (pt.life <= 0) this.particles.splice(i, 1); }
           for (let i = this.floats.length - 1; i >= 0; i--) { this.floats[i].y -= 24 * dt; this.floats[i].life -= dt; if (this.floats[i].life <= 0) this.floats.splice(i, 1); }
 
-          // Wave Progression
           if (this.mode === 'playing' && this.asteroids.length === 0 && this.aliens.length === 0 && !this.boss) {
             this.waveClearT += dt;
             if (this.waveClearT >= 1.5) this.startWave(this.wave + 1);
@@ -1703,7 +1965,6 @@
         },
 
         checkPlayerProjectileHit(x, y, r, dmg, owner, pierce) {
-          // 1. Asteroids
           for (let i = this.asteroids.length - 1; i >= 0; i--) {
             const as = this.asteroids[i];
             if (Math.hypot(as.x - x, as.y - y) < as.r + r) {
@@ -1713,7 +1974,6 @@
               if (!pierce) return true;
             }
           }
-          // 2. Aliens
           for (let i = this.aliens.length - 1; i >= 0; i--) {
             const al = this.aliens[i];
             if (Math.hypot(al.x - x, al.y - y) < al.r + r) {
@@ -1730,7 +1990,6 @@
               if (!pierce) return true;
             }
           }
-          // 3. Mothership
           if (this.mothership && Math.hypot(this.mothership.x - x, this.mothership.y - y) < this.mothership.r + r) {
             this.mothership.hp -= dmg;
             this.addParticles(x, y, '#facc15', 7, 110);
@@ -1741,13 +2000,11 @@
               this.shake = 14;
               this.rings.push({ x: mx, y: my, r: 8, maxR: 76, col: '#facc15', life: 1 });
               if (this.players[owner]) this.players[owner].score += 800;
-              // Guaranteed 2-3 BIG R-Type Upgrades!
               for (let k = 0; k < 3; k++) this.spawnUpgrade(mx + (k - 1) * 28, my, true);
               this.syncHUD();
             }
             return true;
           }
-          // 4. Sector Boss
           if (this.boss && Math.hypot(this.boss.x - x, this.boss.y - y) < this.boss.r + r) {
             this.boss.hp -= dmg;
             this.addParticles(x, y, '#ff2a55', 7, 120);
@@ -1796,10 +2053,12 @@
 
         endSession() {
           this.mode = 'gameover';
-          const s1 = this.players[0] ? this.players[0].score : 0;
-          const s2 = this.players[1] ? this.players[1].score : 0;
+          const summary = this.players.map((p) => {
+            const def = PLAYER_DEFS[p.id] || PLAYER_DEFS[0];
+            return `${p.isAI ? 'AI' : def.tag}: ${p.score}`;
+          }).join(' • ');
           document.getElementById('go-title').textContent = `WAVE ${this.wave} REACHED`;
-          document.getElementById('go-sub').textContent = `P1 CYAN: ${s1} • P2 ROSE: ${s2}`;
+          document.getElementById('go-sub').textContent = summary;
           document.getElementById('gameover-overlay').classList.remove('hidden');
         },
 
@@ -1833,7 +2092,6 @@
         render() {
           if (!ctx) return;
 
-          // Deep obsidian space + subtle nebula clouds
           ctx.fillStyle = '#05070e';
           ctx.fillRect(0, 0, View.w, View.h);
 
@@ -1849,7 +2107,6 @@
           ctx.fillStyle = g2;
           ctx.fillRect(0, 0, View.w, View.h);
 
-          // Twinkling parallax starfield
           for (const st of this.stars) {
             ctx.fillStyle = `rgba(226, 232, 240, ${0.35 + Math.sin(this.time * 3 + st.ph) * 0.35})`;
             ctx.fillRect(st.x, st.y, st.r, st.r);
@@ -1858,7 +2115,7 @@
           ctx.save();
           if (this.shake > 0) ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
 
-          // 1. Moving Planets & Black Holes (with Dotted Gravity Rings)
+          // 1. Moving Planets & Black Holes
           for (const bd of this.bodies) {
             ctx.save();
             ctx.translate(bd.x, bd.y);
@@ -2120,12 +2377,11 @@
         },
 
         drawWireframeShip(p) {
-          const col = p.id === 0 ? '#00f0ff' : '#ff2e93';
+          const col = p.col;
           ctx.save();
           ctx.translate(p.x, p.y);
           ctx.rotate(p.ang);
 
-          // Animated wireframe thrust plume
           if (Math.hypot(p.vx, p.vy) > 25) {
             ctx.strokeStyle = '#facc15';
             ctx.lineWidth = 2;
@@ -2136,7 +2392,6 @@
             ctx.stroke();
           }
 
-          // Multi-layered Neon Wireframe Starfighter
           ctx.fillStyle = 'rgba(5, 7, 14, 0.78)';
           ctx.strokeStyle = col;
           ctx.lineWidth = 2.2;
@@ -2149,14 +2404,12 @@
           ctx.fill();
           ctx.stroke();
 
-          // Cockpit inner wireframe
           ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 1.2;
           ctx.beginPath();
           ctx.moveTo(7, 0); ctx.lineTo(-3, -4); ctx.lineTo(-3, 4); ctx.closePath();
           ctx.stroke();
 
-          // R-Type Force Pod mounted on nose!
           if (p.forceLevel > 0) {
             ctx.strokeStyle = p.forceLevel >= 2 ? '#facc15' : '#38bdf8';
             ctx.lineWidth = 2;
@@ -2165,7 +2418,6 @@
             ctx.stroke();
           }
 
-          // R-Type Bit Drones flanking wings!
           if (p.bits) {
             ctx.strokeStyle = '#a855f7';
             ctx.lineWidth = 1.8;
@@ -2176,7 +2428,6 @@
             }
           }
 
-          // Rotating Hexagonal Aegis Shield
           if (p.shieldHp > 0) {
             ctx.rotate(this.time * 2.5);
             ctx.strokeStyle = '#34d399';
@@ -2197,7 +2448,7 @@
           const show = !!(this.boss && this.mode === 'playing');
           ['p1', 'p2'].forEach((k) => {
             const w = document.getElementById(`boss-bar-${k}`);
-            w.classList.toggle('show', show && !(k === 'p2' && this.settings.gameMode === 'solo'));
+            w.classList.toggle('show', show && !(k === 'p2' && this.settings.playerCount === 1));
             if (show) {
               document.getElementById(`boss-lbl-${k}`).textContent = `${this.boss.name}`;
               document.getElementById(`boss-fill-${k}`).style.width = `${Math.max(0, (this.boss.hp / this.boss.maxHp) * 100)}%`;
@@ -2206,38 +2457,51 @@
         },
 
         syncHUD() {
+          const isQuad = this.settings.playerCount >= 3;
           for (let i = 0; i < this.players.length; i++) {
             const p = this.players[i];
-            const k = i === 0 ? 'p1' : 'p2';
-            document.getElementById(`score-${k}`).textContent = p.score;
-            document.getElementById(`wave-${k}`).textContent = `W${this.wave}`;
-            document.getElementById(`ammo-${k}`).textContent = p.missiles;
-            document.getElementById(`msl-txt-${k}`).textContent = `MSL ${p.missiles}/${p.maxMissiles}`;
+            const k = `p${i + 1}`;
+            const tagEl = document.getElementById(`tag-${k}`);
+            if (tagEl && i === 1) tagEl.textContent = p.isAI ? 'AI' : 'P2';
+            const scEl = document.getElementById(`score-${k}`);
+            if (!scEl) continue;
+            scEl.textContent = p.score;
+            const wvEl = document.getElementById(`wave-${k}`);
+            if (wvEl) wvEl.textContent = `W${this.wave}`;
+            const amEl = document.getElementById(`ammo-${k}`);
+            if (amEl) amEl.textContent = p.missiles;
+            const mtEl = document.getElementById(`msl-txt-${k}`);
+            if (mtEl) mtEl.textContent = isQuad ? `${p.missiles}/${p.maxMissiles}` : `MSL ${p.missiles}/${p.maxMissiles}`;
 
             const cdEl = document.getElementById(`msl-cd-${k}`);
             const fillEl = document.getElementById(`msl-fill-${k}`);
             if (p.missiles < p.maxMissiles) {
-              cdEl.textContent = `${Math.max(0.1, p.mslRegenT).toFixed(1)}s`;
+              if (cdEl) cdEl.textContent = `${Math.max(0.1, p.mslRegenT).toFixed(1)}s`;
               const pct = Math.max(0, Math.min(100, ((CFG.MSL_REGEN - p.mslRegenT) / CFG.MSL_REGEN) * 100));
-              fillEl.style.width = `${pct}%`;
+              if (fillEl) fillEl.style.width = `${pct}%`;
             } else {
-              cdEl.textContent = 'FULL';
-              fillEl.style.width = '100%';
+              if (cdEl) cdEl.textContent = 'FULL';
+              if (fillEl) fillEl.style.width = '100%';
             }
 
-            document.getElementById(`lives-${k}`).textContent = !p.alive
-              ? `WARP ${Math.max(0, p.respawnT).toFixed(1)}s`
-              : (this.settings.infRespawn || this.settings.gameMode === 'duel' ? '♥∞' : `♥${p.lives}`);
+            const lvEl = document.getElementById(`lives-${k}`);
+            if (lvEl) {
+              lvEl.textContent = !p.alive
+                ? `${Math.max(0, p.respawnT).toFixed(1)}s`
+                : (this.settings.infRespawn || this.settings.gameMode === 'duel' ? '♥∞' : `♥${p.lives}`);
+            }
 
             const ups = document.getElementById(`ups-${k}`);
-            let html = '';
-            if (p.forceLevel > 0) html += `<span class="up-pill">F${p.forceLevel}</span>`;
-            if (p.bits) html += `<span class="up-pill">B</span>`;
-            if (p.spread > 1) html += `<span class="up-pill">S${p.spread}</span>`;
-            if (p.beam) html += `<span class="up-pill">W</span>`;
-            if (p.shieldHp > 0) html += `<span class="up-pill">SH</span>`;
-            if (p.turbo > 0) html += `<span class="up-pill">T</span>`;
-            ups.innerHTML = html;
+            if (ups) {
+              let html = '';
+              if (p.forceLevel > 0) html += `<span class="up-pill">F${p.forceLevel}</span>`;
+              if (p.bits) html += `<span class="up-pill">B</span>`;
+              if (p.spread > 1) html += `<span class="up-pill">S${p.spread}</span>`;
+              if (p.beam) html += `<span class="up-pill">W</span>`;
+              if (p.shieldHp > 0) html += `<span class="up-pill">SH</span>`;
+              if (p.turbo > 0) html += `<span class="up-pill">T</span>`;
+              ups.innerHTML = html;
+            }
           }
         },
 
@@ -2262,22 +2526,40 @@
       };
 
       /* ============================================================
-         10. MULTI-TOUCH INPUT, FLICK-TO-STEAL & TAP-TO-LOCK
+         10. 1–4P MULTI-TOUCH INPUT, FLICK-TO-STEAL & TAP-TO-LOCK
       ============================================================ */
       const Input = {
-        sticks: [{ id: null, x: 0, y: 0, cx: 0, cy: 0 }, { id: null, x: 0, y: 0, cx: 0, cy: 0 }],
-        firing: [false, false],
-        dragUp: new Map(), // pointerId -> { upObj, sx, sy }
+        sticks: [
+          { id: null, x: 0, y: 0, cx: 0, cy: 0 },
+          { id: null, x: 0, y: 0, cx: 0, cy: 0 },
+          { id: null, x: 0, y: 0, cx: 0, cy: 0 },
+          { id: null, x: 0, y: 0, cx: 0, cy: 0 }
+        ],
+        firing: [false, false, false, false],
+        dragUp: new Map(),
         keys: {},
+
+        getQuadrantOwner(x, y) {
+          const pc = Game.settings.playerCount;
+          if (pc === 1) return 0;
+          const isBot = y >= View.h * 0.5;
+          if (pc === 2) return isBot ? 0 : 1;
+          const isLeft = x < View.w * 0.5;
+          if (isBot && isLeft) return 0;      // P1 Bottom-Left
+          if (!isBot && !isLeft) return 1;    // P2 Top-Right
+          if (!isBot && isLeft) return 2;     // P3 Top-Left
+          return pc >= 4 ? 3 : 0;             // P4 Bottom-Right (or P1 if 3P)
+        },
 
         init() {
           const bindStick = (idx, zoneId, baseId, knobId, rot180) => {
             const zone = document.getElementById(zoneId);
             const base = document.getElementById(baseId);
             const knob = document.getElementById(knobId);
-            const maxR = 23;
+            if (!zone || !base || !knob) return;
 
             const move = (cx, cy) => {
+              const maxR = Game.settings.playerCount >= 3 ? 16 : 23;
               let dx = cx - this.sticks[idx].cx;
               let dy = cy - this.sticks[idx].cy;
               const d = Math.hypot(dx, dy);
@@ -2310,28 +2592,33 @@
 
           bindStick(0, 'stick-zone-p1', 'stick-base-p1', 'stick-knob-p1', false);
           bindStick(1, 'stick-zone-p2', 'stick-base-p2', 'stick-knob-p2', true);
+          bindStick(2, 'stick-zone-p3', 'stick-base-p3', 'stick-knob-p3', true);
+          bindStick(3, 'stick-zone-p4', 'stick-base-p4', 'stick-knob-p4', false);
 
           const bindFire = (id, idx) => {
             const el = document.getElementById(id);
+            if (!el) return;
             el.addEventListener('pointerdown', (e) => { e.preventDefault(); Sound.unlock(); this.firing[idx] = true; el.classList.add('pressed'); });
             const off = () => { this.firing[idx] = false; el.classList.remove('pressed'); };
             el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off);
           };
           bindFire('fire-p1', 0);
           bindFire('fire-p2', 1);
+          bindFire('fire-p3', 2);
+          bindFire('fire-p4', 3);
 
-          document.getElementById('msl-p1').addEventListener('pointerdown', (e) => { e.preventDefault(); Sound.unlock(); Game.launchMissile(0, null); });
-          document.getElementById('msl-p2').addEventListener('pointerdown', (e) => { e.preventDefault(); Sound.unlock(); Game.launchMissile(1, null); });
+          ['msl-p1', 'msl-p2', 'msl-p3', 'msl-p4'].forEach((id, idx) => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('pointerdown', (e) => { e.preventDefault(); Sound.unlock(); Game.launchMissile(idx, null); });
+          });
 
           // Direct Canvas Tap-to-Collect Upgrades & Tap-to-Lock Heat-Seeking Missiles
           canvas.addEventListener('pointerdown', (e) => {
             e.preventDefault(); Sound.unlock();
             if (Game.mode !== 'playing') return;
             const x = e.clientX, y = e.clientY;
-            const isSolo = Game.settings.gameMode === 'solo';
-            const sideOwner = isSolo ? 0 : (y >= View.h * 0.5 ? 0 : 1);
+            const sideOwner = this.getQuadrantOwner(x, y);
 
-            // 1. Check Upgrade Capsules (>= 48px generous tap hitbox)
             for (let i = Game.upgrades.length - 1; i >= 0; i--) {
               const up = Game.upgrades[i];
               if (Math.hypot(up.x - x, up.y - y) < 36) {
@@ -2340,7 +2627,6 @@
               }
             }
 
-            // 2. Check Hostile Targets (Boss, Mothership, Aliens, Asteroids) -> Fire Heat-Seeking Missile!
             let hitTarget = null;
             if (Game.boss && Math.hypot(Game.boss.x - x, Game.boss.y - y) < Game.boss.r + 22) hitTarget = Game.boss;
             else if (Game.mothership && Math.hypot(Game.mothership.x - x, Game.mothership.y - y) < Game.mothership.r + 22) hitTarget = Game.mothership;
@@ -2366,26 +2652,41 @@
             this.dragUp.delete(e.pointerId);
             const idx = Game.upgrades.indexOf(d.up);
             if (idx === -1) return;
-            const dy = e.clientY - d.sy;
+            const dx = e.clientX - d.sx, dy = e.clientY - d.sy;
             let owner = d.sideOwner;
-            if (Game.settings.gameMode !== 'solo' && Math.abs(dy) > 16) {
-              owner = dy > 0 ? 0 : 1; // Flick down -> P1, Flick up -> P2!
+            if (Game.settings.playerCount >= 2 && Math.hypot(dx, dy) > 18) {
+              owner = this.getQuadrantOwner(View.w * 0.5 + dx * 4, View.h * 0.5 + dy * 4);
             }
             Game.claimUpgrade(idx, owner);
           };
           canvas.addEventListener('pointerup', endCanvasPtr);
           canvas.addEventListener('pointercancel', endCanvasPtr);
 
-          // Desktop Keyboard
+          // Desktop Keyboard (1–4 Players, collision-free bindings)
           window.addEventListener('keydown', (e) => {
             this.keys[e.code] = true;
             if (Game.mode !== 'playing') return;
             if (e.code === 'ShiftLeft') Game.launchMissile(0, null);
-            if (e.code === 'Backslash') Game.launchMissile(1, null);
+            if (e.code === 'Backslash' && Game.settings.playerCount >= 2) Game.launchMissile(1, null);
+            if (e.code === 'KeyO' && Game.settings.playerCount >= 3) Game.launchMissile(2, null);
+            if ((e.code === 'KeyY' || e.code === 'Numpad9') && Game.settings.playerCount >= 4) Game.launchMissile(3, null);
           });
           window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
+          window.addEventListener('blur', () => {
+            this.keys = {};
+            this.firing = [false, false, false, false];
+            for (const st of this.sticks) { st.id = null; st.x = 0; st.y = 0; }
+          });
 
           // Menu & Settings
+          document.querySelectorAll('#seg-players button').forEach((b) => {
+            b.addEventListener('click', () => {
+              document.querySelectorAll('#seg-players button').forEach((x) => x.classList.toggle('active', x === b));
+              Game.settings.playerCount = Number(b.dataset.p);
+              Game.initSession(true);
+            });
+          });
+
           document.querySelectorAll('#seg-mode button').forEach((b) => {
             b.addEventListener('click', () => {
               document.querySelectorAll('#seg-mode button').forEach((x) => x.classList.toggle('active', x === b));
@@ -2402,7 +2703,7 @@
             });
           };
           bindTog('tog-rush', () => Game.settings.bossRush, (v) => { Game.settings.bossRush = v; }, (v) => `💀 BOSS RUSH: ${v ? 'ON' : 'OFF'}`);
-          bindTog('tog-wing', () => Game.settings.wingman, (v) => { Game.settings.wingman = v; }, (v) => `🤖 1P WINGMAN: ${v ? 'ON' : 'OFF'}`);
+          bindTog('tog-wing', () => Game.settings.wingman, (v) => { Game.settings.wingman = v; Game.initSession(true); }, (v) => `🤖 1P WINGMAN: ${v ? 'ON' : 'OFF'}`);
           bindTog('tog-inf',  () => Game.settings.infRespawn, (v) => { Game.settings.infRespawn = v; }, (v) => `♾️ RESPAWN: ${v ? 'ON' : 'OFF'}`);
 
           bindTog('p-tog-audio', () => Sound.enabled, (v) => { Sound.enabled = v; }, (v) => `🔊 AUDIO: ${v ? 'ON' : 'OFF'}`);
@@ -2442,9 +2743,11 @@
 
         isFiring(idx) {
           if (this.firing[idx]) return true;
-          return idx === 0
-            ? !!(this.keys['Space'] || this.keys['KeyF'])
-            : !!(this.keys['Enter'] || this.keys['ShiftRight'] || this.keys['Numpad0']);
+          if (idx === 0) return !!(this.keys['Space'] || this.keys['KeyE']);
+          if (idx === 1) return !!(this.keys['Enter'] || this.keys['ShiftRight']);
+          if (idx === 2) return !!this.keys['KeyU'];
+          if (idx === 3) return !!(this.keys['KeyR'] || this.keys['Numpad0']);
+          return false;
         },
 
         getMoveVec(idx) {
@@ -2454,11 +2757,27 @@
             if (this.keys['KeyD']) x += 1;
             if (this.keys['KeyW']) y -= 1;
             if (this.keys['KeyS']) y += 1;
-          } else {
+            if (Game.settings.playerCount === 1) {
+              if (this.keys['ArrowLeft']) x -= 1;
+              if (this.keys['ArrowRight']) x += 1;
+              if (this.keys['ArrowUp']) y -= 1;
+              if (this.keys['ArrowDown']) y += 1;
+            }
+          } else if (idx === 1) {
             if (this.keys['ArrowLeft']) x -= 1;
             if (this.keys['ArrowRight']) x += 1;
             if (this.keys['ArrowUp']) y -= 1;
             if (this.keys['ArrowDown']) y += 1;
+          } else if (idx === 2) {
+            if (this.keys['KeyJ']) x -= 1;
+            if (this.keys['KeyL']) x += 1;
+            if (this.keys['KeyI']) y -= 1;
+            if (this.keys['KeyK']) y += 1;
+          } else if (idx === 3) {
+            if (this.keys['KeyF'] || this.keys['Numpad4']) x -= 1;
+            if (this.keys['KeyH'] || this.keys['Numpad6']) x += 1;
+            if (this.keys['KeyT'] || this.keys['Numpad8']) y -= 1;
+            if (this.keys['KeyG'] || this.keys['Numpad5']) y += 1;
           }
           return { x, y };
         }
