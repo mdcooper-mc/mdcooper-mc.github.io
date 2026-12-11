@@ -37,6 +37,7 @@
   /* Arcade Cabinet Top HUD */
   #hud {
     position: relative; z-index: 12;
+    contain: layout style;
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
     gap: 6px; padding: 5px 10px;
     background: linear-gradient(180deg, #161b2c 0%, #0b0e18 100%);
@@ -82,6 +83,7 @@
   /* Compact Hero Party Status Strip (Bottom-Left) */
   #party-strip {
     position: absolute; left: 8px; bottom: 8px; z-index: 10;
+    contain: layout style;
     display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none;
     max-width: calc(100% - 260px);
   }
@@ -261,6 +263,7 @@
     </div>
     <div class="hud-group">
       <button class="hud-btn" id="btn-cam" title="Toggle Full-Map / Zoom Follow (M)">MAP</button>
+      <button class="hud-btn" id="btn-fog-hud" title="Toggle Fog of War (F)">FOG:ON</button>
       <button class="hud-btn" id="btn-radar-hud" title="Sound Radar (R)">RADAR</button>
       <button class="hud-btn" id="btn-mute" title="Toggle Audio">SFX</button>
       <button class="hud-btn" id="btn-pause" title="Pause & Settings (P / Esc)">MENU</button>
@@ -273,7 +276,7 @@
 
     <div id="boss-bar-wrap">
       <div id="boss-bar-title">
-        <span>SANCTUM WARDEN OVERLORD</span>
+        <span id="boss-name-txt">SANCTUM WARDEN OVERLORD</span>
         <span id="boss-phase-txt">PHASE 1</span>
       </div>
       <div id="boss-bar-track"><div id="boss-bar-fill"></div></div>
@@ -309,6 +312,20 @@
         <strong id="ai-fill-state">ON</strong>
       </button>
 
+      <div class="sec-label"><span>Arena Scale / Map Size</span><span>Synced</span></div>
+      <div class="seg-row" id="seg-size">
+        <button class="seg-btn active" data-val="FULL SCREEN">FULL SCREEN</button>
+        <button class="seg-btn" data-val="EPIC">EPIC</button>
+        <button class="seg-btn" data-val="MONSTER">MONSTER</button>
+        <button class="seg-btn" data-val="TITAN">TITAN</button>
+      </div>
+
+      <div class="sec-label"><span>Fog of War</span><span>Toggle Anytime (F)</span></div>
+      <button class="toggle-btn on" id="btn-fog-toggle">
+        <span>Velvety Exploration Fog of War</span>
+        <strong id="fog-state">ON</strong>
+      </button>
+
       <div class="sec-label"><span>Game Type / Maze Archetype</span><span>Synced</span></div>
       <div class="seg-row" id="seg-rule">
         <button class="seg-btn active" data-val="RANDOM">RANDOM</button>
@@ -339,8 +356,8 @@
 
       <div class="controls-hint">
         <b>Touch / Mouse:</b> Drag to finger-tow steer • Tap mirrors/levers/enemies or hit ⚔ ATK • Swipe Witch Cobwebs to wipe.<br>
-        <b>Keyboard:</b> P1 <b>WASD</b> + <b>Space</b> (Atk) + <b>E</b> (Nova) • P2 <b>Arrows</b> + <b>Enter</b> + <b>Shift</b> • <b>M</b> Map/Zoom • <b>R</b> Radar • <b>P/Esc</b> Menu.<br>
-        <b>Solo Friendly:</b> Pressure Plates latch in 1P • Mirror rotates on tap/hit/bump • 4 Colour Runes step <b>1→2→3→4 in order</b>!
+        <b>Keyboard:</b> P1 <b>WASD</b> + <b>Space</b> (Atk) + <b>E</b> (Nova) • P2 <b>Arrows</b> + <b>Enter</b> + <b>Shift</b> • <b>M</b> Map/Zoom • <b>F</b> Fog • <b>R</b> Radar • <b>P/Esc</b> Menu.<br>
+        <b>World Features:</b> Step on glowing <b>LOOP WRAP</b> edge tiles to warp across • Smash Chests, use Shrines (100G), charge Arcane Seals &amp; slay 2P+ Team Golems and Biome Bosses!
       </div>
     </div>
   </div>
@@ -350,6 +367,20 @@
     <div class="card">
       <h2 class="title-main">PAUSED // SETTINGS</h2>
       <p class="subtitle">Synced with Title Screen. Apply to rebuild this floor.</p>
+
+      <div class="sec-label"><span>Arena Scale / Map Size</span></div>
+      <div class="seg-row" id="pseg-size">
+        <button class="seg-btn active" data-val="FULL SCREEN">FULL SCREEN</button>
+        <button class="seg-btn" data-val="EPIC">EPIC</button>
+        <button class="seg-btn" data-val="MONSTER">MONSTER</button>
+        <button class="seg-btn" data-val="TITAN">TITAN</button>
+      </div>
+
+      <div class="sec-label"><span>Fog of War (Live Toggle)</span></div>
+      <button class="toggle-btn on" id="pbtn-fog-toggle">
+        <span>Velvety Exploration Fog of War</span>
+        <strong id="pfog-state">ON</strong>
+      </button>
 
       <div class="sec-label"><span>Game Type / Maze Archetype</span></div>
       <div class="seg-row" id="pseg-rule">
@@ -470,11 +501,26 @@
   };
 
   /* =========================================================================
-     2. CONFIGURATION, BIOMES & CONSTANTS
+     2. CONFIGURATION, BIOMES, MAP SCALES & BOSS ROSTER
      ========================================================================= */
-  const GRID_W = 25;
-  const GRID_H = 19;
+  let GRID_W = 27;
+  let GRID_H = 21;
   const TILE = 40;
+
+  const MAP_SCALES = {
+    'FULL SCREEN': { cols: 27, rows: 21, enemies: 7,  spawners: 2, chests: 4,  coins: 28, golems: 1, miniBosses: 1, portals: 2, doors: 6,  shrines: 1, seals: 1, torches: 14, defaultCam: 'FULL' },
+    'EPIC':        { cols: 37, rows: 27, enemies: 14, spawners: 4, chests: 8,  coins: 52, golems: 2, miniBosses: 2, portals: 3, doors: 10, shrines: 2, seals: 2, torches: 22, defaultCam: 'FOLLOW' },
+    'MONSTER':     { cols: 49, rows: 35, enemies: 24, spawners: 7, chests: 14, coins: 85, golems: 4, miniBosses: 3, portals: 4, doors: 16, shrines: 3, seals: 3, torches: 32, defaultCam: 'FOLLOW' },
+    'TITAN':       { cols: 59, rows: 41, enemies: 34, spawners: 10,chests: 20, coins: 115,golems: 6, miniBosses: 4, portals: 5, doors: 22, shrines: 4, seals: 4, torches: 40, defaultCam: 'FOLLOW' }
+  };
+
+  const BOSS_ROSTER = {
+    CRYPT:   { name: 'SANCTUM WARDEN OVERLORD', sprite: 'boss',       col: '#ff2e55', style: 'warden' },
+    SANCTUM: { name: 'ASTRAL ARCHON OVERLORD',  sprite: 'boss',       col: '#c084fc', style: 'warden' },
+    CALDERA: { name: 'MAGMA COLOSSUS TITAN',    sprite: 'boss_magma', col: '#fb923c', style: 'magma'  },
+    GLACIER: { name: 'FROST TYRANT LICH',       sprite: 'boss_frost', col: '#38bdf8', style: 'frost'  },
+    FOREST:  { name: 'BRIAR BEHEMOTH KING',     sprite: 'boss_briar', col: '#4ade80', style: 'briar'  }
+  };
 
   const RULES = ['DYNAMIC', 'LOOP WRAP', 'INVISIBLE', 'LOGIC'];
   const BIOME_KEYS = ['CRYPT', 'FOREST', 'CALDERA', 'GLACIER', 'SANCTUM'];
@@ -506,6 +552,8 @@
   const Settings = {
     players: 1,
     aiFill: true,
+    size: 'FULL SCREEN',
+    fogOfWar: true,
     rule: 'RANDOM',
     biome: 'RAND',
     spawn: 'CORNER (BL)'
@@ -1100,6 +1148,146 @@
       'KssSSSSSSSSssK',
       '.KKKKKKKKKKKK.'
     ], { K: '#090d16', S: '#475569', s: '#94a3b8', P: '#7e22ce', p: '#c084fc', W: '#f3e8ff' }, 2.5);
+
+    // 13. ADDITIONAL BIOME BOSSES, MINI-BOSSES & GAUNTLET WORLD PROPS
+    const bossRows0 = [
+      '......G....GG....G......',
+      '.....KGG..KGGK..GGK.....',
+      '.....KGGGGGGGGGGGGK.....',
+      '......KDDDDDDDDDDK......',
+      '.....KDDRRDKKDRRDDK.....',
+      '.....KDDggDKKDggDDK.....',
+      '....KrrKDDDDDDDDKrrK...W',
+      '..KKRRRKKPPGGPPKKRRRKKWW',
+      '.KRRgRRKPPgGGgPPKRRgRRWS',
+      'KRRrRRRKPGGWWGGPKRRrRRWK',
+      'KRRKrrRKPPgGGgPPKrrKGGK.',
+      'KPK.KrrKDDPPPPDDKrrKGK..',
+      'KPK..KKKDDDDDDDDKKK.K...',
+      '.K....KRRKDDDDKRRK......',
+      '.....KRRRKDDDDKRRRK.....',
+      '.....KrrRKDDDK.KrrK.....',
+      '....KDDDK.KDDK..KDDK....',
+      '....KGGGK..KK...KGGK....',
+      '.....KKK.........KK.....',
+      '........................'
+    ];
+    const bossRows1 = [
+      '......G....GG....G......',
+      '.....KGG..KGGK..GGK.....',
+      '.....KGGGGGGGGGGGGK.....',
+      '......KDDDDDDDDDDK......',
+      '.....KDDRRDKKDRRDDK.....',
+      '.....KDDggDKKDggDDK.....',
+      '....KrrKDDDDDDDDKrrK..WW',
+      '..KKRRRKKPPGGPPKKRRRKWWS',
+      '.KRRgRRKPPgGGgPPKRRgRRWK',
+      'KRRrRRRKPGGWWGGPKRRrRGGK',
+      'KRRKrrRKPPgGGgPPKrrKGGK.',
+      'KPK.KrrKDDPPPPDDKrrK.K..',
+      'KPK..KKKDDDDDDDDKKK.....',
+      '.K....KRRKDDDDKRRK......',
+      '.....KRRRKDDDDKRRRK.....',
+      '......KDDKDDDDKrrK......',
+      '......KGGK.KDDDK........',
+      '.......KK..KGGGK........',
+      '............KKK.........',
+      '........................'
+    ];
+    registerAnimPair('boss_magma', bossRows0, bossRows1, {
+      K: '#090d16', G: '#fb923c', g: '#fef08a', R: '#dc2626', r: '#7f1d1d',
+      D: '#291515', P: '#f97316', S: '#fde047', W: '#ffffff'
+    }, 2);
+    registerAnimPair('boss_frost', bossRows0, bossRows1, {
+      K: '#090d16', G: '#7dd3fc', g: '#e0f2fe', R: '#0284c7', r: '#0c4a6e',
+      D: '#172554', P: '#38bdf8', S: '#e2e8f0', W: '#ffffff'
+    }, 2);
+    registerAnimPair('boss_briar', bossRows0, bossRows1, {
+      K: '#090d16', G: '#4ade80', g: '#fef08a', R: '#15803d', r: '#14532d',
+      D: '#1a2e1a', P: '#84cc16', S: '#d9f99d', W: '#ffffff'
+    }, 2);
+
+    // Mini-Boss: Dread Necromancer
+    registerAnimPair('necro', [
+      '......KKKK......',
+      '.....KDDDDK.....',
+      '....KDddddDK....',
+      '....KdRddRdK..P.',
+      '....KddddddK.PPP',
+      '...KKDWWWWDDKPPK',
+      '..KPpKDPPPDKPPK.',
+      '.KPPpKDPGPDPPK..',
+      '.KPPK.KDPDK.K...',
+      '..KK..KDDDK.....',
+      '.....KDDDDDK....',
+      '....KPPK.KPPK...',
+      '....KddK..KddK..',
+      '.....KK....KK...',
+      '................',
+      '................'
+    ], [
+      '......KKKK......',
+      '.....KDDDDK.....',
+      '....KDddddDK....',
+      '....KdRddRdK..P.',
+      '....KddddddK.PPP',
+      '...KKDWWWWDDKPPK',
+      '..KPpKDPPPDKPPK.',
+      '.KPPpKDPGPDPPK..',
+      '.KPPK.KDPDK.K...',
+      '..KK..KDDDK.....',
+      '.....KDDDDDK....',
+      '.....KddKKPPK...',
+      '......KK..KddK..',
+      '...........KK...',
+      '................',
+      '................'
+    ], { K: '#090d16', D: '#1e1b4b', d: '#312e81', R: '#ff2e55', W: '#e2e8f0', P: '#a855f7', p: '#e879f9', G: '#facc15' }, 2.2);
+
+    // Treasure Chest (closed & opened), Health Food Roast, Upgrade Shrine Anvil
+    Sprites.chest = buildPixelSprite([
+      '.KKKKKKKKKK.',
+      'KGGGGGGGGGGK',
+      'KBBBBBBBBBBK',
+      'KBbBGGGGbBBK',
+      'KBBBGYYGBBBK',
+      'KBBBBGGBBBBK',
+      'KBBBBBBBBBBK',
+      '.KKKKKKKKKK.'
+    ], { K: '#090d16', B: '#92400e', b: '#b45309', G: '#facc15', Y: '#fef08a' }, 2.5);
+
+    Sprites.chestOpen = buildPixelSprite([
+      '.KKKKKKKKKK.',
+      'KDDDDDDDDDDK',
+      'KGGGGGGGGGGK',
+      'KBBBBBBBBBBK',
+      'KBBBBGGBBBBK',
+      'KBBBBBBBBBBK',
+      '.KKKKKKKKKK.'
+    ], { K: '#090d16', D: '#1e1b2e', B: '#78350f', G: '#a16207' }, 2.5);
+
+    Sprites.food = buildPixelSprite([
+      '....KKKK....',
+      '..KKOOOOOK..',
+      '.KOOoOOOoOK.',
+      'KOOoOOOOOOOK',
+      'KOOOOOOOOOK.',
+      '.KOOOOOOKWWK',
+      '..KKKKKKWWWK',
+      '........KKK.'
+    ], { K: '#090d16', O: '#ea580c', o: '#fdba74', W: '#f8fafc' }, 2);
+
+    Sprites.shrine = buildPixelSprite([
+      '....KKKK....',
+      '...KYYYYK...',
+      '..KYWWWWYK..',
+      '.KKKKKKKKKK.',
+      'KSSSSSSSSSSK',
+      '.KKSSSSSSKK.',
+      '...KSSSSK...',
+      '..KGGGGGGK..',
+      '.KKKKKKKKKK.'
+    ], { K: '#090d16', Y: '#facc15', W: '#ffffff', S: '#64748b', G: '#d97706' }, 2.5);
   }
 
   /* =========================================================================
@@ -1134,10 +1322,14 @@
     levers: [],
     portals: [],
     torches: [],
+    chests: [],
+    foods: [],
+    shrines: [],
+    seals: [],
     logicTiles: [],
     logicNumProgress: 1,
     wrapExits: [],
-    crown: { gx: 12, gy: 9, unlocked: false },
+    crown: { gx: 13, gy: 10, unlocked: false },
 
     heroes: [],
     enemies: [],
@@ -1362,22 +1554,33 @@
     },
 
     bakeTerrain() {
-      const g = this.terrainCtx;
       const B = State.activeBiome;
       const bName = B.name;
       const isInvis = State.activeRule === 'INVISIBLE';
       const wW = GRID_W * TILE, wH = GRID_H * TILE;
 
-      g.fillStyle = B.fog;
-      g.fillRect(0, 0, wW, wH);
+      if (this.terrainCanvas.width !== wW || this.terrainCanvas.height !== wH) {
+        this.terrainCanvas.width = wW;
+        this.terrainCanvas.height = wH;
+        this.terrainCtx = this.terrainCanvas.getContext('2d', { alpha: false });
+        this.terrainCtx.imageSmoothingEnabled = false;
+      }
+      if (this.fogCanvas.width !== GRID_W || this.fogCanvas.height !== GRID_H) {
+        this.fogCanvas.width = GRID_W;
+        this.fogCanvas.height = GRID_H;
+        this.fogCtx = this.fogCanvas.getContext('2d');
+      }
+      const tg = this.terrainCtx;
 
       const isBakedWall = (x, y) => {
-        if (x < 0 || y < 0 || x >= GRID_W || y >= GRID_H) return true;
+        if (x < 0 || y < 0 || x >= GRID_W || y >= GRID_H) return false;
         if (State.grid[y][x] !== T_WALL) return false;
-        if (isInvis) return x === 0 || y === 0 || x === GRID_W - 1 || y === GRID_H - 1;
+        if (isInvis && x > 0 && y > 0 && x < GRID_W - 1 && y < GRID_H - 1) return false;
         return true;
       };
 
+      tg.fillStyle = B.fog;
+      tg.fillRect(0, 0, wW, wH);
       // Pass 1: Crisp 16-bit Pixel Flagstones + Biome Floor Details
       for (let y = 0; y < GRID_H; y++) {
         for (let x = 0; x < GRID_W; x++) {
@@ -1385,67 +1588,67 @@
           const h = hash2(x, y);
           const h2 = hash2(x + 97, y + 53);
 
-          g.fillStyle = (x + y) % 2 === 0 ? B.floor : B.floorAlt;
-          g.fillRect(px, py, TILE, TILE);
+          tg.fillStyle = (x + y) % 2 === 0 ? B.floor : B.floorAlt;
+          tg.fillRect(px, py, TILE, TILE);
 
           // Crisp pixel bevel highlight & grout
-          g.fillStyle = 'rgba(255,255,255,0.05)';
-          g.fillRect(px + 2, py + 2, TILE - 4, 2);
-          g.fillRect(px + 2, py + 2, 2, TILE - 4);
-          g.fillStyle = 'rgba(0,0,0,0.30)';
-          g.fillRect(px, py + TILE - 2, TILE, 2);
-          g.fillRect(px + TILE - 2, py, 2, TILE);
+          tg.fillStyle = 'rgba(255,255,255,0.05)';
+          tg.fillRect(px + 2, py + 2, TILE - 4, 2);
+          tg.fillRect(px + 2, py + 2, 2, TILE - 4);
+          tg.fillStyle = 'rgba(0,0,0,0.30)';
+          tg.fillRect(px, py + TILE - 2, TILE, 2);
+          tg.fillRect(px + TILE - 2, py, 2, TILE);
 
           // Split brick slab line
           if (h > 0.58) {
-            g.fillStyle = 'rgba(0,0,0,0.24)';
-            if (h > 0.78) g.fillRect(px + 2, py + 20, TILE - 4, 2);
-            else g.fillRect(px + 20, py + 2, 2, TILE - 4);
+            tg.fillStyle = 'rgba(0,0,0,0.24)';
+            if (h > 0.78) tg.fillRect(px + 2, py + 20, TILE - 4, 2);
+            else tg.fillRect(px + 20, py + 2, 2, TILE - 4);
           }
 
           // Biome micro-art
           if (bName === 'FOREST' && h < 0.36) {
-            g.fillStyle = 'rgba(74,222,128,0.16)';
-            g.fillRect(px + 6 + ((h2 * 18) | 0), py + 8 + ((h * 16) | 0), 6, 4);
-            g.fillRect(px + 8 + ((h2 * 18) | 0), py + 6 + ((h * 16) | 0), 4, 8);
+            tg.fillStyle = 'rgba(74,222,128,0.16)';
+            tg.fillRect(px + 6 + ((h2 * 18) | 0), py + 8 + ((h * 16) | 0), 6, 4);
+            tg.fillRect(px + 8 + ((h2 * 18) | 0), py + 6 + ((h * 16) | 0), 4, 8);
           } else if (bName === 'CALDERA' && h < 0.25) {
-            g.fillStyle = 'rgba(251,146,60,0.42)';
-            g.fillRect(px + 8, py + 12, 10, 2);
-            g.fillRect(px + 16, py + 14, 2, 10);
-            g.fillRect(px + 18, py + 22, 8, 2);
+            tg.fillStyle = 'rgba(251,146,60,0.42)';
+            tg.fillRect(px + 8, py + 12, 10, 2);
+            tg.fillRect(px + 16, py + 14, 2, 10);
+            tg.fillRect(px + 18, py + 22, 8, 2);
           } else if (bName === 'GLACIER' && h < 0.34) {
-            g.fillStyle = 'rgba(186,230,253,0.18)';
-            g.fillRect(px + 8, py + 8, 8, 2);
-            g.fillRect(px + 10, py + 10, 6, 2);
+            tg.fillStyle = 'rgba(186,230,253,0.18)';
+            tg.fillRect(px + 8, py + 8, 8, 2);
+            tg.fillRect(px + 10, py + 10, 6, 2);
           } else if (bName === 'SANCTUM' && h < 0.28) {
-            g.strokeStyle = 'rgba(250,204,21,0.18)';
-            g.lineWidth = 2;
-            g.strokeRect(px + 6, py + 6, TILE - 12, TILE - 12);
+            tg.strokeStyle = 'rgba(250,204,21,0.18)';
+            tg.lineWidth = 2;
+            tg.strokeRect(px + 6, py + 6, TILE - 12, TILE - 12);
           } else if (bName === 'CRYPT' && h < 0.30) {
-            g.fillStyle = 'rgba(148,163,184,0.16)';
-            g.fillRect(px + 10 + ((h2 * 14) | 0), py + 10 + ((h * 14) | 0), 4, 4);
+            tg.fillStyle = 'rgba(148,163,184,0.16)';
+            tg.fillRect(px + 10 + ((h2 * 14) | 0), py + 10 + ((h * 14) | 0), 4, 4);
           }
         }
       }
 
       // Central Sanctum Ornate Mosaic Medallion
       const sc = tileCenter(State.crown.gx, State.crown.gy);
-      g.save();
-      g.translate(sc.x, sc.y);
-      g.fillStyle = 'rgba(250,204,21,0.12)';
-      g.beginPath(); g.arc(0, 0, TILE * 1.48, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = 'rgba(250,204,21,0.48)';
-      g.lineWidth = 2.5;
-      g.beginPath(); g.arc(0, 0, TILE * 1.4, 0, Math.PI * 2); g.stroke();
-      g.beginPath(); g.arc(0, 0, TILE * 0.9, 0, Math.PI * 2); g.stroke();
+      tg.save();
+      tg.translate(sc.x, sc.y);
+      tg.fillStyle = 'rgba(250,204,21,0.12)';
+      tg.beginPath(); tg.arc(0, 0, TILE * 1.48, 0, Math.PI * 2); tg.fill();
+      tg.strokeStyle = 'rgba(250,204,21,0.48)';
+      tg.lineWidth = 2.5;
+      tg.beginPath(); tg.arc(0, 0, TILE * 1.4, 0, Math.PI * 2); tg.stroke();
+      tg.beginPath(); tg.arc(0, 0, TILE * 0.9, 0, Math.PI * 2); tg.stroke();
       for (let i = 0; i < 8; i++) {
         const a = (Math.PI * 2 * i) / 8;
-        g.beginPath();
-        g.moveTo(Math.cos(a) * 20, Math.sin(a) * 20);
-        g.lineTo(Math.cos(a) * 55, Math.sin(a) * 55);
-        g.stroke();
+        tg.beginPath();
+        tg.moveTo(Math.cos(a) * 20, Math.sin(a) * 20);
+        tg.lineTo(Math.cos(a) * 55, Math.sin(a) * 55);
+        tg.stroke();
       }
-      g.restore();
+      tg.restore();
 
       // Pass 2: Crisp Baked Contact Shadows (AO)
       for (let y = 0; y < GRID_H; y++) {
@@ -1453,11 +1656,11 @@
           if (isBakedWall(x, y)) continue;
           const px = x * TILE, py = y * TILE;
           if (isBakedWall(x, y - 1)) {
-            g.fillStyle = 'rgba(0,0,0,0.44)'; g.fillRect(px, py, TILE, 6);
-            g.fillStyle = 'rgba(0,0,0,0.20)'; g.fillRect(px, py + 6, TILE, 6);
+            tg.fillStyle = 'rgba(0,0,0,0.44)'; tg.fillRect(px, py, TILE, 6);
+            tg.fillStyle = 'rgba(0,0,0,0.20)'; tg.fillRect(px, py + 6, TILE, 6);
           }
           if (isBakedWall(x - 1, y)) {
-            g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(px, py, 6, TILE);
+            tg.fillStyle = 'rgba(0,0,0,0.28)'; tg.fillRect(px, py, 6, TILE);
           }
         }
       }
@@ -1471,61 +1674,56 @@
           const openNorth = !isBakedWall(x, y - 1);
           const topH = openSouth ? TILE - 12 : TILE;
 
-          // Dark wall front face
-          g.fillStyle = B.wall;
-          g.fillRect(px, py, TILE, TILE);
+          tg.fillStyle = B.wall;
+          tg.fillRect(px, py, TILE, TILE);
 
           if (openSouth) {
-            g.fillStyle = 'rgba(0,0,0,0.36)';
-            g.fillRect(px, py + topH, TILE, 12);
-            // Brick courses on south facade
-            g.fillStyle = 'rgba(0,0,0,0.45)';
-            g.fillRect(px, py + topH + 6, TILE, 2);
-            g.fillRect(px + 12, py + topH, 2, 6);
-            g.fillRect(px + 28, py + topH, 2, 6);
-            g.fillRect(px + 20, py + topH + 6, 2, 6);
-            g.fillStyle = B.wallHi;
-            g.globalAlpha = 0.25;
-            g.fillRect(px, py + topH, TILE, 2);
-            g.globalAlpha = 1;
+            tg.fillStyle = 'rgba(0,0,0,0.36)';
+            tg.fillRect(px, py + topH, TILE, 12);
+            tg.fillStyle = 'rgba(0,0,0,0.45)';
+            tg.fillRect(px, py + topH + 6, TILE, 2);
+            tg.fillRect(px + 12, py + topH, 2, 6);
+            tg.fillRect(px + 28, py + topH, 2, 6);
+            tg.fillRect(px + 20, py + topH + 6, 2, 6);
+            tg.fillStyle = B.wallHi;
+            tg.globalAlpha = 0.25;
+            tg.fillRect(px, py + topH, TILE, 2);
+            tg.globalAlpha = 1;
           }
 
-          // Top cap
-          g.fillStyle = B.wallTop;
-          g.fillRect(px + 1, py + 1, TILE - 2, topH - 2);
+          tg.fillStyle = B.wallTop;
+          tg.fillRect(px + 1, py + 1, TILE - 2, topH - 2);
 
-          // Crisp pixel brickwork or foliage on top cap
           if (bName === 'FOREST') {
-            g.fillStyle = '#15803d';
-            g.fillRect(px + 4, py + 4, 14, 14);
-            g.fillRect(px + 20, py + 6, 16, 14);
-            g.fillStyle = '#4ade80';
-            g.globalAlpha = 0.28;
-            g.fillRect(px + 6, py + 6, 8, 6);
-            g.fillRect(px + 24, py + 8, 8, 6);
-            g.globalAlpha = 1;
+            tg.fillStyle = '#15803d';
+            tg.fillRect(px + 4, py + 4, 14, 14);
+            tg.fillRect(px + 20, py + 6, 16, 14);
+            tg.fillStyle = '#4ade80';
+            tg.globalAlpha = 0.28;
+            tg.fillRect(px + 6, py + 6, 8, 6);
+            tg.fillRect(px + 24, py + 8, 8, 6);
+            tg.globalAlpha = 1;
           } else {
-            g.fillStyle = 'rgba(0,0,0,0.26)';
-            g.fillRect(px + 1, py + 14, TILE - 2, 2);
-            g.fillRect(px + 18, py + 1, 2, 13);
-            g.fillRect(px + 8, py + 16, 2, Math.max(0, topH - 17));
-            g.fillRect(px + 30, py + 16, 2, Math.max(0, topH - 17));
+            tg.fillStyle = 'rgba(0,0,0,0.26)';
+            tg.fillRect(px + 1, py + 14, TILE - 2, 2);
+            tg.fillRect(px + 18, py + 1, 2, 13);
+            tg.fillRect(px + 8, py + 16, 2, Math.max(0, topH - 17));
+            tg.fillRect(px + 30, py + 16, 2, Math.max(0, topH - 17));
             if (bName === 'SANCTUM') {
-              g.strokeStyle = 'rgba(250,204,21,0.34)'; g.lineWidth = 2;
-              g.strokeRect(px + 5, py + 5, TILE - 10, Math.max(6, topH - 10));
+              tg.strokeStyle = 'rgba(250,204,21,0.34)'; tg.lineWidth = 2;
+              tg.strokeRect(px + 5, py + 5, TILE - 10, Math.max(6, topH - 10));
             } else if (bName === 'CALDERA' && hash2(x, y) > 0.65) {
-              g.fillStyle = 'rgba(251,146,60,0.5)';
-              g.fillRect(px + 10, py + 8, 12, 2);
-              g.fillRect(px + 20, py + 10, 2, 6);
+              tg.fillStyle = 'rgba(251,146,60,0.5)';
+              tg.fillRect(px + 10, py + 8, 12, 2);
+              tg.fillRect(px + 20, py + 10, 2, 6);
             }
           }
 
-          // Crisp north highlight bevel
           if (openNorth) {
-            g.fillStyle = B.wallHi;
-            g.globalAlpha = 0.35;
-            g.fillRect(px + 1, py + 1, TILE - 2, 2);
-            g.globalAlpha = 1;
+            tg.fillStyle = B.wallHi;
+            tg.globalAlpha = 0.35;
+            tg.fillRect(px + 1, py + 1, TILE - 2, 2);
+            tg.globalAlpha = 1;
           }
         }
       }
@@ -1534,6 +1732,7 @@
     },
 
     updateFogTexture(force) {
+      if (!Settings.fogOfWar) return;
       let key = '';
       for (let i = 0; i < State.heroes.length; i++) {
         const h = State.heroes[i];
@@ -1649,18 +1848,34 @@
     },
 
     generate() {
+      const scaleCfg = MAP_SCALES[Settings.size] || MAP_SCALES['FULL SCREEN'];
+      GRID_W = scaleCfg.cols;
+      GRID_H = scaleCfg.rows;
+      State.camMode = scaleCfg.defaultCam;
+      if (UI.dom.btnCam) UI.dom.btnCam.textContent = State.camMode === 'FULL' ? 'MAP' : 'ZOOM';
+
       State.activeRule = Settings.rule === 'RANDOM' ? pick(RULES) : Settings.rule;
       const bKey = Settings.biome === 'RAND' ? pick(BIOME_KEYS) : Settings.biome;
       State.activeBiome = BIOMES[bKey];
 
       State.grid = Array.from({ length: GRID_H }, () => Array(GRID_W).fill(T_WALL));
-      State.fog.fill(0);
+      State.fog = new Uint8Array(GRID_W * GRID_H);
+      this.bfsQ = new Int32Array(GRID_W * GRID_H);
+      this.bfsParent = new Int32Array(GRID_W * GRID_H);
+      this.bfsSeen = new Int32Array(GRID_W * GRID_H);
+      this.bfsStamp = 1;
+      Motes.init();
+
       State.revealedInvisible.clear();
       State.keys = { gold: false, ruby: false, sapphire: false };
       State.keyItems = [];
       State.levers = [];
       State.portals = [];
       State.torches = [];
+      State.chests = [];
+      State.foods = [];
+      State.shrines = [];
+      State.seals = [];
       State.logicTiles = [];
       State.logicNumProgress = 1;
       State.wrapExits = [];
@@ -1679,28 +1894,24 @@
       State.leverActive = false;
       State.shake = 0;
 
-      // 1. Carve Recursive Backtracker Maze on odd coordinates
-      const visited = Array.from({ length: GRID_H }, () => Array(GRID_W).fill(false));
+      // 1. Carve Iterative Recursive Backtracker Maze on odd coordinates
       const stack = [{ x: 1, y: 1 }];
-      visited[1][1] = true;
       State.grid[1][1] = T_FLOOR;
-
       const dirs = [[0, -2], [2, 0], [0, 2], [-2, 0]];
-      while (stack.length) {
+      while (stack.length > 0) {
         const cur = stack[stack.length - 1];
-        const nbrs = [];
-        for (const [dx, dy] of dirs) {
-          const nx = cur.x + dx, ny = cur.y + dy;
-          if (nx > 0 && ny > 0 && nx < GRID_W - 1 && ny < GRID_H - 1 && !visited[ny][nx]) {
-            nbrs.push([nx, ny, cur.x + dx / 2, cur.y + dy / 2]);
+        const opts = [];
+        for (let i = 0; i < 4; i++) {
+          const nx = cur.x + dirs[i][0], ny = cur.y + dirs[i][1];
+          if (nx > 0 && ny > 0 && nx < GRID_W - 1 && ny < GRID_H - 1 && State.grid[ny][nx] === T_WALL) {
+            opts.push({ nx, ny, mx: cur.x + dirs[i][0] / 2, my: cur.y + dirs[i][1] / 2 });
           }
         }
-        if (nbrs.length) {
-          const [nx, ny, mx, my] = pick(nbrs);
-          visited[ny][nx] = true;
-          State.grid[my][mx] = T_FLOOR;
-          State.grid[ny][nx] = T_FLOOR;
-          stack.push({ x: nx, y: ny });
+        if (opts.length > 0) {
+          const nxt = pick(opts);
+          State.grid[nxt.my][nxt.mx] = T_FLOOR;
+          State.grid[nxt.ny][nxt.nx] = T_FLOOR;
+          stack.push({ x: nxt.nx, y: nxt.ny });
         } else {
           stack.pop();
         }
@@ -1746,29 +1957,40 @@
 
       const used = new Set();
 
-      // 5. GUARANTEED CONNECTED LOOP WRAP TUNNELS (carves inward until hitting an open maze corridor!)
+      // 5. INSTANT-WARP CONNECTED LOOP WRAP TUNNELS (step on edge tile to warp straight across!)
       if (State.activeRule === 'LOOP WRAP') {
         const carveWrapInward = (sx, sy, dx, dy) => {
           let x = sx, y = sy;
-          for (let step = 0; step < 5; step++) {
+          for (let step = 0; step < 6; step++) {
             const wasFloor = (step >= 2 && State.grid[y][x] === T_FLOOR);
             State.grid[y][x] = T_FLOOR;
             used.add(`${x},${y}`);
             if (wasFloor) break;
             x += dx; y += dy;
           }
-          State.wrapExits.push({ gx: sx, gy: sy, dx, dy });
         };
-        // Two symmetric wrap pairs on North/South and East/West (aligned on odd maze tracks!)
-        const wrapCols = [7, 17];
-        const wrapRows = [5, 13];
+        const toOdd = (v, max) => {
+          let o = clamp(Math.floor(v), 3, max - 4);
+          return (o % 2 === 0) ? o + 1 : o;
+        };
+        const wrapCols = GRID_W >= 45
+          ? [toOdd(GRID_W * 0.22, GRID_W), toOdd(GRID_W * 0.5, GRID_W), toOdd(GRID_W * 0.78, GRID_W)]
+          : [toOdd(GRID_W * 0.28, GRID_W), toOdd(GRID_W * 0.72, GRID_W)];
+        const wrapRows = GRID_H >= 31
+          ? [toOdd(GRID_H * 0.24, GRID_H), toOdd(GRID_H * 0.5, GRID_H), toOdd(GRID_H * 0.76, GRID_H)]
+          : [toOdd(GRID_H * 0.28, GRID_H), toOdd(GRID_H * 0.72, GRID_H)];
+
         for (const wc of wrapCols) {
           carveWrapInward(wc, 0, 0, 1);
           carveWrapInward(wc, GRID_H - 1, 0, -1);
+          State.wrapExits.push({ gx: wc, gy: 0, destGx: wc, destGy: GRID_H - 2, dx: 0, dy: 1 });
+          State.wrapExits.push({ gx: wc, gy: GRID_H - 1, destGx: wc, destGy: 1, dx: 0, dy: -1 });
         }
         for (const wr of wrapRows) {
           carveWrapInward(0, wr, 1, 0);
           carveWrapInward(GRID_W - 1, wr, -1, 0);
+          State.wrapExits.push({ gx: 0, gy: wr, destGx: GRID_W - 2, destGy: wr, dx: 1, dy: 0 });
+          State.wrapExits.push({ gx: GRID_W - 1, gy: wr, destGx: 1, destGy: wr, dx: -1, dy: 0 });
         }
       }
 
@@ -1858,8 +2080,8 @@
 
       // 11. Smashable Wooden Doors
       let doorsPlaced = 0;
-      for (let y = 2; y < GRID_H - 2 && doorsPlaced < 6; y++) {
-        for (let x = 2; x < GRID_W - 2 && doorsPlaced < 6; x++) {
+      for (let y = 2; y < GRID_H - 2 && doorsPlaced < scaleCfg.doors; y++) {
+        for (let x = 2; x < GRID_W - 2 && doorsPlaced < scaleCfg.doors; x++) {
           if (State.grid[y][x] === T_FLOOR && !isSanctum(x, y) && !used.has(`${x},${y}`)) {
             const wH = State.grid[y][x - 1] === T_WALL && State.grid[y][x + 1] === T_WALL;
             const wV = State.grid[y - 1][x] === T_WALL && State.grid[y + 1][x] === T_WALL;
@@ -1874,22 +2096,25 @@
 
       // 12. Archetype-Specific Features
       if (State.activeRule === 'DYNAMIC') {
-        for (let i = 0; i < 6; i++) {
+        const shiftCount = Math.round(scaleCfg.doors * 1.1);
+        for (let i = 0; i < shiftCount; i++) {
           const t = claimTile();
           State.grid[t.gy][t.gx] = T_SHIFT_WALL;
         }
-        for (let i = 0; i < 2; i++) {
+        const leverPairs = Math.max(2, Math.floor(scaleCfg.doors / 4));
+        for (let i = 0; i < leverPairs; i++) {
           const l = claimTile();
           const g = claimTile();
           State.levers.push({ gx: l.gx, gy: l.gy, active: false, cd: 0 });
           State.grid[g.gy][g.gx] = T_LEVER_GATE;
         }
       } else if (State.activeRule === 'LOGIC') {
-        for (let i = 0; i < 5; i++) {
+        const arrowCount = Math.max(5, Math.floor(scaleCfg.doors * 0.9));
+        for (let i = 0; i < arrowCount; i++) {
           const t = claimTile();
           State.logicTiles.push({ gx: t.gx, gy: t.gy, type: 'arrow', dir: randInt(0, 3) });
         }
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < Math.max(4, Math.floor(arrowCount * 0.7)); i++) {
           const t = claimTile();
           State.logicTiles.push({ gx: t.gx, gy: t.gy, type: 'oneway', dir: randInt(0, 3) });
         }
@@ -1900,60 +2125,91 @@
       }
 
       // 13. Paired Magic Portals
-      const portalCols = ['#00f0ff', '#ff2e93'];
-      for (let i = 0; i < 2; i++) {
+      const portalCols = ['#00f0ff', '#ff2e93', '#39ff14', '#facc15', '#c084fc'];
+      for (let i = 0; i < scaleCfg.portals; i++) {
         const a = claimTile(c => c.gx < cx - 2);
         const b = claimTile(c => c.gx > cx + 2);
-        State.portals.push({ a, b, color: portalCols[i] });
+        State.portals.push({ a, b, color: portalCols[i % portalCols.length] });
       }
 
-      // 14. Atmospheric Wall Torches
-      for (let y = 1; y < GRID_H - 2 && State.torches.length < 16; y++) {
-        for (let x = 2; x < GRID_W - 2 && State.torches.length < 16; x++) {
-          if (State.grid[y][x] === T_WALL && State.grid[y + 1][x] === T_FLOOR && hash2(x * 3, y * 7) < 0.15) {
+      // 14. Atmospheric Wall Torches, Treasure Chests, Food, Upgrade Shrines & Arcane Seals
+      for (let y = 1; y < GRID_H - 2 && State.torches.length < scaleCfg.torches; y++) {
+        for (let x = 2; x < GRID_W - 2 && State.torches.length < scaleCfg.torches; x++) {
+          if (State.grid[y][x] === T_WALL && State.grid[y + 1][x] === T_FLOOR && hash2(x * 3, y * 7) < 0.14) {
             State.torches.push({ gx: x, gy: y + 1, x: x * TILE + TILE / 2, y: (y + 1) * TILE - 3, phase: Math.random() * 6.28 });
           }
         }
       }
+      for (let i = 0; i < scaleCfg.chests; i++) {
+        const t = claimTile();
+        const p = tileCenter(t.gx, t.gy);
+        State.chests.push({ gx: t.gx, gy: t.gy, x: p.x, y: p.y, opened: false });
+      }
+      for (let i = 0; i < Math.max(2, Math.floor(scaleCfg.chests * 0.6)); i++) {
+        const t = claimTile();
+        const p = tileCenter(t.gx, t.gy);
+        State.foods.push({ x: p.x, y: p.y, heal: 45 });
+      }
+      for (let i = 0; i < scaleCfg.shrines; i++) {
+        const t = claimTile();
+        const p = tileCenter(t.gx, t.gy);
+        State.shrines.push({ gx: t.gx, gy: t.gy, x: p.x, y: p.y, cd: 0 });
+      }
+      for (let i = 0; i < scaleCfg.seals; i++) {
+        const t = claimTile();
+        const p = tileCenter(t.gx, t.gy);
+        State.seals.push({ gx: t.gx, gy: t.gy, x: p.x, y: p.y, prog: 0, opened: false });
+      }
 
       // 15. Coins
-      for (let i = 0; i < 26; i++) {
+      for (let i = 0; i < scaleCfg.coins; i++) {
         const t = claimTile();
         const p = tileCenter(t.gx, t.gy);
         State.coins.push({ x: p.x, y: p.y, val: 10, phase: Math.random() * 6.28 });
       }
 
-      // 16. Enemies, Spawners, Thieves, Witches, Sentinels, 2P+ Team Golems
-      const enemyCount = 5 + State.floor;
+      // 16. Scaled Enemies, Spawners, Thieves, Witches, Sentinels, 2P+ Team Golems & Mini-Bosses
+      const enemyCount = scaleCfg.enemies + State.floor;
       for (let i = 0; i < enemyCount; i++) {
         const t = claimTile(c => dist(c.gx, c.gy, State.heroes[0].x / TILE, State.heroes[0].y / TILE) > 5);
         const p = tileCenter(t.gx, t.gy);
         State.enemies.push(this.makeEnemy(i % 3 === 0 ? 'archer' : 'skeleton', p.x, p.y));
       }
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < scaleCfg.spawners; i++) {
         const t = claimTile(c => dist(c.gx, c.gy, cx, cy) > 4);
         const p = tileCenter(t.gx, t.gy);
-        State.spawners.push({ x: p.x, y: p.y, hp: 65 + State.floor * 15, maxHp: 65 + State.floor * 15, timer: 4.5, hurtTimer: 0 });
+        State.spawners.push({ x: p.x, y: p.y, hp: 65 + State.floor * 15, maxHp: 65 + State.floor * 15, timer: 4.5 + i * 0.6, hurtTimer: 0 });
       }
-      {
-        const t = claimTile(c => dist(c.gx, c.gy, cx, cy) > 4);
-        const p = tileCenter(t.gx, t.gy);
-        State.enemies.push(this.makeEnemy('thief', p.x, p.y));
+      const specialPairs = Math.max(1, Math.floor(scaleCfg.golems / 2));
+      for (let i = 0; i < specialPairs; i++) {
+        const t1 = claimTile(c => dist(c.gx, c.gy, cx, cy) > 4);
+        const p1 = tileCenter(t1.gx, t1.gy);
+        State.enemies.push(this.makeEnemy('thief', p1.x, p1.y));
+        const t2 = claimTile(c => dist(c.gx, c.gy, cx, cy) > 4);
+        const p2 = tileCenter(t2.gx, t2.gy);
+        State.enemies.push(this.makeEnemy('witch', p2.x, p2.y));
       }
-      {
-        const t = claimTile(c => dist(c.gx, c.gy, cx, cy) > 4);
-        const p = tileCenter(t.gx, t.gy);
-        State.enemies.push(this.makeEnemy('witch', p.x, p.y));
-      }
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < Math.max(2, scaleCfg.golems); i++) {
         const t = claimTile(c => dist(c.gx, c.gy, State.heroes[0].x / TILE, State.heroes[0].y / TILE) > 5);
         const p = tileCenter(t.gx, t.gy);
         State.enemies.push(this.makeEnemy('sentinel', p.x, p.y));
       }
-      if (State.heroes.length >= 2) {
+      // 2P+ Team Golems (always spawn at least 1, scaled up on Monster/Titan maps!)
+      for (let i = 0; i < scaleCfg.golems; i++) {
         const t = claimTile(c => dist(c.gx, c.gy, State.heroes[0].x / TILE, State.heroes[0].y / TILE) > 5);
         const p = tileCenter(t.gx, t.gy);
         State.enemies.push(this.makeEnemy('golem', p.x, p.y));
+      }
+      // Roaming Mini-Bosses (Dread Necromancer & Iron Team Juggernaut)
+      for (let i = 0; i < scaleCfg.miniBosses; i++) {
+        const t = claimTile(c => dist(c.gx, c.gy, State.heroes[0].x / TILE, State.heroes[0].y / TILE) > 7);
+        const p = tileCenter(t.gx, t.gy);
+        State.enemies.push(this.makeEnemy(i % 2 === 0 ? 'necro' : 'juggernaut', p.x, p.y));
+      }
+
+      if (State.heroes[0]) {
+        State.camX = State.heroes[0].x;
+        State.camY = State.heroes[0].y;
       }
 
       Gfx.bakeTerrain();
@@ -1961,7 +2217,7 @@
       this.recomputeBeam();
       UI.rebuildPartyStrip();
       UI.syncHUD();
-      showToast(`FLOOR ${State.floor} • ${State.activeBiome.name} (${State.activeRule})`, 2.6);
+      showToast(`FLOOR ${State.floor} • ${Settings.size} • ${State.activeBiome.name} (${State.activeRule})`, 2.8);
     },
 
     spawnHeroes(chambers) {
@@ -1988,10 +2244,12 @@
           walkPhase: 0,
           moving: false,
           hp: cls.maxHp,
+          wepLv: 1,
           nova: 40,
           atkTimer: 0,
           swingTimer: 0,
           portalCd: 0,
+          wrapCd: 0,
           hurtTimer: 0,
           alive: true,
           aiGoal: null,
@@ -2007,14 +2265,16 @@
         kind, x, y, facing: Math.random() * Math.PI * 2, faceLeft: false,
         walkPhase: Math.random() * 6.28, atkCd: 1 + Math.random(), hurtTimer: 0,
         stolenGold: 0, stolenKey: null, shieldBroken: false, lastHitBy: -1, lastHitTime: 0,
-        soloShieldHits: 0
+        soloShieldHits: 0, isMiniBoss: false, teamShield: false
       };
-      if (kind === 'skeleton') return { ...base, hp: 42 + f * 8,  maxHp: 42 + f * 8,  speed: 78,  r: 13, color: '#e2e8f0' };
-      if (kind === 'archer')   return { ...base, hp: 36 + f * 6,  maxHp: 36 + f * 6,  speed: 64,  r: 13, color: '#f97316' };
-      if (kind === 'thief')    return { ...base, hp: 48 + f * 6,  maxHp: 48 + f * 6,  speed: 126, r: 12, color: '#22c55e' };
-      if (kind === 'witch')    return { ...base, hp: 50 + f * 8,  maxHp: 50 + f * 8,  speed: 68,  r: 13, color: '#c084fc' };
-      if (kind === 'sentinel') return { ...base, hp: 65 + f * 10, maxHp: 65 + f * 10, speed: 52,  r: 14, color: '#ff2e55' };
-      if (kind === 'golem')    return { ...base, hp: 140 + f * 25,maxHp: 140 + f * 25,speed: 54,  r: 18, color: '#94a3b8' };
+      if (kind === 'skeleton')   return { ...base, hp: 42 + f * 8,   maxHp: 42 + f * 8,   speed: 78,  r: 13, color: '#e2e8f0' };
+      if (kind === 'archer')     return { ...base, hp: 36 + f * 6,   maxHp: 36 + f * 6,   speed: 64,  r: 13, color: '#f97316' };
+      if (kind === 'thief')      return { ...base, hp: 48 + f * 6,   maxHp: 48 + f * 6,   speed: 126, r: 12, color: '#22c55e' };
+      if (kind === 'witch')      return { ...base, hp: 50 + f * 8,   maxHp: 50 + f * 8,   speed: 68,  r: 13, color: '#c084fc' };
+      if (kind === 'sentinel')   return { ...base, hp: 65 + f * 10,  maxHp: 65 + f * 10,  speed: 52,  r: 14, color: '#ff2e55' };
+      if (kind === 'golem')      return { ...base, hp: 140 + f * 25, maxHp: 140 + f * 25, speed: 54,  r: 18, color: '#94a3b8', teamShield: true };
+      if (kind === 'necro')      return { ...base, hp: 190 + f * 35, maxHp: 190 + f * 35, speed: 60,  r: 17, color: '#a855f7', isMiniBoss: true, label: 'DREAD NECROMANCER' };
+      if (kind === 'juggernaut') return { ...base, hp: 250 + f * 45, maxHp: 250 + f * 45, speed: 50,  r: 20, color: '#fb923c', isMiniBoss: true, teamShield: true, label: 'IRON JUGGERNAUT' };
       return base;
     },
 
@@ -2070,14 +2330,18 @@
     const allPuz = State.puzzles.plates.solved && State.puzzles.beam.solved && State.puzzles.runes.solved;
     if (allKeys && allPuz && !State.boss && !State.crown.unlocked) {
       const c = tileCenter(State.crown.gx, State.crown.gy);
+      const bSpec = BOSS_ROSTER[State.activeBiome.name] || BOSS_ROSTER.CRYPT;
+      const maxHp = 380 + State.floor * 105;
       State.boss = {
-        x: c.x, y: c.y, hp: 360 + State.floor * 90, maxHp: 360 + State.floor * 90,
-        phase: 1, timer: 1.5, beamAngle: 0, r: 24, hurtTimer: 0
+        x: c.x, y: c.y, hp: maxHp, maxHp,
+        phase: 1, timer: 1.5, beamAngle: 0, r: 24, hurtTimer: 0,
+        name: bSpec.name, sprite: bSpec.sprite, color: bSpec.col, style: bSpec.style
       };
       State.shake = 10;
-      Particles.spawnRing(c.x, c.y, '#ff2e55', 220);
+      Particles.spawnRing(c.x, c.y, bSpec.col, 220);
       AudioFX.boss();
-      showToast('THE SANCTUM WARDEN AWAKENS!', 3.2);
+      showToast(`${bSpec.name} AWAKENS!`, 3.4);
+      if (UI.dom.bossName) UI.dom.bossName.textContent = bSpec.name;
       UI.dom.bossWrap.style.display = 'block';
     }
   }
@@ -2140,6 +2404,9 @@
     h.atkTimer = h.atkCd;
     h.swingTimer = 0.18;
 
+    const dmg = Math.round(h.dmg * (1 + (h.wepLv - 1) * 0.25));
+    const reach = h.range + (h.wepLv - 1) * 5;
+
     for (const m of State.puzzles.beam.mirrors) {
       const mp = tileCenter(m.gx, m.gy);
       if (dist(h.x, h.y, mp.x, mp.y) < 52) rotateMirror(m);
@@ -2147,6 +2414,9 @@
     for (const lv of State.levers) {
       const lp = tileCenter(lv.gx, lv.gy);
       if (dist(h.x, h.y, lp.x, lp.y) < 50) toggleLever(lv);
+    }
+    for (const ch of State.chests) {
+      if (!ch.opened && dist(h.x, h.y, ch.x, ch.y) < 48) openChest(ch, h);
     }
 
     const fx = h.x + Math.cos(h.facing) * 28;
@@ -2164,7 +2434,7 @@
       AudioFX.sword();
       if (h.weapon === 'sword') {
         for (const p of State.projectiles) {
-          if (p.fromEnemy && dist(h.x, h.y, p.x, p.y) < h.range + 14) {
+          if (p.fromEnemy && dist(h.x, h.y, p.x, p.y) < reach + 14) {
             p.fromEnemy = false;
             p.vx = -p.vx * 1.4;
             p.vy = -p.vy * 1.4;
@@ -2178,30 +2448,58 @@
       }
       for (let i = State.enemies.length - 1; i >= 0; i--) {
         const e = State.enemies[i];
-        if (dist(h.x, h.y, e.x, e.y) <= h.range + (e.r || 14)) damageTarget(e, h.dmg, h);
+        if (dist(h.x, h.y, e.x, e.y) <= reach + (e.r || 14)) damageTarget(e, dmg, h);
       }
       for (let i = State.spawners.length - 1; i >= 0; i--) {
         const sp = State.spawners[i];
-        if (dist(h.x, h.y, sp.x, sp.y) <= h.range + 16) damageTarget(sp, h.dmg, h);
+        if (dist(h.x, h.y, sp.x, sp.y) <= reach + 16) damageTarget(sp, dmg, h);
       }
-      if (State.boss && dist(h.x, h.y, State.boss.x, State.boss.y) <= h.range + State.boss.r) {
-        damageTarget(State.boss, h.dmg, h);
+      if (State.boss && dist(h.x, h.y, State.boss.x, State.boss.y) <= reach + State.boss.r) {
+        damageTarget(State.boss, dmg, h);
       }
     } else if (h.weapon === 'crossbow') {
       AudioFX.bow();
-      State.projectiles.push({
-        x: h.x + Math.cos(h.facing) * 12, y: h.y + Math.sin(h.facing) * 12,
-        vx: Math.cos(h.facing) * 360, vy: Math.sin(h.facing) * 360,
-        dmg: h.dmg, color: '#39ff14', fromEnemy: false, bounces: 0, pierce: true, life: 0.9, ownerId: h.id
-      });
+      const fan = h.wepLv >= 4 ? [-0.14, 0, 0.14] : (h.wepLv >= 2 ? [-0.07, 0.07] : [0]);
+      for (const off of fan) {
+        const a = h.facing + off;
+        State.projectiles.push({
+          x: h.x + Math.cos(a) * 12, y: h.y + Math.sin(a) * 12,
+          vx: Math.cos(a) * 360, vy: Math.sin(a) * 360,
+          dmg, color: '#39ff14', fromEnemy: false, bounces: 0, pierce: true, life: 0.9, ownerId: h.id
+        });
+      }
     } else if (h.weapon === 'staff') {
       AudioFX.mage();
-      State.projectiles.push({
-        x: h.x + Math.cos(h.facing) * 12, y: h.y + Math.sin(h.facing) * 12,
-        vx: Math.cos(h.facing) * 270, vy: Math.sin(h.facing) * 270,
-        dmg: h.dmg, color: '#c084fc', fromEnemy: false, bounces: 3, pierce: false, life: 1.5, ownerId: h.id
-      });
+      const fan = h.wepLv >= 4 ? [-0.16, 0, 0.16] : (h.wepLv >= 3 ? [-0.09, 0.09] : [0]);
+      for (const off of fan) {
+        const a = h.facing + off;
+        State.projectiles.push({
+          x: h.x + Math.cos(a) * 12, y: h.y + Math.sin(a) * 12,
+          vx: Math.cos(a) * 270, vy: Math.sin(a) * 270,
+          dmg, color: '#c084fc', fromEnemy: false, bounces: 3, pierce: false, life: 1.5, ownerId: h.id
+        });
+      }
     }
+  }
+
+  function openChest(ch, h) {
+    if (ch.opened) return;
+    ch.opened = true;
+    AudioFX.key();
+    State.gold += 50;
+    Particles.spawnRing(ch.x, ch.y, '#facc15', 140);
+    Particles.spawn(ch.x, ch.y, '#facc15', 16, 110);
+    if (Math.random() < 0.55) {
+      State.foods.push({ x: ch.x + 14, y: ch.y, heal: 45 });
+      addFloatText(ch.x, ch.y - 16, '+50G & FOOD!', '#facc15');
+    } else if (h && h.wepLv < 5) {
+      h.wepLv++;
+      addFloatText(ch.x, ch.y - 16, `WEAPON LV.${h.wepLv}!`, '#38bdf8');
+    } else {
+      State.gold += 40;
+      addFloatText(ch.x, ch.y - 16, '+90G LOOT!', '#facc15');
+    }
+    UI.syncHUD();
   }
 
   function heroNova(h) {
@@ -2216,7 +2514,7 @@
     for (let i = State.enemies.length - 1; i >= 0; i--) {
       const e = State.enemies[i];
       if (dist(h.x, h.y, e.x, e.y) < 145) {
-        if (e.kind === 'golem') e.shieldBroken = true;
+        if (e.teamShield) e.shieldBroken = true;
         damageTarget(e, 68, h);
       }
     }
@@ -2229,14 +2527,14 @@
   }
 
   function damageTarget(t, dmg, attacker) {
-    if (t.kind === 'golem' && !t.shieldBroken) {
+    if (t.teamShield && !t.shieldBroken) {
       const aliveHeroes = State.heroes.filter(h => h.alive).length;
       if (t.lastHitBy !== -1 && t.lastHitBy !== attacker.id && State.time - t.lastHitTime < 3.5) {
         t.shieldBroken = true;
         State.shake = Math.max(State.shake, 6);
         Particles.spawnRing(t.x, t.y, '#38bdf8', 160);
         Particles.spawn(t.x, t.y, '#38bdf8', 16, 130, 1);
-        addFloatText(t.x, t.y - 18, 'TEAM BREAK!', '#facc15');
+        addFloatText(t.x, t.y - 18, '2P+ TEAM BREAK!', '#facc15');
         AudioFX.parry();
       } else if (aliveHeroes <= 1) {
         t.soloShieldHits++;
@@ -2249,7 +2547,8 @@
           dmg = Math.max(10, Math.floor(dmg * 0.55));
         }
       } else {
-        dmg = Math.max(8, Math.floor(dmg * 0.45));
+        dmg = Math.max(6, Math.floor(dmg * 0.30));
+        if (AudioFX.ok('tmmsg', 700)) addFloatText(t.x, t.y - 24, 'NEED 2P+ HIT!', '#38bdf8');
       }
       t.lastHitBy = attacker.id;
       t.lastHitTime = State.time;
@@ -2281,13 +2580,34 @@
         }
         State.gold += t.stolenGold + 50;
         addFloatText(t.x, t.y - 20, '+50 BOUNTY', '#facc15');
+      } else if (t.isMiniBoss) {
+        State.gold += 120;
+        State.foods.push({ x: t.x, y: t.y, heal: 50 });
+        Particles.spawnRing(t.x, t.y, '#facc15', 190);
+        AudioFX.key();
+        showToast(`${t.label} SLAIN! +120G & ROAST!`, 2.6);
       } else {
-        State.gold += 15;
+        State.gold += t.teamShield ? 45 : 15;
       }
       Particles.spawn(t.x, t.y, t.color || '#e2e8f0', 14, 125, 1);
       State.enemies = State.enemies.filter(e => e !== t);
       State.spawners = State.spawners.filter(s => s !== t);
       UI.syncHUD();
+    }
+  }
+
+  function hurtHero(h, dmg) {
+    if (!h || !h.alive || h.hurtTimer > 0) return;
+    h.hp = Math.max(0, h.hp - dmg);
+    h.hurtTimer = 0.55;
+    State.shake = Math.max(State.shake, 5.5);
+    AudioFX.hit();
+    Particles.spawn(h.x, h.y, '#ff2e55', 8, 95);
+    addFloatText(h.x, h.y - 16, `-${dmg}`, '#ff2e55');
+    if (h.hp <= 0) {
+      h.alive = false;
+      Particles.spawnRing(h.x, h.y, h.color, 150);
+      showToast(`${h.name.toUpperCase()} HAS FALLEN!`, 2.0);
     }
   }
 
@@ -2339,6 +2659,7 @@
 
     for (const lv of State.levers) if (lv.cd > 0) lv.cd -= dt;
     for (const m of State.puzzles.beam.mirrors) if (m.rotCd > 0) m.rotCd -= dt;
+    for (const sh of State.shrines) if (sh.cd > 0) sh.cd -= dt;
 
     let anyAlive = false;
     for (let i = 0; i < State.heroes.length; i++) {
@@ -2348,56 +2669,103 @@
       if (h.atkTimer > 0) h.atkTimer -= dt;
       if (h.swingTimer > 0) h.swingTimer -= dt;
       if (h.portalCd > 0) h.portalCd -= dt;
+      if (h.wrapCd > 0) h.wrapCd -= dt;
       if (h.hurtTimer > 0) h.hurtTimer -= dt;
 
-      let mx = 0, my = 0;
+      // Compute movement vector (Human Input or Fog-Bound Corridor AI)
+      let vx = 0, vy = 0;
       if (!h.isAI) {
-        const inp = Input.getHeroVector(h.id);
-        mx = inp.x; my = inp.y;
+        const v = Input.getHeroVector(h.id);
+        vx = v.x; vy = v.y;
       } else {
-        const ai = computeAI(h, dt);
-        mx = ai.x; my = ai.y;
+        const ai = computeAIMove(h, dt);
+        vx = ai.x; vy = ai.y;
       }
 
-      // Logic Maze Tiles (Arrow Boosters, One-Way Gates, Number Steps)
+      // Logic Maze Tile Modifiers (Arrows, One-Way Gates, Number Sequence)
       const hgx = (h.x / TILE) | 0, hgy = (h.y / TILE) | 0;
       for (let li = 0; li < State.logicTiles.length; li++) {
-        const lTile = State.logicTiles[li];
-        if (lTile.gx !== hgx || lTile.gy !== hgy) continue;
-        if (lTile.type === 'arrow') {
-          const adx = [1, 0, -1, 0][lTile.dir], ady = [0, 1, 0, -1][lTile.dir];
-          mx += adx * 0.85; my += ady * 0.85;
-        } else if (lTile.type === 'oneway') {
-          const adx = [1, 0, -1, 0][lTile.dir], ady = [0, 1, 0, -1][lTile.dir];
-          if (mx * adx + my * ady < -0.1) { mx = adx * 0.55; my = ady * 0.55; }
-        } else if (lTile.type === 'num' && !lTile.done) {
-          if (lTile.stepNum === State.logicNumProgress) {
-            lTile.done = true;
-            State.logicNumProgress++;
-            AudioFX.coin();
-            State.gold += 30;
-            h.nova = Math.min(100, h.nova + 15);
-            Particles.spawn(h.x, h.y, '#39ff14', 10, 90);
-            addFloatText(h.x, h.y - 14, `STEP ${lTile.stepNum}!`, '#39ff14');
+        const lt = State.logicTiles[li];
+        if (lt.gx !== hgx || lt.gy !== hgy) continue;
+        const adx = [1, 0, -1, 0][lt.dir], ady = [0, 1, 0, -1][lt.dir];
+        if (lt.type === 'arrow') {
+          vx = adx * 1.45; vy = ady * 1.45;
+        } else if (lt.type === 'oneway') {
+          if (vx * adx + vy * ady < -0.15) { vx = adx * 0.5; vy = ady * 0.5; }
+        } else if (lt.type === 'num' && !lt.done && lt.stepNum === State.logicNumProgress) {
+          lt.done = true;
+          State.logicNumProgress++;
+          State.gold += 35;
+          AudioFX.coin();
+          const lp = tileCenter(lt.gx, lt.gy);
+          addFloatText(lp.x, lp.y - 16, `STEP ${lt.stepNum} +35G`, '#38bdf8');
+          UI.syncHUD();
+        }
+      }
+
+      const len = Math.hypot(vx, vy);
+      h.moving = len > 0.08;
+      if (h.moving) {
+        const nx = vx / len, ny = vy / len;
+        h.facing = Math.atan2(ny, nx);
+        if (Math.abs(nx) > 0.15) h.faceLeft = nx < 0;
+        h.walkPhase += dt * 9;
+        moveWithCollision(h, nx * h.speed * dt, ny * h.speed * dt, 10);
+      }
+
+      // Instant Warp on LOOP WRAP Floor Tiles (zero edge-snagging!)
+      if (State.activeRule === 'LOOP WRAP' && h.wrapCd <= 0) {
+        for (let wi = 0; wi < State.wrapExits.length; wi++) {
+          const w = State.wrapExits[wi];
+          const wp = tileCenter(w.gx, w.gy);
+          if (dist(h.x, h.y, wp.x, wp.y) < 22) {
+            const dest = tileCenter(w.destGx, w.destGy);
+            Particles.spawnRing(wp.x, wp.y, '#00f0ff', 130);
+            h.x = dest.x;
+            h.y = dest.y;
+            h.wrapCd = 0.70;
+            // Release any active tether on this hero so touch-drag doesn't yank them back across the map
+            for (const [pid, t] of Input.tethers.entries()) {
+              if (t.heroId === h.id) Input.tethers.delete(pid);
+            }
+            if (h.id === 0) { State.camX = h.x; State.camY = h.y; }
+            Particles.spawnRing(dest.x, dest.y, '#00f0ff', 150);
+            AudioFX.portal();
+            addFloatText(dest.x, dest.y - 16, 'WARP!', '#00f0ff');
+            break;
           }
         }
       }
 
-      const len = Math.hypot(mx, my);
-      if (len > 0.05) {
-        h.moving = true;
-        h.walkPhase += dt * 10;
-        h.facing = Math.atan2(my, mx);
-        if (Math.abs(mx) > 0.05) h.faceLeft = mx < 0;
-        moveWithCollision(h, (mx / len) * h.speed * dt, (my / len) * h.speed * dt, 10);
-      } else {
-        h.moving = false;
-      }
-
-      // Walk-over interaction for Rune Levers & Mirror rotation
+      // Walk-over interaction for Rune Levers, Chests, Food, Shrines & Mirrors
       for (const lv of State.levers) {
         const lp = tileCenter(lv.gx, lv.gy);
         if (lv.cd <= 0 && dist(h.x, h.y, lp.x, lp.y) < 18) toggleLever(lv);
+      }
+      for (const ch of State.chests) {
+        if (!ch.opened && dist(h.x, h.y, ch.x, ch.y) < 22) openChest(ch, h);
+      }
+      for (let fi = State.foods.length - 1; fi >= 0; fi--) {
+        const fd = State.foods[fi];
+        if (h.hp < h.maxHp && dist(h.x, h.y, fd.x, fd.y) < 22) {
+          h.hp = Math.min(h.maxHp, h.hp + fd.heal);
+          State.foods.splice(fi, 1);
+          AudioFX.coin();
+          Particles.spawn(h.x, h.y, '#39ff14', 10, 80);
+          addFloatText(h.x, h.y - 16, `+${fd.heal} HP`, '#39ff14');
+        }
+      }
+      for (const sh of State.shrines) {
+        if (sh.cd <= 0 && dist(h.x, h.y, sh.x, sh.y) < 22 && State.gold >= 100 && (h.wepLv < 5 || h.hp < h.maxHp)) {
+          State.gold -= 100;
+          sh.cd = 4.0;
+          if (h.wepLv < 5) h.wepLv++;
+          h.hp = Math.min(h.maxHp, h.hp + 35);
+          AudioFX.puzzle();
+          Particles.spawnRing(sh.x, sh.y, '#facc15', 160);
+          addFloatText(sh.x, sh.y - 18, `SHRINE LV.${h.wepLv}!`, '#facc15');
+          UI.syncHUD();
+        }
       }
       if (!h.isAI) {
         for (const m of State.puzzles.beam.mirrors) {
@@ -2493,112 +2861,165 @@
     }
 
     updatePuzzles(dt);
+    updateSeals(dt);
     updateEnemies(dt);
     updateBoss(dt);
     updateProjectiles(dt);
     updateFX(dt);
   }
 
-  function computeAI(h, dt) {
-    const hgx = (h.x / TILE) | 0, hgy = (h.y / TILE) | 0;
-
-    // 1. Help on visible unpressed Pressure Plate
-    if (!State.puzzles.plates.solved) {
-      const openPlate = State.puzzles.plates.list.find(pl => !pl.pressed && !pl.locked && fogAt(pl.gx, pl.gy) > 0);
-      if (openPlate) {
-        const step = Maze.findNextStep(hgx, hgy, openPlate.gx, openPlate.gy, 75);
-        if (step) return { x: step.x - h.x, y: step.y - h.y };
-      }
-    }
-
-    // 2. Engage visible nearby enemies (prioritise Thieves & Team Golems)
-    let bestE = null, bestD = 185;
+  function computeAIMove(h, dt) {
+    // Auto-attack nearby visible hostiles
+    let threat = null, threatD = h.weapon === 'sword' || h.weapon === 'spear' ? 58 : 195;
     for (let i = 0; i < State.enemies.length; i++) {
       const e = State.enemies[i];
-      if (fogAt((e.x / TILE) | 0, (e.y / TILE) | 0) === 2) {
-        const d = dist(h.x, h.y, e.x, e.y) * (e.kind === 'thief' ? 0.55 : (e.kind === 'golem' ? 0.75 : 1));
-        if (d < bestD) { bestD = d; bestE = e; }
-      }
+      if (!tileLit((e.x / TILE) | 0, (e.y / TILE) | 0)) continue;
+      const d = dist(h.x, h.y, e.x, e.y);
+      if (d < threatD) { threatD = d; threat = e; }
     }
-    if (bestE) {
-      h.facing = Math.atan2(bestE.y - h.y, bestE.x - h.x);
-      if (dist(h.x, h.y, bestE.x, bestE.y) < h.range) heroAttack(h);
-      if (h.nova >= 100 && dist(h.x, h.y, bestE.x, bestE.y) < 95) heroNova(h);
-      const step = Maze.findNextStep(hgx, hgy, (bestE.x / TILE) | 0, (bestE.y / TILE) | 0, 50);
-      return step ? { x: step.x - h.x, y: step.y - h.y } : { x: bestE.x - h.x, y: bestE.y - h.y };
-    }
-
-    // 3. Scoop nearby coins
-    for (let i = 0; i < State.coins.length; i++) {
-      const c = State.coins[i];
-      if (dist(h.x, h.y, c.x, c.y) < 110) return { x: c.x - h.x, y: c.y - h.y };
+    if (State.boss && dist(h.x, h.y, State.boss.x, State.boss.y) < threatD) threat = State.boss;
+    if (threat) {
+      h.facing = Math.atan2(threat.y - h.y, threat.x - h.x);
+      h.faceLeft = Math.cos(h.facing) < 0;
+      heroAttack(h);
+      if (h.nova >= 100 && threatD < 115) heroNova(h);
     }
 
-    // 4. BFS corridor roam / follow party leader
     h.aiRetarget -= dt;
-    if (h.aiRetarget <= 0 || !h.aiStep || dist(h.x, h.y, h.aiStep.x, h.aiStep.y) < 14) {
-      h.aiRetarget = 0.9 + Math.random() * 0.6;
-      const lead = State.heroes[0];
-      if (lead && lead.alive && dist(h.x, h.y, lead.x, lead.y) > 210) {
-        h.aiStep = Maze.findNextStep(hgx, hgy, (lead.x / TILE) | 0, (lead.y / TILE) | 0, 90);
+    if (!h.aiStep || h.aiRetarget <= 0 || dist(h.x, h.y, h.aiStep.x, h.aiStep.y) < 10) {
+      h.aiRetarget = 0.65 + Math.random() * 0.4;
+      const sx = (h.x / TILE) | 0, sy = (h.y / TILE) | 0;
+      let goal = null;
+
+      // Help hold an unpressed Co-op Pressure Plate if a teammate is on the other
+      if (!State.puzzles.plates.solved) {
+        const pls = State.puzzles.plates.list;
+        if (pls.length === 2) {
+          if ((pls[0].pressed || pls[0].locked) && !pls[1].pressed && !pls[1].locked) goal = { gx: pls[1].gx, gy: pls[1].gy };
+          else if ((pls[1].pressed || pls[1].locked) && !pls[0].pressed && !pls[0].locked) goal = { gx: pls[0].gx, gy: pls[0].gy };
+        }
+      }
+      // Chase visible Thief or assist on 2P+ Team Golem/Juggernaut
+      if (!goal) {
+        for (const e of State.enemies) {
+          if ((e.kind === 'thief' || e.teamShield) && tileLit((e.x / TILE) | 0, (e.y / TILE) | 0) && dist(h.x, h.y, e.x, e.y) < 260) {
+            goal = { gx: (e.x / TILE) | 0, gy: (e.y / TILE) | 0 };
+            break;
+          }
+        }
+      }
+      // Grab nearby visible Coins or Food
+      if (!goal && h.hp < h.maxHp * 0.65) {
+        for (const fd of State.foods) {
+          if (tileLit((fd.x / TILE) | 0, (fd.y / TILE) | 0) && dist(h.x, h.y, fd.x, fd.y) < 240) {
+            goal = { gx: (fd.x / TILE) | 0, gy: (fd.y / TILE) | 0 };
+            break;
+          }
+        }
+      }
+      if (!goal) {
+        let bestC = null, bestCD = 220;
+        for (const c of State.coins) {
+          if (!tileLit((c.x / TILE) | 0, (c.y / TILE) | 0)) continue;
+          const d = dist(h.x, h.y, c.x, c.y);
+          if (d < bestCD) { bestCD = d; bestC = c; }
+        }
+        if (bestC) goal = { gx: (bestC.x / TILE) | 0, gy: (bestC.y / TILE) | 0 };
+      }
+
+      if (goal) {
+        h.aiStep = Maze.findNextStep(sx, sy, goal.gx, goal.gy, 85);
       } else {
-        const gx = clamp(hgx + randInt(-3, 3), 1, GRID_W - 2);
-        const gy = clamp(hgy + randInt(-3, 3), 1, GRID_H - 2);
-        if (!Maze.isSolid(gx, gy)) h.aiStep = Maze.findNextStep(hgx, hgy, gx, gy, 60);
+        // Fog-bound roaming: prefer unexplored or non-Sanctum open adjacent tiles
+        const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        const opts = [];
+        for (let i = 0; i < 4; i++) {
+          const nx = sx + dirs[i][0], ny = sy + dirs[i][1];
+          if (Maze.isSolid(nx, ny)) continue;
+          const isCrown = nx === State.crown.gx && ny === State.crown.gy;
+          if (isCrown && !State.crown.unlocked) continue;
+          const unseen = fogAt(nx, ny) === 0 ? 40 : 0;
+          opts.push({ pos: tileCenter(nx, ny), score: unseen + Math.random() * 50 });
+        }
+        opts.sort((a, b) => b.score - a.score);
+        h.aiStep = opts.length ? opts[0].pos : null;
       }
     }
-    return h.aiStep ? { x: h.aiStep.x - h.x, y: h.aiStep.y - h.y } : { x: 0, y: 0 };
+
+    if (h.aiStep) {
+      return { x: (h.aiStep.x - h.x) * 0.85, y: (h.aiStep.y - h.y) * 0.85 };
+    }
+    return { x: 0, y: 0 };
   }
 
   function updatePuzzles(dt) {
-    // Puzzle 1: Co-op / Solo-Latching Pressure Plates
-    const pl = State.puzzles.plates;
-    if (!pl.solved) {
+    // 1. Pressure Plates (Solo-Friendly Permanent Lock in 1P; 16s Latch in Multiplayer)
+    const pls = State.puzzles.plates;
+    if (!pls.solved && pls.list.length === 2) {
       const aliveCount = State.heroes.filter(h => h.alive).length;
-      const isSolo = aliveCount <= 1;
-      let activeCount = 0;
-
-      for (let i = 0; i < pl.list.length; i++) {
-        const p = pl.list[i];
-        const pos = tileCenter(p.gx, p.gy);
-        p.pressed = State.heroes.some(h => h.alive && dist(h.x, h.y, pos.x, pos.y) < 22);
-        if (p.pressed) {
-          if (!p.locked && isSolo) {
-            p.locked = true;
-            AudioFX.rune(i);
-            Particles.spawnRing(pos.x, pos.y, '#34d399', 130);
-            showToast(`PLATE ${i + 1}/2 LOCKED! STEP ON THE OTHER PLATE!`);
+      for (let i = 0; i < pls.list.length; i++) {
+        const pl = pls.list[i];
+        const p = tileCenter(pl.gx, pl.gy);
+        pl.pressed = State.heroes.some(h => h.alive && dist(h.x, h.y, p.x, p.y) < 20);
+        if (pl.pressed) {
+          if (aliveCount <= 1) {
+            if (!pl.locked) {
+              pl.locked = true;
+              AudioFX.coin();
+              Particles.spawnRing(p.x, p.y, '#39ff14', 120);
+              addFloatText(p.x, p.y - 16, `PLATE ${i + 1}/2 LOCKED!`, '#39ff14');
+            }
+          } else {
+            pl.latchTimer = 16.0;
           }
-          p.latchTimer = 16.0;
-        } else if (!isSolo && p.latchTimer > 0) {
-          p.latchTimer = Math.max(0, p.latchTimer - dt);
+        } else if (pl.latchTimer > 0) {
+          pl.latchTimer = Math.max(0, pl.latchTimer - dt);
         }
-        if (p.pressed || p.locked || p.latchTimer > 0) activeCount++;
       }
-
-      if (activeCount >= pl.list.length) {
-        pl.solved = true;
+      const bothReady = pls.list.every(pl => pl.pressed || pl.locked || pl.latchTimer > 0);
+      if (bothReady) {
+        pls.solved = true;
         AudioFX.puzzle();
-        pl.list.forEach(p => { const cp = tileCenter(p.gx, p.gy); Particles.spawnRing(cp.x, cp.y, '#34d399', 180); });
-        showToast('PRESSURE PLATES PUZZLE SOLVED!');
+        showToast('PRESSURE PLATES SOLVED!');
         checkBossAwaken();
       }
     }
 
-    // Puzzle 3: Memory Colour Rune Sequence (Spaced 3x3 room, step 1 -> 2 -> 3 -> 4 in order!)
+    // 2. Memory Colour Runes (Spaced 3x3 Chamber — step on 1 -> 2 -> 3 -> 4 one by one)
     const ru = State.puzzles.runes;
     if (!ru.solved) {
-      if (ru.errorTimer > 0) ru.errorTimer -= dt;
+      if (ru.errorTimer > 0) ru.errorTimer = Math.max(0, ru.errorTimer - dt);
       ru.flashTimer -= dt;
       if (ru.flashTimer <= 0) {
-        ru.flashIdx = (ru.flashIdx + 1) % (ru.seq.length + 2);
-        ru.flashTimer = 0.65;
+        ru.flashTimer = 0.72;
+        ru.flashIdx = (ru.flashIdx + 1) % (ru.seq.length + 1);
       }
       for (const pad of ru.pads) {
-        if (pad.cooldown > 0) pad.cooldown -= dt;
-        const pos = tileCenter(pad.gx, pad.gy);
-        const stepped = State.heroes.some(h => h.alive && !h.isAI && dist(h.x, h.y, pos.x, pos.y) < 16);
+        if (pad.cooldown > 0) pad.cooldown = Math.max(0, pad.cooldown - dt);
+        const pp = tileCenter(pad.gx, pad.gy);
+        const stepped = State.heroes.some(h => h.alive && !h.isAI && dist(h.x, h.y, pp.x, pp.y) < 15);
         if (stepped && pad.cooldown <= 0) triggerRunePad(pad);
+      }
+    }
+  }
+
+  function updateSeals(dt) {
+    for (const sl of State.seals) {
+      if (sl.opened) continue;
+      const onSeal = State.heroes.some(h => h.alive && dist(h.x, h.y, sl.x, sl.y) < 28);
+      if (onSeal) {
+        sl.prog = Math.min(1, sl.prog + dt * 0.55);
+        if (sl.prog >= 1) {
+          sl.opened = true;
+          State.gold += 80;
+          for (const h of State.heroes) if (h.alive) h.nova = 100;
+          AudioFX.puzzle();
+          Particles.spawnRing(sl.x, sl.y, '#c084fc', 180);
+          addFloatText(sl.x, sl.y - 18, 'ARCANE SEAL +80G & NOVA!', '#e9d5ff');
+          UI.syncHUD();
+        }
+      } else if (sl.prog > 0) {
+        sl.prog = Math.max(0, sl.prog - dt * 0.2);
       }
     }
   }
@@ -2639,7 +3060,7 @@
     for (const sp of State.spawners) {
       if (sp.hurtTimer > 0) sp.hurtTimer -= dt;
       sp.timer -= dt;
-      if (sp.timer <= 0 && State.enemies.length < 18) {
+      if (sp.timer <= 0 && State.enemies.length < 30) {
         sp.timer = 7.5;
         Particles.spawnRing(sp.x, sp.y, '#c084fc', 110);
         State.enemies.push(Maze.makeEnemy('skeleton', sp.x, sp.y));
@@ -2650,7 +3071,6 @@
       const e = State.enemies[i];
       if (e.hurtTimer > 0) e.hurtTimer -= dt;
       e.atkCd -= dt;
-      e.walkPhase += dt * 8;
 
       let nearest = null, minD = 9999;
       for (let hi = 0; hi < State.heroes.length; hi++) {
@@ -2659,7 +3079,9 @@
         const d = dist(e.x, e.y, h.x, h.y);
         if (d < minD) { minD = d; nearest = h; }
       }
-      if (!nearest) continue;
+      // Performance guard for MONSTER/TITAN maps: sleep distant offscreen enemies
+      if (!nearest || (minD > 560 && e.kind !== 'thief')) continue;
+      e.walkPhase += dt * 8;
 
       if (e.kind === 'sentinel') {
         e.facing += dt * 0.85;
@@ -2678,7 +3100,7 @@
       }
 
       if (e.kind === 'thief') {
-        const flee = e.stolenKey || e.stolenGold > 0;
+        const flee = !!(e.stolenKey || e.stolenGold > 0);
         const ang = Math.atan2(nearest.y - e.y, nearest.x - e.x) + (flee ? Math.PI : 0);
         e.facing = ang; e.faceLeft = Math.cos(ang) < 0;
         if (minD < 240 || flee) moveWithCollision(e, Math.cos(ang) * e.speed * dt, Math.sin(ang) * e.speed * dt, 10);
@@ -2687,23 +3109,39 @@
           if (carried) {
             State.keys[carried] = false;
             e.stolenKey = carried;
-            showToast(`GOBLIN THIEF STOLE THE ${carried.toUpperCase()} KEY!`);
+            AudioFX.hit();
+            showToast(`THIEF STOLE THE ${carried.toUpperCase()} KEY! CATCH HIM!`);
             UI.syncHUD();
-          } else if (State.gold >= 20) {
-            State.gold -= 20;
-            e.stolenGold += 20;
-            showToast('GOBLIN THIEF STOLE 20 GOLD!');
+          } else if (State.gold > 0) {
+            const amt = Math.min(35, State.gold);
+            State.gold -= amt;
+            e.stolenGold += amt;
+            AudioFX.hit();
+            addFloatText(e.x, e.y - 16, `STOLE ${amt}G!`, '#facc15');
             UI.syncHUD();
           }
-          AudioFX.hit();
         }
         continue;
       }
 
-      if (minD < 250) {
+      if (minD < 280) {
         const ang = Math.atan2(nearest.y - e.y, nearest.x - e.x);
         e.facing = ang; e.faceLeft = Math.cos(ang) < 0;
-        if (e.kind === 'archer' || e.kind === 'witch') {
+        if (e.kind === 'necro') {
+          if (minD > 125) moveWithCollision(e, Math.cos(ang) * e.speed * dt, Math.sin(ang) * e.speed * dt, 14);
+          if (e.atkCd <= 0) {
+            e.atkCd = 2.4;
+            for (const off of [-0.24, 0, 0.24]) {
+              State.projectiles.push({
+                x: e.x, y: e.y, vx: Math.cos(ang + off) * 205, vy: Math.sin(ang + off) * 205,
+                dmg: 14, color: '#c084fc', fromEnemy: true, bounces: 0, life: 1.3
+              });
+            }
+            if (State.enemies.length < 36 && Math.random() < 0.45) {
+              State.enemies.push(Maze.makeEnemy('skeleton', e.x + 18, e.y));
+            }
+          }
+        } else if (e.kind === 'archer' || e.kind === 'witch') {
           if (minD > 110) moveWithCollision(e, Math.cos(ang) * e.speed * dt, Math.sin(ang) * e.speed * dt, 10);
           if (e.atkCd <= 0) {
             if (e.kind === 'archer') {
@@ -2725,7 +3163,7 @@
           moveWithCollision(e, Math.cos(ang) * e.speed * dt, Math.sin(ang) * e.speed * dt, e.r - 3);
           if (minD < e.r + 14 && e.atkCd <= 0) {
             e.atkCd = 1.1;
-            hurtHero(nearest, e.kind === 'golem' ? 18 : 10);
+            hurtHero(nearest, e.kind === 'juggernaut' ? 22 : (e.kind === 'golem' ? 18 : 10));
           }
         }
       }
@@ -2760,56 +3198,43 @@
     if (b.timer <= 0) {
       if (b.phase === 1) {
         b.timer = 1.8;
-        for (let i = 0; i < 8; i++) {
-          const a = (Math.PI * 2 * i) / 8 + b.beamAngle;
+        const shots = b.style === 'frost' ? 10 : 8;
+        for (let i = 0; i < shots; i++) {
+          const a = (Math.PI * 2 * i) / shots + b.beamAngle;
           State.projectiles.push({
             x: b.x, y: b.y, vx: Math.cos(a) * 190, vy: Math.sin(a) * 190,
-            dmg: 14, color: '#ff2e55', fromEnemy: true, bounces: 0, life: 1.5
+            dmg: 14, color: b.color || '#ff2e55', fromEnemy: true, bounces: b.style === 'frost' ? 1 : 0, life: 1.5
           });
         }
       } else if (b.phase === 2) {
-        b.timer = 2.2;
+        b.timer = 2.1;
         for (let i = 0; i < 12; i++) {
           const a = b.beamAngle + (Math.PI * 2 * i) / 12;
           State.projectiles.push({
-            x: b.x, y: b.y, vx: Math.cos(a) * 210, vy: Math.sin(a) * 210,
-            dmg: 15, color: '#facc15', fromEnemy: true, bounces: 0, life: 1.4
+            x: b.x, y: b.y, vx: Math.cos(a) * 215, vy: Math.sin(a) * 215,
+            dmg: 15, color: b.style === 'magma' ? '#fb923c' : '#facc15', fromEnemy: true, bounces: 0, life: 1.4
           });
         }
-        if (State.enemies.length < 10) State.enemies.push(Maze.makeEnemy('skeleton', b.x + 26, b.y));
+        if (b.style === 'briar' && State.cobwebs.length < 3) {
+          State.cobwebs.push({ x: 0.25 + Math.random() * 0.5, y: 0.25 + Math.random() * 0.5, r: 72, hp: 1.0 });
+        }
+        if (State.enemies.length < 14) State.enemies.push(Maze.makeEnemy(b.style === 'magma' ? 'archer' : 'skeleton', b.x + 26, b.y));
       } else {
         b.timer = 1.5;
         const c = tileCenter(State.crown.gx + randInt(-1, 1), State.crown.gy + randInt(-1, 1));
         b.x = c.x; b.y = c.y;
         State.shake = 7;
-        Particles.spawnRing(b.x, b.y, '#c084fc', 200);
-        Particles.spawn(b.x, b.y, '#c084fc', 20, 145);
+        Particles.spawnRing(b.x, b.y, b.color || '#c084fc', 200);
+        Particles.spawn(b.x, b.y, b.color || '#c084fc', 20, 145);
         for (let i = 0; i < 14; i++) {
           const a = (Math.PI * 2 * i) / 14;
           State.projectiles.push({
             x: b.x, y: b.y, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230,
-            dmg: 16, color: '#c084fc', fromEnemy: true, bounces: 0, life: 1.3
+            dmg: 16, color: b.color || '#c084fc', fromEnemy: true, bounces: 0, life: 1.3
           });
         }
       }
       AudioFX.boss();
-    }
-  }
-
-  function hurtHero(h, dmg) {
-    if (!h.alive || h.hurtTimer > 0) return;
-    h.hp -= dmg;
-    h.hurtTimer = 0.55;
-    State.shake = Math.max(State.shake, 5);
-    AudioFX.hit();
-    Particles.spawn(h.x, h.y, '#ff2e55', 8, 95);
-    addFloatText(h.x, h.y - 16, `-${dmg}`, '#ff2e55');
-    if (h.hp <= 0) {
-      h.hp = 0;
-      h.alive = false;
-      Particles.spawnRing(h.x, h.y, h.color, 150);
-      Particles.spawn(h.x, h.y, h.color, 20, 130);
-      showToast(`${h.name.toUpperCase()} HAS FALLEN!`);
     }
   }
 
@@ -2980,28 +3405,39 @@
       ctx.restore();
     }
 
-    const sprSet = Sprites[e.kind] || Sprites.skeleton;
+    const sprSet = Sprites[e.kind === 'juggernaut' ? 'golem' : e.kind] || Sprites.skeleton;
     const frame = Math.floor(e.walkPhase) & 1;
     const img = e.hurtTimer > 0 ? sprSet.f : (e.faceLeft ? sprSet.l[frame] : sprSet.r[frame]);
-    const shW = e.kind === 'golem' ? 38 : 28;
-    ctx.drawImage(Gfx.shadowSprite, e.x - shW / 2, e.y + (e.kind === 'golem' ? 10 : 7), shW, 14);
-    ctx.drawImage(img, Math.round(e.x - img.width / 2), Math.round(e.y - img.height / 2 - 2));
+    const isBig = e.kind === 'golem' || e.isMiniBoss;
+    const shW = isBig ? 40 : 28;
+    ctx.drawImage(Gfx.shadowSprite, e.x - shW / 2, e.y + (isBig ? 10 : 7), shW, 14);
+    const drawScale = e.kind === 'juggernaut' ? 1.2 : 1.0;
+    const dw = img.width * drawScale, dh = img.height * drawScale;
+    ctx.drawImage(img, Math.round(e.x - dw / 2), Math.round(e.y - dh / 2 - 2), dw, dh);
 
-    // Team Golem 2P+ Hex Rune Barrier
-    if (e.kind === 'golem' && !e.shieldBroken) {
+    // Team Golem / Iron Juggernaut 2P+ Hex Rune Barrier
+    if (e.teamShield && !e.shieldBroken) {
       ctx.save();
       ctx.translate(e.x, e.y);
       ctx.rotate(State.time * 1.5);
-      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeStyle = e.kind === 'juggernaut' ? '#fb923c' : '#38bdf8';
       ctx.lineWidth = 2.6;
+      const sr = e.kind === 'juggernaut' ? 27 : 23;
       ctx.beginPath();
       for (let k = 0; k < 6; k++) {
         const a = (Math.PI * 2 * k) / 6;
-        const sx = Math.cos(a) * 23, sy = Math.sin(a) * 23;
+        const sx = Math.cos(a) * sr, sy = Math.sin(a) * sr;
         if (k === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
       }
       ctx.closePath(); ctx.stroke();
       ctx.restore();
+      ctx.fillStyle = '#fef08a'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('2P+', e.x, e.y - e.r - 15);
+    }
+
+    if (e.isMiniBoss) {
+      ctx.fillStyle = e.color; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(e.label, e.x, e.y - e.r - (e.teamShield && !e.shieldBroken ? 25 : 15));
     }
 
     // Stolen key indicator above Goblin Thief
@@ -3020,15 +3456,11 @@
   }
 
   function drawBoss(b) {
-    const phaseCol = b.phase === 1 ? '#ff2e55' : (b.phase === 2 ? '#facc15' : '#c084fc');
+    const phaseCol = b.phase === 1 ? (b.color || '#ff2e55') : (b.phase === 2 ? '#facc15' : '#c084fc');
     const glowSpr = b.phase === 1 ? Gfx.glows.crimson : (b.phase === 2 ? Gfx.glows.gold : Gfx.glows.violet);
 
     ctx.drawImage(Gfx.shadowSprite, b.x - 28, b.y + 12, 56, 22);
-
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.drawImage(glowSpr, b.x - 56, b.y - 56, 112, 112);
-    ctx.restore();
+    ctx.drawImage(glowSpr, b.x - 54, b.y - 54, 108, 108);
 
     ctx.save();
     ctx.translate(b.x, b.y);
@@ -3040,10 +3472,19 @@
     ctx.beginPath(); ctx.arc(0, 0, b.r + 4, 0, Math.PI * 1.2); ctx.stroke();
     ctx.restore();
 
+    const sprSet = Sprites[b.sprite] || Sprites.boss;
     const frame = Math.floor(State.time * 4) & 1;
-    const img = b.hurtTimer > 0 ? Sprites.boss.f : Sprites.boss.r[frame];
-    const bob = Math.sin(State.time * 4) * 2.5;
-    ctx.drawImage(img, Math.round(b.x - img.width / 2), Math.round(b.y - img.height / 2 + bob));
+    const img = b.hurtTimer > 0 ? sprSet.f : sprSet.r[frame];
+    const bob = Math.sin(State.time * 4) * 2;
+    ctx.drawImage(img, b.x - img.width / 2, b.y - img.height / 2 + bob);
+  }
+
+  function tileSeen(gx, gy) {
+    return !Settings.fogOfWar || fogAt(gx, gy) > 0;
+  }
+
+  function tileLit(gx, gy) {
+    return !Settings.fogOfWar || fogAt(gx, gy) === 2;
   }
 
   function render() {
@@ -3056,57 +3497,60 @@
       offX = (viewW - worldW * scale) / 2;
       offY = (viewH - worldH * scale) / 2;
     } else {
-      scale = Math.max(1.3, Math.min(viewW, viewH) / 400);
+      scale = Math.max(1.2, Math.min(viewW, viewH) / 420);
       offX = viewW / 2 - State.camX * scale;
       offY = viewH / 2 - State.camY * scale;
     }
 
-    const shakeX = State.shake > 0 ? (Math.random() - 0.5) * State.shake : 0;
-    const shakeY = State.shake > 0 ? (Math.random() - 0.5) * State.shake : 0;
+    // Smooth deterministic shake + pixel-snapped camera offset to completely eliminate texture shimmer/flicker
+    const shakeX = State.shake > 0 ? Math.sin(State.time * 58) * State.shake : 0;
+    const shakeY = State.shake > 0 ? Math.cos(State.time * 49) * State.shake : 0;
+    const drawOffX = Math.round(offX + shakeX);
+    const drawOffY = Math.round(offY + shakeY);
 
-    const minWX = (-offX) / scale - TILE, maxWX = (viewW - offX) / scale + TILE;
-    const minWY = (-offY) / scale - TILE, maxWY = (viewH - offY) / scale + TILE;
+    const minWX = (-drawOffX) / scale - TILE, maxWX = (viewW - drawOffX) / scale + TILE;
+    const minWY = (-drawOffY) / scale - TILE, maxWY = (viewH - drawOffY) / scale + TILE;
+    const minGX = Math.max(0, Math.floor(minWX / TILE)), maxGX = Math.min(GRID_W - 1, Math.ceil(maxWX / TILE));
+    const minGY = Math.max(0, Math.floor(minWY / TILE)), maxGY = Math.min(GRID_H - 1, Math.ceil(maxWY / TILE));
 
     ctx.save();
-    ctx.translate(offX + shakeX, offY + shakeY);
+    ctx.translate(drawOffX, drawOffY);
     ctx.scale(scale, scale);
 
-    // Crisp pixel-art rendering for terrain & sprites
-    ctx.imageSmoothingEnabled = false;
+    // Smooth downsampling prevents brick shimmer on large maps; crisp pixels when zoomed in
+    ctx.imageSmoothingEnabled = scale < 0.92;
 
     // 1. Pre-Baked 2.5D Pixel Terrain (1 drawImage!)
     ctx.drawImage(Gfx.terrainCanvas, 0, 0);
 
-    // 2. LOOP WRAP Glowing Edge Portal Indicators
+    // 2. LOOP WRAP Glowing Edge Warp Pads (step on tile to warp across!)
     if (State.activeRule === 'LOOP WRAP') {
-      const pulse = 0.65 + 0.35 * Math.sin(State.time * 6);
+      const pulse = 0.72 + 0.28 * Math.sin(State.time * 4.5);
       for (const w of State.wrapExits) {
+        if (w.gx < minGX || w.gx > maxGX || w.gy < minGY || w.gy > maxGY) continue;
         const p = tileCenter(w.gx, w.gy);
         ctx.save();
         ctx.translate(p.x, p.y);
-        ctx.fillStyle = `rgba(0, 240, 255, ${0.28 * pulse})`;
+        ctx.fillStyle = `rgba(0, 240, 255, ${0.32 * pulse})`;
         ctx.fillRect(-18, -18, 36, 36);
         ctx.strokeStyle = '#00f0ff';
-        ctx.lineWidth = 2.4;
+        ctx.lineWidth = 2.6;
         ctx.strokeRect(-16, -16, 32, 32);
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = 'bold 15px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         const sym = w.dy === 1 ? '▲' : w.dy === -1 ? '▼' : w.dx === 1 ? '◀' : '▶';
         ctx.fillText(sym, 0, 1);
         ctx.restore();
       }
     }
 
-    // 3. Dynamic Structural Tiles
+    // 3. Viewport-Culled Dynamic Structural Tiles
     const isForest = State.activeBiome.name === 'FOREST';
-    for (let y = 0; y < GRID_H; y++) {
+    for (let y = minGY; y <= maxGY; y++) {
       const py = y * TILE;
-      if (py + TILE < minWY || py > maxWY) continue;
-      for (let x = 0; x < GRID_W; x++) {
+      for (let x = minGX; x <= maxGX; x++) {
+        if (!tileSeen(x, y)) continue;
         const px = x * TILE;
-        if (px + TILE < minWX || px > maxWX) continue;
-        if (fogAt(x, y) === 0) continue;
-
         const t = State.grid[y][x];
         if (t === T_WOOD_DOOR) {
           ctx.fillStyle = '#78350f';
@@ -3154,15 +3598,15 @@
       for (const key of State.revealedInvisible) {
         const sep = key.indexOf(',');
         const gx = +key.slice(0, sep), gy = +key.slice(sep + 1);
-        if (fogAt(gx, gy) === 0) continue;
+        if (gx < minGX || gx > maxGX || gy < minGY || gy > maxGY || !tileSeen(gx, gy)) continue;
         ctx.fillRect(gx * TILE + 3, gy * TILE + 3, TILE - 6, TILE - 6);
         ctx.strokeRect(gx * TILE + 3, gy * TILE + 3, TILE - 6, TILE - 6);
       }
     }
 
-    // 4. Logic Tiles, Levers, Portals & Puzzles
+    // 4. Logic Tiles, Levers, Portals, Shrines, Arcane Seals & Puzzles
     for (const lt of State.logicTiles) {
-      if (fogAt(lt.gx, lt.gy) === 0) continue;
+      if (lt.gx < minGX || lt.gx > maxGX || lt.gy < minGY || lt.gy > maxGY || !tileSeen(lt.gx, lt.gy)) continue;
       const p = tileCenter(lt.gx, lt.gy);
       const col = lt.type === 'oneway' ? '#fb923c' : (lt.done ? '#39ff14' : '#38bdf8');
       ctx.fillStyle = lt.done ? 'rgba(57,255,20,0.22)' : 'rgba(12,18,32,0.72)';
@@ -3176,7 +3620,7 @@
     }
 
     for (const lv of State.levers) {
-      if (fogAt(lv.gx, lv.gy) === 0) continue;
+      if (!tileSeen(lv.gx, lv.gy)) continue;
       const p = tileCenter(lv.gx, lv.gy);
       ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
       ctx.fillRect(p.x - 11, p.y - 11, 22, 22); ctx.strokeRect(p.x - 11, p.y - 11, 22, 22);
@@ -3190,7 +3634,7 @@
       const ends = [pt.a, pt.b];
       for (let ei = 0; ei < 2; ei++) {
         const end = ends[ei];
-        if (fogAt(end.gx, end.gy) === 0) continue;
+        if (!tileSeen(end.gx, end.gy)) continue;
         const p = tileCenter(end.gx, end.gy);
         ctx.save();
         ctx.translate(p.x, p.y);
@@ -3204,10 +3648,33 @@
       }
     }
 
-    // Puzzle 1: Pressure Plates (with visible latch/timer ring)
+    for (const sl of State.seals) {
+      if (sl.opened || !tileSeen(sl.gx, sl.gy)) continue;
+      ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(sl.x, sl.y, 16, 0, Math.PI * 2); ctx.stroke();
+      if (sl.prog > 0) {
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(sl.x, sl.y, 19, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * sl.prog); ctx.stroke();
+      }
+    }
+
+    for (const sh of State.shrines) {
+      if (!tileSeen(sh.gx, sh.gy)) continue;
+      ctx.drawImage(Sprites.shrine, sh.x - Sprites.shrine.width / 2, sh.y - Sprites.shrine.height / 2);
+      ctx.fillStyle = '#facc15'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('100G', sh.x, sh.y - 16);
+    }
+
+    for (const ch of State.chests) {
+      if (!tileSeen(ch.gx, ch.gy)) continue;
+      const img = ch.opened ? Sprites.chestOpen : Sprites.chest;
+      ctx.drawImage(img, ch.x - img.width / 2, ch.y - img.height / 2);
+    }
+
+    // Puzzle 1: Pressure Plates
     for (let pi = 0; pi < State.puzzles.plates.list.length; pi++) {
       const pl = State.puzzles.plates.list[pi];
-      if (fogAt(pl.gx, pl.gy) === 0) continue;
+      if (!tileSeen(pl.gx, pl.gy)) continue;
       const p = tileCenter(pl.gx, pl.gy);
       const active = State.puzzles.plates.solved || pl.pressed || pl.locked || pl.latchTimer > 0;
       ctx.fillStyle = active ? 'rgba(52, 211, 153, 0.35)' : 'rgba(100, 116, 139, 0.28)';
@@ -3264,7 +3731,7 @@
     const ru = State.puzzles.runes;
     let runeRoomVisible = false;
     for (const pad of ru.pads) {
-      if (fogAt(pad.gx, pad.gy) === 0) continue;
+      if (!tileSeen(pad.gx, pad.gy)) continue;
       runeRoomVisible = true;
       const p = tileCenter(pad.gx, pad.gy);
       const orderPos = ru.seq.indexOf(pad.idx);
@@ -3309,37 +3776,45 @@
     // 5. Central Sanctum Crown Altar
     {
       const cp = tileCenter(State.crown.gx, State.crown.gy);
-      if (fogAt(State.crown.gx, State.crown.gy) > 0) {
+      if (tileSeen(State.crown.gx, State.crown.gy)) {
         const bob = Math.sin(State.time * 4) * 2.5;
         ctx.drawImage(Gfx.shadowSprite, cp.x - 16, cp.y + 7, 32, 14);
         ctx.globalAlpha = State.crown.unlocked ? 1 : 0.45;
-        ctx.drawImage(Sprites.crown, Math.round(cp.x - Sprites.crown.width / 2), Math.round(cp.y - Sprites.crown.height / 2 + bob));
+        ctx.drawImage(Sprites.crown, cp.x - Sprites.crown.width / 2, cp.y - Sprites.crown.height / 2 + bob);
         ctx.globalAlpha = 1;
       }
     }
 
-    // 6. Spinning 16-bit Coins & Keys
+    // 6. Spinning 16-bit Coins, Health Food & Keys (Viewport-Culled)
     for (let i = 0; i < State.coins.length; i++) {
       const c = State.coins[i];
-      if (fogAt((c.x / TILE) | 0, (c.y / TILE) | 0) !== 2) continue;
+      if (c.x < minWX || c.x > maxWX || c.y < minWY || c.y > maxWY) continue;
+      if (!tileLit((c.x / TILE) | 0, (c.y / TILE) | 0)) continue;
       const img = Math.cos(State.time * 5 + c.phase) > 0 ? Sprites.coin0 : Sprites.coin1;
-      ctx.drawImage(img, Math.round(c.x - img.width / 2), Math.round(c.y - img.height / 2));
+      ctx.drawImage(img, c.x - img.width / 2, c.y - img.height / 2);
+    }
+    for (let i = 0; i < State.foods.length; i++) {
+      const fd = State.foods[i];
+      if (fd.x < minWX || fd.x > maxWX || fd.y < minWY || fd.y > maxWY) continue;
+      if (!tileLit((fd.x / TILE) | 0, (fd.y / TILE) | 0)) continue;
+      ctx.drawImage(Sprites.food, fd.x - Sprites.food.width / 2, fd.y - Sprites.food.height / 2);
     }
     for (let i = 0; i < State.keyItems.length; i++) {
       const k = State.keyItems[i];
-      if (k.collected || fogAt((k.x / TILE) | 0, (k.y / TILE) | 0) === 0) continue;
+      if (k.collected || !tileSeen((k.x / TILE) | 0, (k.y / TILE) | 0)) continue;
       const bob = Math.sin(State.time * 5 + i) * 2.5;
       const img = Sprites['key_' + k.type];
       ctx.drawImage(Gfx.shadowSprite, k.x - 11, k.y + 7, 22, 10);
-      if (img) ctx.drawImage(img, Math.round(k.x - img.width / 2), Math.round(k.y - img.height / 2 + bob));
+      if (img) ctx.drawImage(img, k.x - img.width / 2, k.y - img.height / 2 + bob);
     }
 
-    // 7. Spawners, Enemies, Boss & Heroes (Y-sorted for proper 2.5D depth!)
+    // 7. Spawners, Enemies, Boss & Heroes (Viewport-Culled)
     for (let i = 0; i < State.spawners.length; i++) {
       const sp = State.spawners[i];
-      if (fogAt((sp.x / TILE) | 0, (sp.y / TILE) | 0) !== 2) continue;
+      if (sp.x < minWX || sp.x > maxWX || sp.y < minWY || sp.y > maxWY) continue;
+      if (!tileLit((sp.x / TILE) | 0, (sp.y / TILE) | 0)) continue;
       ctx.drawImage(Gfx.shadowSprite, sp.x - 18, sp.y + 8, 36, 14);
-      ctx.drawImage(Sprites.spawner, Math.round(sp.x - Sprites.spawner.width / 2), Math.round(sp.y - Sprites.spawner.height / 2));
+      ctx.drawImage(Sprites.spawner, sp.x - Sprites.spawner.width / 2, sp.y - Sprites.spawner.height / 2);
       if (sp.hp < sp.maxHp) {
         ctx.fillStyle = '#090d16'; ctx.fillRect(sp.x - 15, sp.y - 22, 30, 5);
         ctx.fillStyle = '#c084fc'; ctx.fillRect(sp.x - 14, sp.y - 21, 28 * clamp(sp.hp / sp.maxHp, 0, 1), 3);
@@ -3348,22 +3823,12 @@
     for (let i = 0; i < State.enemies.length; i++) {
       const e = State.enemies[i];
       if (e.x < minWX || e.x > maxWX || e.y < minWY || e.y > maxWY) continue;
-      if (fogAt((e.x / TILE) | 0, (e.y / TILE) | 0) !== 2) continue;
+      if (!tileLit((e.x / TILE) | 0, (e.y / TILE) | 0)) continue;
       drawEnemy(e);
     }
     if (State.boss) drawBoss(State.boss);
     for (let i = 0; i < State.heroes.length; i++) {
       if (State.heroes[i].alive) drawHero(State.heroes[i]);
-    }
-
-    // Elastic Finger-Tow Tethers
-    for (const t of Input.tethers.values()) {
-      const h = State.heroes[t.heroId];
-      if (!h || !h.alive) continue;
-      ctx.strokeStyle = h.color; ctx.lineWidth = 2.4; ctx.setLineDash(DASH_TETHER);
-      ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.lineTo(t.wx, t.wy); ctx.stroke();
-      ctx.setLineDash(DASH_NONE);
-      ctx.beginPath(); ctx.arc(t.wx, t.wy, 7, 0, Math.PI * 2); ctx.stroke();
     }
 
     // 8. Crisp Pixel Projectiles & SoA Particle Pool
@@ -3389,33 +3854,33 @@
     }
     ctx.globalAlpha = 1;
 
-    // 9. Additive Glow Lighting Pass (smooth bilinear glows)
+    // 9. Smooth Soft Glow Lighting Pass (No flickering composite mode!)
     ctx.save();
     ctx.imageSmoothingEnabled = true;
-    ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < State.heroes.length; i++) {
       const h = State.heroes[i];
       if (!h.alive) continue;
-      const flk = 86 + Math.sin(State.time * 8 + i * 2) * 4;
+      const flk = 80 + Math.sin(State.time * 3.5 + i * 2) * 2;
       ctx.drawImage(Gfx.glows.torch, h.x - flk, h.y - flk, flk * 2, flk * 2);
     }
     for (let i = 0; i < State.torches.length; i++) {
       const tc = State.torches[i];
-      if (fogAt(tc.gx, tc.gy) !== 2) continue;
-      const flk = 34 + Math.sin(State.time * 11 + tc.phase) * 4;
+      if (tc.x < minWX || tc.x > maxWX || tc.y < minWY || tc.y > maxWY) continue;
+      if (!tileLit(tc.gx, tc.gy)) continue;
+      const flk = 30 + Math.sin(State.time * 4.5 + tc.phase) * 2;
       ctx.drawImage(Gfx.glows.torch, tc.x - flk, tc.y - flk, flk * 2, flk * 2);
       ctx.fillStyle = '#fef08a';
       ctx.fillRect(tc.x - 2, tc.y - 2, 4, 4);
     }
     for (let i = 0; i < State.keyItems.length; i++) {
       const k = State.keyItems[i];
-      if (k.collected || fogAt((k.x / TILE) | 0, (k.y / TILE) | 0) === 0) continue;
+      if (k.collected || !tileSeen((k.x / TILE) | 0, (k.y / TILE) | 0)) continue;
       const spr = k.type === 'gold' ? Gfx.glows.gold : (k.type === 'ruby' ? Gfx.glows.crimson : Gfx.glows.cyan);
-      ctx.drawImage(spr, k.x - 26, k.y - 26, 52, 52);
+      ctx.drawImage(spr, k.x - 24, k.y - 24, 48, 48);
     }
     if (State.crown.unlocked) {
       const cp = tileCenter(State.crown.gx, State.crown.gy);
-      ctx.drawImage(Gfx.glows.gold, cp.x - 46, cp.y - 46, 92, 92);
+      ctx.drawImage(Gfx.glows.gold, cp.x - 44, cp.y - 44, 88, 88);
     }
     ctx.restore();
 
@@ -3423,15 +3888,18 @@
     ctx.fillStyle = State.activeBiome.accent;
     for (let i = 0; i < MAX_MOTES; i++) {
       const mx = Motes.x[i], my = Motes.y[i];
-      if (fogAt((mx / TILE) | 0, (my / TILE) | 0) !== 2) continue;
-      ctx.globalAlpha = 0.25 + 0.35 * Math.sin(State.time * 3 + Motes.phase[i]);
+      if (mx < minWX || mx > maxWX || my < minWY || my > maxWY) continue;
+      if (!tileLit((mx / TILE) | 0, (my / TILE) | 0)) continue;
+      ctx.globalAlpha = 0.24 + 0.28 * Math.sin(State.time * 2.5 + Motes.phase[i]);
       ctx.fillRect(mx, my, Motes.size[i], Motes.size[i]);
     }
     ctx.globalAlpha = 1;
 
-    // 11. Smooth Bilinear Velvety Fog of War (single drawImage!)
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(Gfx.fogCanvas, 0, 0, worldW, worldH);
+    // 11. Toggleable Velvety Fog of War (single drawImage when ON, zero cost when OFF!)
+    if (Settings.fogOfWar) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(Gfx.fogCanvas, 0, 0, worldW, worldH);
+    }
 
     // 12. Sound Radar Pulses & Objective Echoes (drawn ABOVE fog so you never get lost!)
     for (const rp of State.radarPulses) {
@@ -3505,7 +3973,7 @@
     ctx.fillStyle = 'rgba(8,10,18,0.9)';
     ctx.fillRect(mx - 3, my - 3, mw + 6, mh + 6);
     ctx.drawImage(Gfx.terrainCanvas, mx, my, mw, mh);
-    ctx.drawImage(Gfx.fogCanvas, mx, my, mw, mh);
+    if (Settings.fogOfWar) ctx.drawImage(Gfx.fogCanvas, mx, my, mw, mh);
     ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.6;
     ctx.strokeRect(mx - 2.5, my - 2.5, mw + 5, mh + 5);
     const sx = mw / (GRID_W * TILE), sy = mh / (GRID_H * TILE);
@@ -3536,6 +4004,7 @@
         if (State.mode !== 'PLAYING') return;
 
         if (k === 'm') UI.toggleCam();
+        if (k === 'f') UI.toggleFog();
         if (k === 'r') triggerRadar(State.heroes[0]);
         if (k === ' ') {
           e.preventDefault();
@@ -3686,6 +4155,7 @@
         novaPct: document.getElementById('nova-pct'),
         partyStrip: document.getElementById('party-strip'),
         bossWrap: document.getElementById('boss-bar-wrap'),
+        bossName: document.getElementById('boss-name-txt'),
         bossFill: document.getElementById('boss-bar-fill'),
         bossPhase: document.getElementById('boss-phase-txt'),
         toast: document.getElementById('toast'),
@@ -3696,10 +4166,17 @@
         vicSummary: document.getElementById('victory-summary'),
         goSummary: document.getElementById('gameover-summary'),
         btnCam: document.getElementById('btn-cam'),
+        btnFogHud: document.getElementById('btn-fog-hud'),
+        btnFogSetup: document.getElementById('btn-fog-toggle'),
+        btnFogPause: document.getElementById('pbtn-fog-toggle'),
+        fogState: document.getElementById('fog-state'),
+        pfogState: document.getElementById('pfog-state'),
         btnMute: document.getElementById('btn-mute')
       };
 
       this.wireSeg('seg-players', (v) => { Settings.players = Number(v); });
+      this.wireSeg('seg-size', (v) => { Settings.size = v; this.syncAllSettingsUI(); });
+      this.wireSeg('pseg-size', (v) => { Settings.size = v; this.syncAllSettingsUI(); });
       this.wireSeg('seg-rule', (v) => { Settings.rule = v; this.syncAllSettingsUI(); });
       this.wireSeg('pseg-rule', (v) => { Settings.rule = v; this.syncAllSettingsUI(); });
       this.wireSeg('seg-biome', (v) => { Settings.biome = v; this.syncAllSettingsUI(); });
@@ -3707,12 +4184,19 @@
       this.wireSeg('seg-spawn', (v) => { Settings.spawn = v; this.syncAllSettingsUI(); });
       this.wireSeg('pseg-spawn', (v) => { Settings.spawn = v; this.syncAllSettingsUI(); });
 
-      document.getElementById('btn-ai-fill').addEventListener('click', () => {
-        Settings.aiFill = !Settings.aiFill;
-        const btn = document.getElementById('btn-ai-fill');
-        btn.classList.toggle('on', Settings.aiFill);
-        document.getElementById('ai-fill-state').textContent = Settings.aiFill ? 'ON' : 'OFF';
-      });
+      this.dom.btnFogSetup.addEventListener('click', () => this.toggleFog());
+      this.dom.btnFogPause.addEventListener('click', () => this.toggleFog());
+      this.dom.btnFogHud.addEventListener('click', () => this.toggleFog());
+
+      const btnAi = document.getElementById('btn-ai-fill');
+      const aiStateEl = document.getElementById('ai-fill-state');
+      if (btnAi) {
+        btnAi.addEventListener('click', () => {
+          Settings.aiFill = !Settings.aiFill;
+          btnAi.classList.toggle('on', Settings.aiFill);
+          if (aiStateEl) aiStateEl.textContent = Settings.aiFill ? 'ON' : 'OFF';
+        });
+      }
 
       document.getElementById('btn-start').addEventListener('click', () => {
         AudioFX.unlock();
@@ -3773,10 +4257,10 @@
         pod.style.borderColor = h.color;
         pod.innerHTML =
           `<span class="pod-tag" style="background:${h.color}">${h.isAI ? 'AI' : 'P' + (h.id + 1)}</span>` +
-          `<span>${h.name.toUpperCase()}</span>` +
+          `<span class="pod-nm">${h.name.toUpperCase()} L${h.wepLv}</span>` +
           `<div class="pod-hp-wrap"><div class="pod-hp-fill" style="background:${h.color}"></div></div>`;
         strip.appendChild(pod);
-        this.podRefs.push({ pod, fill: pod.querySelector('.pod-hp-fill'), lastHp: -1, lastAlive: true });
+        this.podRefs.push({ pod, nm: pod.querySelector('.pod-nm'), fill: pod.querySelector('.pod-hp-fill'), lastHp: -1, lastLv: 1, lastAlive: true });
       }
     },
 
@@ -3787,6 +4271,10 @@
         if (hpInt !== r.lastHp) {
           r.lastHp = hpInt;
           r.fill.style.width = `${clamp((h.hp / h.maxHp) * 100, 0, 100)}%`;
+        }
+        if (h.wepLv !== r.lastLv) {
+          r.lastLv = h.wepLv;
+          r.nm.textContent = `${h.name.toUpperCase()} L${h.wepLv}`;
         }
         if (h.alive !== r.lastAlive) {
           r.lastAlive = h.alive;
@@ -3813,12 +4301,27 @@
         if (!el) return;
         el.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.val === val));
       };
+      setActive('seg-size', Settings.size);
+      setActive('pseg-size', Settings.size);
       setActive('seg-rule', Settings.rule);
       setActive('pseg-rule', Settings.rule);
       setActive('seg-biome', Settings.biome);
       setActive('pseg-biome', Settings.biome);
       setActive('seg-spawn', Settings.spawn);
       setActive('pseg-spawn', Settings.spawn);
+      const on = Settings.fogOfWar;
+      if (this.dom.btnFogSetup) this.dom.btnFogSetup.classList.toggle('on', on);
+      if (this.dom.btnFogPause) this.dom.btnFogPause.classList.toggle('on', on);
+      if (this.dom.fogState) this.dom.fogState.textContent = on ? 'ON' : 'OFF';
+      if (this.dom.pfogState) this.dom.pfogState.textContent = on ? 'ON' : 'OFF';
+      if (this.dom.btnFogHud) this.dom.btnFogHud.textContent = on ? 'FOG:ON' : 'FOG:OFF';
+    },
+
+    toggleFog() {
+      Settings.fogOfWar = !Settings.fogOfWar;
+      this.syncAllSettingsUI();
+      if (Settings.fogOfWar) Gfx.updateFogTexture(true);
+      showToast(Settings.fogOfWar ? 'FOG OF WAR: ON' : 'FOG OF WAR: OFF (FULL VISIBILITY)', 1.6);
     },
 
     startFloor() {
