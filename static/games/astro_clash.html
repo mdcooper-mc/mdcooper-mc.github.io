@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>ASTRO CLASH // WIREFRAME QUAD</title>
+  <title>ASTRO CLASH // WIREFRAME QUAD OVERDRIVE</title>
   <style>
     :root {
       --bg: #05070e;
@@ -25,11 +25,11 @@
       --muted: #94a3b8;
       --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       --mono: ui-monospace, 'SF Mono', 'Consolas', monospace;
-      --deck-h: clamp(96px, 14vh, 124px);
+      --deck-h: clamp(82px, 11.5vh, 104px);
     }
 
     body.quad-mode {
-      --deck-h: clamp(86px, 12.8vh, 106px);
+      --deck-h: clamp(76px, 10.8vh, 94px);
     }
 
     * {
@@ -65,7 +65,7 @@
     }
 
     /* ============================================================
-       FACE-TO-FACE CONTROL DECKS (pointer-events: none on wrappers)
+       FACE-TO-FACE CONTROL DECKS (1–4P, pointer-events: none wrappers)
     ============================================================ */
     .deck-band {
       position: fixed;
@@ -112,122 +112,40 @@
     /* Compact 4-Corner Pod Geometry for 3P / 4P Mode */
     body.quad-mode .deck-band {
       width: calc(50% - 3px);
-      max-width: 245px;
+      max-width: 268px;
       padding: 3px 4px;
     }
-    body.quad-mode #deck-p1 {
-      left: 0;
-      right: auto;
-      padding-left: max(4px, env(safe-area-inset-left));
-    }
-    body.quad-mode #deck-p2 {
-      right: 0;
-      left: auto;
-      padding-left: max(4px, env(safe-area-inset-right));
-    }
-    body.quad-mode #deck-p3 {
-      left: 0;
-      right: auto;
-      padding-right: max(4px, env(safe-area-inset-left));
-    }
-    body.quad-mode #deck-p4 {
-      right: 0;
-      left: auto;
-      padding-right: max(4px, env(safe-area-inset-right));
-    }
+    body.quad-mode #deck-p1 { left: 0; right: auto; padding-left: max(4px, env(safe-area-inset-left)); }
+    body.quad-mode #deck-p2 { right: 0; left: auto; padding-left: max(4px, env(safe-area-inset-right)); }
+    body.quad-mode #deck-p3 { left: 0; right: auto; padding-right: max(4px, env(safe-area-inset-left)); }
+    body.quad-mode #deck-p4 { right: 0; left: auto; padding-right: max(4px, env(safe-area-inset-right)); }
 
-    body.quad-mode .deck-inner {
-      gap: 2px;
-    }
-
-    body.quad-mode .hud-bar {
-      padding: 2px 5px;
-      gap: 3px;
-      border-radius: 8px;
-    }
-
-    body.quad-mode .p-badge {
-      font-size: 8px;
-      padding: 1.5px 4px;
-    }
-
-    body.quad-mode .lives-txt {
-      font-size: 8.5px;
-    }
-
+    body.quad-mode .deck-inner { gap: 2px; }
+    body.quad-mode .hud-bar { padding: 2px 5px; gap: 3px; border-radius: 8px; }
+    body.quad-mode .p-badge { font-size: 8px; padding: 1.5px 4px; }
+    body.quad-mode .hull-badge { font-size: 7px; padding: 1px 3px; }
+    body.quad-mode .lives-txt { font-size: 8px; }
     body.quad-mode .up-badges,
     body.quad-mode .wave-pill,
-    body.quad-mode .msl-cd {
-      display: none;
-    }
-
-    body.quad-mode .msl-hud {
-      min-width: 38px;
-      gap: 1px;
-    }
-
-    body.quad-mode .msl-hud-top {
-      font-size: 7.5px;
-      gap: 2px;
-    }
-
-    body.quad-mode .score-val {
-      font-size: 9.5px;
-      min-width: 26px;
-    }
-
-    body.quad-mode .controls-row {
-      padding: 0 2px;
-      gap: 3px;
-    }
-
-    body.quad-mode .stick-zone {
-      width: 52px;
-      height: 52px;
-    }
-
-    body.quad-mode .stick-base {
-      width: 46px;
-      height: 46px;
-    }
-
-    body.quad-mode .stick-knob {
-      width: 19px;
-      height: 19px;
-    }
-
-    body.quad-mode .action-btns {
-      gap: 4px;
-    }
-
-    body.quad-mode .act-btn {
-      height: 42px;
-      border-radius: 10px;
-      font-size: 7.5px;
-    }
-
-    body.quad-mode .act-btn .ic {
-      font-size: 13px;
-    }
-
-    body.quad-mode .btn-fire {
-      width: 44px;
-    }
-
-    body.quad-mode .btn-msl {
-      width: 40px;
-    }
-
-    body.quad-mode .ammo-badge {
-      font-size: 7.5px;
-      padding: 0.5px 3.5px;
-      top: -5px;
-      right: -4px;
-    }
+    body.quad-mode .msl-cd { display: none; }
+    body.quad-mode .msl-hud { min-width: 34px; gap: 1px; }
+    body.quad-mode .msl-hud-top { font-size: 7.2px; gap: 2px; }
+    body.quad-mode .score-val { font-size: 9px; min-width: 24px; }
+    body.quad-mode .controls-row { padding: 0 2px; gap: 3px; }
+    body.quad-mode .stick-zone { width: 48px; height: 48px; }
+    body.quad-mode .stick-base { width: 42px; height: 42px; }
+    body.quad-mode .stick-knob { width: 17px; height: 17px; }
+    body.quad-mode .action-btns { gap: 3px; }
+    body.quad-mode .act-btn { height: 40px; border-radius: 9px; font-size: 7px; }
+    body.quad-mode .act-btn .ic { font-size: 12px; }
+    body.quad-mode .btn-fire { width: 38px; }
+    body.quad-mode .btn-msl { width: 35px; }
+    body.quad-mode .btn-boost { width: 35px; }
+    body.quad-mode .ammo-badge { font-size: 7px; padding: 0.5px 3px; top: -5px; right: -4px; }
 
     .deck-inner {
       width: 100%;
-      max-width: 580px;
+      max-width: 620px;
       height: 100%;
       display: flex;
       flex-direction: column;
@@ -240,7 +158,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 5px;
       padding: 3px 8px;
       border-radius: 10px;
       background: var(--panel);
@@ -258,7 +176,8 @@
     .hud-group {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
+      min-width: 0;
     }
 
     .p-badge {
@@ -267,7 +186,7 @@
       font-weight: 900;
       padding: 2px 6px;
       border-radius: 5px;
-      letter-spacing: 0.7px;
+      letter-spacing: 0.6px;
       white-space: nowrap;
     }
     .p1-badge { color: #04131c; background: var(--p1); box-shadow: 0 0 8px var(--p1-glow); }
@@ -275,9 +194,21 @@
     .p3-badge { color: #051c04; background: var(--p3); box-shadow: 0 0 8px var(--p3-glow); }
     .p4-badge { color: #241600; background: var(--p4); box-shadow: 0 0 8px var(--p4-glow); }
 
+    .hull-badge {
+      font-family: var(--mono);
+      font-size: 8.5px;
+      font-weight: 900;
+      padding: 1.5px 4.5px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.65);
+      color: #7dd3fc;
+      white-space: nowrap;
+    }
+
     .lives-txt {
       font-family: var(--mono);
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 900;
       color: #ffffff;
       white-space: nowrap;
@@ -286,47 +217,59 @@
     .up-badges {
       display: flex;
       align-items: center;
-      gap: 3px;
+      gap: 2.5px;
       font-family: var(--mono);
-      font-size: 8.5px;
+      font-size: 8px;
       font-weight: 900;
+      flex-wrap: nowrap;
+      overflow: hidden;
     }
 
     .up-pill {
-      padding: 1px 4px;
+      padding: 1px 3.5px;
       border-radius: 4px;
-      background: rgba(250, 204, 21, 0.22);
-      border: 1px solid rgba(250, 204, 21, 0.75);
+      background: rgba(250, 204, 21, 0.20);
+      border: 1px solid rgba(250, 204, 21, 0.72);
       color: var(--gold);
+      white-space: nowrap;
+    }
+    .up-pill.msl {
+      background: rgba(251, 146, 60, 0.22);
+      border-color: rgba(251, 146, 60, 0.8);
+      color: #fdba74;
+    }
+    .up-pill.swarm {
+      background: rgba(57, 255, 20, 0.18);
+      border-color: rgba(57, 255, 20, 0.75);
+      color: #86efac;
     }
 
     .wave-pill {
       font-family: var(--mono);
-      font-size: 9.5px;
+      font-size: 9px;
       font-weight: 900;
       color: #cbd5e1;
       background: rgba(255, 255, 255, 0.07);
-      padding: 2px 6px;
+      padding: 2px 5px;
       border-radius: 6px;
       white-space: nowrap;
     }
 
     .score-val {
       font-family: var(--mono);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 900;
       color: var(--gold);
-      min-width: 48px;
+      min-width: 44px;
       text-align: right;
     }
 
-    /* Live Missile Counter & Fast 2.2s Regeneration Progress Bar */
     .msl-hud {
       display: flex;
       flex-direction: column;
       align-items: flex-end;
       gap: 2px;
-      min-width: 68px;
+      min-width: 64px;
     }
 
     .msl-hud-top {
@@ -334,7 +277,7 @@
       align-items: center;
       gap: 4px;
       font-family: var(--mono);
-      font-size: 9px;
+      font-size: 8.5px;
       font-weight: 900;
       color: var(--gold);
       white-space: nowrap;
@@ -342,7 +285,7 @@
 
     .msl-cd {
       color: #94a3b8;
-      font-size: 8.5px;
+      font-size: 8px;
       min-width: 24px;
       text-align: right;
     }
@@ -374,8 +317,8 @@
 
     /* Virtual Vector Thumbstick */
     .stick-zone {
-      width: 78px;
-      height: 68px;
+      width: 74px;
+      height: 66px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -384,8 +327,8 @@
     }
 
     .stick-base {
-      width: 62px;
-      height: 62px;
+      width: 58px;
+      height: 58px;
       border-radius: 50%;
       background: radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, rgba(8, 12, 24, 0.88) 80%);
       border: 2px solid var(--border);
@@ -402,85 +345,71 @@
     #deck-p4 .stick-base { border-color: rgba(255, 184, 0, 0.72); }
 
     .stick-knob {
-      width: 26px;
-      height: 26px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       pointer-events: none;
       transform: translate3d(0px, 0px, 0);
     }
 
-    #deck-p1 .stick-knob {
-      background: radial-gradient(circle at 30% 30%, #ffffff, #67e8f9 45%, #0284c7 100%);
-      box-shadow: 0 0 12px var(--p1-glow);
-    }
-
-    #deck-p2 .stick-knob {
-      background: radial-gradient(circle at 30% 30%, #ffffff, #f9a8d4 45%, #be185d 100%);
-      box-shadow: 0 0 12px var(--p2-glow);
-    }
-
-    #deck-p3 .stick-knob {
-      background: radial-gradient(circle at 30% 30%, #ffffff, #a3ff94 45%, #15803d 100%);
-      box-shadow: 0 0 12px var(--p3-glow);
-    }
-
-    #deck-p4 .stick-knob {
-      background: radial-gradient(circle at 30% 30%, #ffffff, #fde047 45%, #b45309 100%);
-      box-shadow: 0 0 12px var(--p4-glow);
-    }
+    #deck-p1 .stick-knob { background: radial-gradient(circle at 30% 30%, #ffffff, #67e8f9 45%, #0284c7 100%); box-shadow: 0 0 12px var(--p1-glow); }
+    #deck-p2 .stick-knob { background: radial-gradient(circle at 30% 30%, #ffffff, #f9a8d4 45%, #be185d 100%); box-shadow: 0 0 12px var(--p2-glow); }
+    #deck-p3 .stick-knob { background: radial-gradient(circle at 30% 30%, #ffffff, #a3ff94 45%, #15803d 100%); box-shadow: 0 0 12px var(--p3-glow); }
+    #deck-p4 .stick-knob { background: radial-gradient(circle at 30% 30%, #ffffff, #fde047 45%, #b45309 100%); box-shadow: 0 0 12px var(--p4-glow); }
 
     .action-btns {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       pointer-events: none;
     }
 
     .act-btn {
-      height: 52px;
-      border-radius: 14px;
+      height: 50px;
+      border-radius: 13px;
       border: 2px solid var(--border);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       font-family: var(--mono);
-      font-size: 9px;
+      font-size: 8.5px;
       font-weight: 900;
-      letter-spacing: 0.7px;
+      letter-spacing: 0.6px;
       color: #ffffff;
       cursor: pointer;
       pointer-events: auto;
       touch-action: none;
       position: relative;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-      transition: transform 0.08s ease, filter 0.1s ease;
+      transition: transform 0.08s ease, filter 0.1s ease, opacity 0.15s ease;
     }
-    .act-btn .ic { font-size: 16px; line-height: 1.05; }
+    .act-btn .ic { font-size: 15px; line-height: 1.05; }
     .act-btn:active, .act-btn.pressed { transform: scale(0.90); filter: brightness(1.3); }
 
     .btn-fire {
-      width: 64px;
+      width: 60px;
       background: linear-gradient(180deg, rgba(0, 240, 255, 0.34), rgba(14, 58, 92, 0.85));
       border-color: rgba(0, 240, 255, 0.90);
     }
-    #deck-p2 .btn-fire {
-      background: linear-gradient(180deg, rgba(255, 46, 147, 0.36), rgba(112, 16, 62, 0.85));
-      border-color: rgba(255, 46, 147, 0.90);
-    }
-    #deck-p3 .btn-fire {
-      background: linear-gradient(180deg, rgba(57, 255, 20, 0.34), rgba(16, 86, 22, 0.85));
-      border-color: rgba(57, 255, 20, 0.90);
-    }
-    #deck-p4 .btn-fire {
-      background: linear-gradient(180deg, rgba(255, 184, 0, 0.36), rgba(114, 64, 8, 0.85));
-      border-color: rgba(255, 184, 0, 0.90);
-    }
+    #deck-p2 .btn-fire { background: linear-gradient(180deg, rgba(255, 46, 147, 0.36), rgba(112, 16, 62, 0.85)); border-color: rgba(255, 46, 147, 0.90); }
+    #deck-p3 .btn-fire { background: linear-gradient(180deg, rgba(57, 255, 20, 0.34), rgba(16, 86, 22, 0.85)); border-color: rgba(57, 255, 20, 0.90); }
+    #deck-p4 .btn-fire { background: linear-gradient(180deg, rgba(255, 184, 0, 0.36), rgba(114, 64, 8, 0.85)); border-color: rgba(255, 184, 0, 0.90); }
 
     .btn-msl {
-      width: 58px;
+      width: 54px;
       background: linear-gradient(180deg, rgba(250, 204, 21, 0.40), rgba(161, 74, 12, 0.82));
       border-color: rgba(250, 204, 21, 0.92);
+    }
+
+    .btn-boost {
+      width: 54px;
+      background: linear-gradient(180deg, rgba(52, 211, 153, 0.40), rgba(6, 78, 59, 0.86));
+      border-color: rgba(52, 211, 153, 0.92);
+    }
+    .btn-boost.cooling {
+      opacity: 0.48;
+      border-color: rgba(148, 163, 184, 0.5);
     }
 
     .ammo-badge {
@@ -491,11 +420,15 @@
       border: 1.5px solid var(--gold);
       color: var(--gold);
       font-family: var(--mono);
-      font-size: 9px;
+      font-size: 8.5px;
       font-weight: 900;
-      padding: 1px 5px;
+      padding: 1px 4.5px;
       border-radius: 99px;
       pointer-events: none;
+    }
+    .boost-badge {
+      border-color: var(--emerald);
+      color: #a7f3d0;
     }
 
     /* Dual-Oriented Boss HP Bars */
@@ -515,16 +448,8 @@
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
     }
     .boss-bar-wrap.show { display: flex; }
-
-    #boss-bar-p1 {
-      bottom: calc(var(--deck-h) + 4px);
-      transform: translateX(-50%);
-    }
-
-    #boss-bar-p2 {
-      top: calc(var(--deck-h) + 4px);
-      transform: translateX(-50%) rotate(180deg);
-    }
+    #boss-bar-p1 { bottom: calc(var(--deck-h) + 4px); transform: translateX(-50%); }
+    #boss-bar-p2 { top: calc(var(--deck-h) + 4px); transform: translateX(-50%) rotate(180deg); }
 
     .boss-lbl {
       font-family: var(--mono);
@@ -592,9 +517,9 @@
       background: rgba(8, 12, 24, 0.95);
       border: 2px solid var(--gold);
       font-family: var(--mono);
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 900;
-      letter-spacing: 0.9px;
+      letter-spacing: 0.8px;
       color: #ffffff;
       white-space: nowrap;
       pointer-events: none;
@@ -614,7 +539,7 @@
       position: fixed;
       inset: 0;
       z-index: 40;
-      background: rgba(5, 7, 16, 0.52);
+      background: rgba(5, 7, 16, 0.56);
       backdrop-filter: blur(5px);
       -webkit-backdrop-filter: blur(5px);
       display: flex;
@@ -623,6 +548,7 @@
       align-items: center;
       padding: 12px;
       overflow-y: auto;
+      touch-action: pan-y;
     }
     .overlay.hidden {
       display: none !important;
@@ -630,10 +556,12 @@
     }
 
     .card {
-      width: min(400px, 94vw);
+      width: min(430px, 95vw);
+      max-height: 92vh;
+      overflow-y: auto;
       padding: 14px 15px 13px;
       border-radius: 20px;
-      background: rgba(10, 14, 28, 0.92);
+      background: rgba(10, 14, 28, 0.93);
       border: 2px solid var(--p1);
       box-shadow: 0 12px 36px rgba(0, 0, 0, 0.72), 0 0 24px rgba(0, 240, 255, 0.18);
       display: flex;
@@ -644,16 +572,16 @@
 
     .card-kicker {
       font-family: var(--mono);
-      font-size: 9.5px;
+      font-size: 9px;
       font-weight: 900;
-      letter-spacing: 1.8px;
+      letter-spacing: 1.6px;
       color: var(--gold);
     }
 
     .card-title {
       font-size: 20px;
       font-weight: 900;
-      letter-spacing: 1.4px;
+      letter-spacing: 1.3px;
       color: #ffffff;
     }
 
@@ -696,7 +624,7 @@
       background: transparent;
       color: var(--muted);
       font-family: var(--mono);
-      font-size: 9.5px;
+      font-size: 9.2px;
       font-weight: 900;
       cursor: pointer;
       white-space: nowrap;
@@ -705,6 +633,12 @@
     .seg button.active {
       background: linear-gradient(135deg, #0284c7, #7c3aed);
       color: #ffffff;
+    }
+
+    #seg-arena button,
+    #p-seg-arena button {
+      font-size: 7.8px;
+      padding: 7px 2px;
     }
 
     .toggle-row {
@@ -720,7 +654,7 @@
       background: rgba(255, 255, 255, 0.05);
       color: var(--muted);
       font-family: var(--mono);
-      font-size: 9.5px;
+      font-size: 9px;
       font-weight: 900;
       cursor: pointer;
     }
@@ -741,7 +675,7 @@
       font-family: var(--mono);
       font-size: 14px;
       font-weight: 900;
-      letter-spacing: 1.6px;
+      letter-spacing: 1.5px;
       cursor: pointer;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
     }
@@ -775,7 +709,7 @@
       padding: 5px 7px;
       border-radius: 9px;
       background: rgba(255, 255, 255, 0.06);
-      font-size: 9.5px;
+      font-size: 9px;
       line-height: 1.28;
       color: #e2e8f0;
     }
@@ -795,12 +729,13 @@
     <div class="boss-track"><div class="boss-fill" id="boss-fill-p1"></div></div>
   </div>
 
-  <!-- Player 2 Top Deck (Rotated 180deg — Hot Rose; Top-Right in 3P/4P) -->
+  <!-- Player 2 Top Deck (Rotated 180° — Hot Rose; Top-Right in 3P/4P) -->
   <div id="deck-p2" class="deck-band">
     <div class="deck-inner">
       <div class="hud-bar">
         <div class="hud-group">
           <span class="p-badge p2-badge" id="tag-p2">P2</span>
+          <span class="hull-badge" id="hull-p2">MK1</span>
           <span class="lives-txt" id="lives-p2">♥∞</span>
           <div class="up-badges" id="ups-p2"></div>
         </div>
@@ -816,6 +751,7 @@
           <div class="stick-base" id="stick-base-p2"><div class="stick-knob" id="stick-knob-p2"></div></div>
         </div>
         <div class="action-btns">
+          <div class="act-btn btn-boost" id="bst-p2"><span class="ammo-badge boost-badge" id="bcd-p2">RDY</span><span class="ic">💨</span>BST</div>
           <div class="act-btn btn-msl" id="msl-p2"><span class="ammo-badge" id="ammo-p2">25</span><span class="ic">🚀</span>MSL</div>
           <div class="act-btn btn-fire" id="fire-p2"><span class="ic">⚡</span>FIRE</div>
         </div>
@@ -823,12 +759,13 @@
     </div>
   </div>
 
-  <!-- Player 3 Top-Left Corner Deck (Rotated 180deg — Acid Lime) -->
+  <!-- Player 3 Top-Left Corner Deck (Rotated 180° — Acid Lime) -->
   <div id="deck-p3" class="deck-band hidden-deck">
     <div class="deck-inner">
       <div class="hud-bar">
         <div class="hud-group">
           <span class="p-badge p3-badge" id="tag-p3">P3</span>
+          <span class="hull-badge" id="hull-p3">MK1</span>
           <span class="lives-txt" id="lives-p3">♥∞</span>
           <div class="up-badges" id="ups-p3"></div>
         </div>
@@ -844,6 +781,7 @@
           <div class="stick-base" id="stick-base-p3"><div class="stick-knob" id="stick-knob-p3"></div></div>
         </div>
         <div class="action-btns">
+          <div class="act-btn btn-boost" id="bst-p3"><span class="ammo-badge boost-badge" id="bcd-p3">RDY</span><span class="ic">💨</span>BST</div>
           <div class="act-btn btn-msl" id="msl-p3"><span class="ammo-badge" id="ammo-p3">25</span><span class="ic">🚀</span>MSL</div>
           <div class="act-btn btn-fire" id="fire-p3"><span class="ic">⚡</span>FIRE</div>
         </div>
@@ -859,6 +797,7 @@
           <div class="stick-base" id="stick-base-p1"><div class="stick-knob" id="stick-knob-p1"></div></div>
         </div>
         <div class="action-btns">
+          <div class="act-btn btn-boost" id="bst-p1"><span class="ammo-badge boost-badge" id="bcd-p1">RDY</span><span class="ic">💨</span>BST</div>
           <div class="act-btn btn-msl" id="msl-p1"><span class="ammo-badge" id="ammo-p1">25</span><span class="ic">🚀</span>MSL</div>
           <div class="act-btn btn-fire" id="fire-p1"><span class="ic">⚡</span>FIRE</div>
         </div>
@@ -866,6 +805,7 @@
       <div class="hud-bar">
         <div class="hud-group">
           <span class="p-badge p1-badge">P1</span>
+          <span class="hull-badge" id="hull-p1">MK1</span>
           <span class="lives-txt" id="lives-p1">♥∞</span>
           <div class="up-badges" id="ups-p1"></div>
         </div>
@@ -887,6 +827,7 @@
           <div class="stick-base" id="stick-base-p4"><div class="stick-knob" id="stick-knob-p4"></div></div>
         </div>
         <div class="action-btns">
+          <div class="act-btn btn-boost" id="bst-p4"><span class="ammo-badge boost-badge" id="bcd-p4">RDY</span><span class="ic">💨</span>BST</div>
           <div class="act-btn btn-msl" id="msl-p4"><span class="ammo-badge" id="ammo-p4">25</span><span class="ic">🚀</span>MSL</div>
           <div class="act-btn btn-fire" id="fire-p4"><span class="ic">⚡</span>FIRE</div>
         </div>
@@ -894,6 +835,7 @@
       <div class="hud-bar">
         <div class="hud-group">
           <span class="p-badge p4-badge">P4</span>
+          <span class="hull-badge" id="hull-p4">MK1</span>
           <span class="lives-txt" id="lives-p4">♥∞</span>
           <div class="up-badges" id="ups-p4"></div>
         </div>
@@ -911,7 +853,7 @@
   <div class="rim-controls">
     <button type="button" class="rim-btn" id="btn-pause" title="Pause &amp; Settings">☰</button>
     <button type="button" class="rim-btn" id="btn-mute" title="Toggle Audio">🔊</button>
-    <button type="button" class="rim-btn" id="btn-legend" title="R-Type Upgrades &amp; Controls">?</button>
+    <button type="button" class="rim-btn" id="btn-legend" title="Arsenal, Ships &amp; Controls">?</button>
   </div>
 
   <!-- Dual-Oriented Banners -->
@@ -921,10 +863,10 @@
   <!-- Translucent Start Overlay -->
   <div id="start-overlay" class="overlay">
     <div class="card">
-      <div class="card-kicker">NEO-VECTOR SPACE ARCADE • 1–4P R-TYPE UPGRADES</div>
-      <div class="card-title">ASTRO CLASH // WIREFRAME QUAD</div>
+      <div class="card-kicker">TOROIDAL WRAP-AROUND • 5 SHIP HULLS • SWARM BUDDIES • MEGA LASERS</div>
+      <div class="card-title">ASTRO CLASH // OVERDRIVE</div>
       <div class="card-sub">
-        Hold <strong>FIRE</strong> to shoot primary cannons • <strong>TAP</strong> floating upgrade capsules to tractor-beam them • <strong>TAP</strong> any Asteroid, Alien, or Boss to fire one of your <strong>25 fast-regenerating Heat-Seeking Missiles</strong> (1 every 2.2s)!
+        Fly off any edge to wrap across space • Tap <strong>BST</strong> for an evasive phase-boost dash through bullets • Evolve your ship from <strong>MK-I to MK-V Dreadnought</strong> • Stack 360° <strong>Swarm Buddies</strong>, <strong>Across-Screen Mega Lasers</strong>, <strong>Cluster/Nova/EMP Missiles</strong> &amp; chain-exploding shrapnel!
       </div>
       <div class="opt-lbl">PLAYERS &amp; BATTLE MODE</div>
       <div class="row-flex">
@@ -939,13 +881,21 @@
           <button type="button" data-m="duel">DUEL</button>
         </div>
       </div>
+      <div class="opt-lbl">ARENA SIZE (FULL-BLEED WRAP SPACE)</div>
+      <div class="seg" id="seg-arena">
+        <button type="button" data-sz="large">LARGE</button>
+        <button type="button" data-sz="massive" class="active">MASSIVE</button>
+        <button type="button" data-sz="titan">TITAN</button>
+        <button type="button" data-sz="ridiculous">RIDICULOUS</button>
+        <button type="button" data-sz="ludicrous">LUDICROUS</button>
+      </div>
       <div class="toggle-row">
         <button type="button" id="tog-rush" class="tog-btn">💀 BOSS RUSH: OFF</button>
         <button type="button" id="tog-wing" class="tog-btn on">🤖 1P WINGMAN: ON</button>
         <button type="button" id="tog-inf" class="tog-btn on" style="grid-column: span 2;">♾️ RESPAWN: ON</button>
       </div>
       <button type="button" id="btn-start" class="primary-btn">LAUNCH MISSION</button>
-      <button type="button" id="btn-start-legend" class="sec-btn">R-TYPE UPGRADES, BOSSES &amp; CONTROLS</button>
+      <button type="button" id="btn-start-legend" class="sec-btn">NEW POWER-UPS, SHIP HULLS &amp; CONTROLS</button>
     </div>
   </div>
 
@@ -954,6 +904,14 @@
     <div class="card">
       <div class="card-kicker">MISSION PAUSED</div>
       <div class="card-title">SYSTEMS HOLD</div>
+      <div class="opt-lbl">ARENA SIZE (LIVE RESCALE)</div>
+      <div class="seg" id="p-seg-arena">
+        <button type="button" data-sz="large">LARGE</button>
+        <button type="button" data-sz="massive" class="active">MASSIVE</button>
+        <button type="button" data-sz="titan">TITAN</button>
+        <button type="button" data-sz="ridiculous">RIDICULOUS</button>
+        <button type="button" data-sz="ludicrous">LUDICROUS</button>
+      </div>
       <div class="toggle-row">
         <button type="button" id="p-tog-audio" class="tog-btn on">🔊 AUDIO: ON</button>
         <button type="button" id="p-tog-hap" class="tog-btn on">📳 HAPTICS: ON</button>
@@ -976,23 +934,25 @@
     </div>
   </div>
 
-  <!-- R-Type Upgrades & Controls Legend -->
+  <!-- Expanded Arsenal, Ship Hulls & Controls Legend -->
   <div id="legend-overlay" class="overlay hidden">
-    <div class="card" style="width:min(425px, 95vw)">
-      <div class="card-kicker">PERMANENT R-TYPE UPGRADES (STAY UNTIL DESTROYED)</div>
+    <div class="card" style="width:min(460px, 96vw)">
+      <div class="card-kicker">SHIP HULLS, SWARM BUDDIES, MISSILE MODS &amp; CHAIN BLASTS</div>
       <div class="legend-grid">
-        <div class="leg-item"><span class="leg-ic">🔵</span><div><strong>FORCE POD</strong><br>Nose satellite blocks bullets &amp; fires plasma!</div></div>
-        <div class="leg-item"><span class="leg-ic">🛰️</span><div><strong>BIT DRONES</strong><br>Twin orbital wingmen firing support bolts</div></div>
-        <div class="leg-item"><span class="leg-ic">🔱</span><div><strong>SPREAD</strong><br>Upgrades Single → Twin → 3-Way → 5-Way</div></div>
-        <div class="leg-item"><span class="leg-ic">⚡</span><div><strong>WAVE BEAM</strong><br>Piercing laser slices multiple targets</div></div>
-        <div class="leg-item"><span class="leg-ic">🛡️</span><div><strong>AEGIS SHIELD</strong><br>Hex wireframe barrier absorbs 2 hits</div></div>
-        <div class="leg-item"><span class="leg-ic">🚀</span><div><strong>MISSILE RACK</strong><br>Raises cap to 35 + enables Twin Homing Salvo</div></div>
+        <div class="leg-item"><span class="leg-ic">🛸</span><div><strong>SHIP HULL (MK1–MK5)</strong><br>Evolves wireframe hull: Interceptor → Twin-Fang → Valkyrie → Phantom → Dreadnought!</div></div>
+        <div class="leg-item"><span class="leg-ic">🐝</span><div><strong>SWARM BUDDIES (×4)</strong><br>Trailing mini-ships that aim 360° &amp; shoot backwards independently!</div></div>
+        <div class="leg-item"><span class="leg-ic">☄️</span><div><strong>MEGA LASER</strong><br>Screen-spanning rail laser slices across the entire arena!</div></div>
+        <div class="leg-item"><span class="leg-ic">💥</span><div><strong>MISSILE MODS</strong><br><strong>CLUST</strong> (splits into 4 micro-missiles), <strong>NUKE</strong> (blast wave), <strong>EMP-M</strong> (chain zap), <strong>MSL+</strong> (salvos)!</div></div>
+        <div class="leg-item"><span class="leg-ic">⚙️</span><div><strong>ORBITAL SAWS &amp; TESLA</strong><br><strong>SAW</strong> shreds nearby rocks &amp; bullets; <strong>TESLA</strong> chains arcs; <strong>REAR</strong> adds a tail cannon!</div></div>
+        <div class="leg-item"><span class="leg-ic">💣</span><div><strong>EXPLOSIVE CHAIN KILLS</strong><br>Bomb ships &amp; magma rocks blast damaging shrapnel; EMP rocks zap foes; crystal rocks burst loot!</div></div>
+        <div class="leg-item"><span class="leg-ic">⏱️</span><div><strong>CHRONO &amp; NOVA</strong><br><strong>SLOW</strong> slows enemies &amp; bullets; <strong>NOVA</strong> clears bullets into score crystals!</div></div>
+        <div class="leg-item"><span class="leg-ic">💨</span><div><strong>PHASE BOOST (BST)</strong><br>Quick evasive dash with brief invulnerability to escape bullet storms!</div></div>
       </div>
       <div class="leg-item" style="text-align:left">
-        <span class="leg-ic">🖐️</span>
+        <span class="leg-ic">🎮</span>
         <div>
-          <strong>Touch (1–4P):</strong> Hold <strong>FIRE</strong> to shoot. Tap any upgrade capsule to tractor-beam it (flick toward your corner to steal!). Tap any Asteroid, Alien, or Boss in your quadrant to launch a Heat-Seeking Missile (25/25 start, +1 every 2.2s).<br>
-          <strong>Desktop:</strong> P1 WASD + Space/E (Fire) + LShift (Msl) • P2 Arrows + Enter/RShift (Fire) + Backslash (Msl) • P3 IJKL + U (Fire) + O (Msl) • P4 TFGH/Num8456 + R/Num0 (Fire) + Y/Num9 (Msl).
+          <strong>Touch (1–4P):</strong> Stick to fly (wrap off any edge!) • <strong>FIRE</strong> shoot • <strong>MSL</strong> launch homing missiles • <strong>BST</strong> quick dodge dash • Tap upgrade capsules to tractor-beam (flick to steal!) • Tap any target to lock missiles.<br>
+          <strong>Keyboard:</strong> P1 <b>WASD</b> + <b>Space/E</b> Fire + <b>LShift</b> Msl + <b>Q/C</b> Boost • P2 <b>Arrows</b> + <b>Enter/RShift</b> Fire + <b>\</b> Msl + <b>/</b> Boost • P3 <b>IJKL</b> + <b>U</b> Fire + <b>O</b> Msl + <b>P</b> Boost • P4 <b>TFGH/Num</b> + <b>R/Num0</b> Fire + <b>Y/Num9</b> Msl + <b>B/Num+</b> Boost.
         </div>
       </div>
       <button type="button" id="btn-legend-ok" class="primary-btn">GOT IT</button>
@@ -1004,20 +964,36 @@
       'use strict';
 
       /* ============================================================
-         1. CONFIGURATION & CONSTANTS
+         1. CONFIGURATION, SHIP HULL TIERS & EXPANDED ARSENAL
       ============================================================ */
       const CFG = Object.freeze({
         SHIP_RADIUS: 14,
-        SHIP_ACCEL: 560,
-        SHIP_MAX_SPD: 245,
+        SHIP_ACCEL: 580,
+        SHIP_MAX_SPD: 255,
         SHIP_DAMP: 0.94,
         RESPAWN_TIME: 2.0,
         INVULN_TIME: 2.2,
         BASE_MISSILES: 25,
-        RACK_MAX_MISSILES: 35,
-        MSL_REGEN: 2.2,
-        GRAV_MAX_ACCEL: 115, // Strictly below SHIP_ACCEL (560) so ships never get trapped
-        GRAV_SWIRL: 42
+        RACK_MAX_MISSILES: 40,
+        MSL_REGEN: 2.1,
+        BOOST_DUR: 0.22,
+        BOOST_INVULN: 0.28,
+        BOOST_CD: 1.9,
+        BOOST_SPEED: 620,
+        GRAV_MAX_ACCEL: 112,
+        GRAV_SWIRL: 40,
+        MAX_PARTICLES: 280,
+        MAX_SHRAPNEL: 140,
+        MAX_BULLETS: 220,
+        MAX_ENEMY_BULLETS: 160
+      });
+      // Five Selectable Full-Bleed Toroidal Arena Scales
+      const ARENA_SIZES = Object.freeze({
+        large:      { label: 'LARGE',      scale: 1.55, rockBonus: 2,  alienBonus: 1,  bodies: 2, maxUpgrades: 16 },
+        massive:    { label: 'MASSIVE',    scale: 2.25, rockBonus: 6,  alienBonus: 3,  bodies: 3, maxUpgrades: 20 },
+        titan:      { label: 'TITAN',      scale: 3.10, rockBonus: 11, alienBonus: 5,  bodies: 4, maxUpgrades: 26 },
+        ridiculous: { label: 'RIDICULOUS', scale: 4.25, rockBonus: 18, alienBonus: 9,  bodies: 6, maxUpgrades: 32 },
+        ludicrous:  { label: 'LUDICROUS',  scale: 8.50, rockBonus: 32, alienBonus: 16, bodies: 8, maxUpgrades: 40 }
       });
 
       const PLAYER_DEFS = [
@@ -1027,19 +1003,44 @@
         { id: 3, tag: 'P4', name: 'P4 AMBER', col: '#ffb800', rot: false }
       ];
 
+      // 5 Distinct Upgradeable Wireframe Ship Classes (MK-I to MK-V)
+      const SHIP_HULLS = [
+        { tier: 1, code: 'MK1', name: 'INTERCEPTOR', fireMult: 1.00, spdMult: 1.00, boostCd: 1.9, bonusDmg: 0, rearAuto: false, wingGuns: false },
+        { tier: 2, code: 'MK2', name: 'TWIN-FANG',   fireMult: 0.90, spdMult: 1.05, boostCd: 1.7, bonusDmg: 0, rearAuto: false, wingGuns: false },
+        { tier: 3, code: 'MK3', name: 'VALKYRIE',    fireMult: 0.84, spdMult: 1.12, boostCd: 1.5, bonusDmg: 0.5, rearAuto: false, wingGuns: false },
+        { tier: 4, code: 'MK4', name: 'PHANTOM',     fireMult: 0.78, spdMult: 1.18, boostCd: 1.3, bonusDmg: 1, rearAuto: true,  wingGuns: false },
+        { tier: 5, code: 'MK5', name: 'DREADNOUGHT', fireMult: 0.72, spdMult: 1.15, boostCd: 1.2, bonusDmg: 1.5, rearAuto: true,  wingGuns: true  }
+      ];
+
+      // Rich Pool of Primary, Missile, Companion, Hull & Utility Power-Ups
       const UPGRADE_TYPES = [
-        { type: 'FORCE',  code: 'F',  col: '#38bdf8', big: true  },
-        { type: 'BITS',   code: 'B',  col: '#a855f7', big: true  },
-        { type: 'SPREAD', code: 'S',  col: '#facc15', big: true  },
-        { type: 'BEAM',   code: 'W',  col: '#00f0ff', big: true  },
-        { type: 'SHIELD', code: 'SH', col: '#34d399', big: false },
-        { type: 'MSL+',   code: 'M',  col: '#fb923c', big: false },
-        { type: 'TURBO',  code: 'T',  col: '#f472b6', big: false },
-        { type: '1UP',    code: '+1', col: '#4ade80', big: false }
+        // Ship & Companions
+        { type: 'SHIP+',  label: 'HULL EVOLUTION',   col: '#38bdf8', big: true,  w: 11 },
+        { type: 'SWARM',  label: '+SWARM BUDDY',     col: '#39ff14', big: true,  w: 12 },
+        { type: 'FORCE',  label: 'FORCE POD',        col: '#60a5fa', big: true,  w: 8  },
+        { type: 'BITS',   label: 'BIT DRONES',       col: '#a855f7', big: true,  w: 8  },
+        // Primary & Screen-Wide Weapons
+        { type: 'OMEGA',  label: 'MEGA RAIL LASER',  col: '#ff2e93', big: true,  w: 10 },
+        { type: 'TESLA',  label: 'CHAIN LIGHTNING',  col: '#67e8f9', big: true,  w: 9  },
+        { type: 'SPREAD', label: 'SPREAD CANNON',    col: '#facc15', big: true,  w: 9  },
+        { type: 'BEAM',   label: 'WAVE BEAM',        col: '#00f0ff', big: false, w: 7  },
+        { type: 'REAR',   label: 'TAIL GUNNER',      col: '#fde047', big: false, w: 8  },
+        { type: 'SAW',    label: 'ORBITAL SAWS',     col: '#fb923c', big: true,  w: 9  },
+        // Missile Power-Ups!
+        { type: 'MSL+',   label: 'SALVO RACK',       col: '#fb923c', big: true,  w: 9  },
+        { type: 'CLUST',  label: 'CLUSTER MISSILES', col: '#f97316', big: true,  w: 10 },
+        { type: 'NUKE',   label: 'NOVA MISSILES',    col: '#ff2a55', big: true,  w: 9  },
+        { type: 'EMP-M',  label: 'SHOCK MISSILES',   col: '#c084fc', big: false, w: 9  },
+        // Tactical & Survival
+        { type: 'SHIELD', label: 'AEGIS SHIELD',     col: '#34d399', big: false, w: 8  },
+        { type: 'TURBO',  label: 'TURBO THRUSTERS',  col: '#f472b6', big: false, w: 6  },
+        { type: 'NOVA',   label: 'EMP BURST',        col: '#e879f9', big: false, w: 6  },
+        { type: 'SLOW',   label: 'CHRONO FIELD',     col: '#7dd3fc', big: false, w: 6  },
+        { type: '1UP',    label: 'EXTRA LIFE',       col: '#4ade80', big: false, w: 3  }
       ];
 
       /* ============================================================
-         2. CROSS-BROWSER CANVAS SAFETY HELPERS
+         2. CROSS-BROWSER CANVAS & TOROIDAL WRAP HELPERS
       ============================================================ */
       function drawRoundRect(c, x, y, w, h, r) {
         const rad = Math.max(0, Math.min(r || 0, Math.abs(w) * 0.5, Math.abs(h) * 0.5));
@@ -1056,6 +1057,52 @@
         c.arc(x, y, Number.isFinite(r) ? Math.max(0.1, r) : 0.1, s, e, !!ccw);
       }
 
+      function wrapDelta(dx, span) {
+        if (dx > span * 0.5) return dx - span;
+        if (dx < -span * 0.5) return dx + span;
+        return dx;
+      }
+
+      // Reusable scratch vector & O(1) removal helper to prevent V8 nursery churn
+      const _td = { dx: 0, dy: 0 };
+
+      function torusDelta(ax, ay, bx, by) {
+        const h = View.h || 1;
+        _td.dx = wrapDelta(bx - ax, View.w);
+        _td.dy = wrapDelta(by - ay, h);
+        return _td;
+      }
+
+      function torusDistSq(ax, ay, bx, by) {
+        const dx = wrapDelta(bx - ax, View.w);
+        const dy = wrapDelta(by - ay, View.h || 1);
+        return dx * dx + dy * dy;
+      }
+
+      function torusDist(ax, ay, bx, by) {
+        const dx = wrapDelta(bx - ax, View.w);
+        const dy = wrapDelta(by - ay, View.h || 1);
+        return Math.hypot(dx, dy);
+      }
+
+      function swapPop(arr, i) {
+        const last = arr.pop();
+        if (i < arr.length) arr[i] = last;
+      }
+
+      function wrapEntity(ent, pad = 0) {
+        let wrapped = false;
+        const minY = View.playTop - pad;
+        const maxY = View.playBot + pad;
+        const spanY = Math.max(1, maxY - minY);
+        const spanX = View.w + pad * 2;
+        if (ent.x < -pad) { ent.x += spanX; wrapped = true; }
+        else if (ent.x > View.w + pad) { ent.x -= spanX; wrapped = true; }
+        if (ent.y < minY) { ent.y += spanY; wrapped = true; }
+        else if (ent.y > maxY) { ent.y -= spanY; wrapped = true; }
+        return wrapped;
+      }
+
       /* ============================================================
          3. PROCEDURAL WEB AUDIO SYNTHESISER & HAPTICS
       ============================================================ */
@@ -1063,6 +1110,7 @@
         ctx: null,
         enabled: true,
         haptics: true,
+        lastSfx: {},
         unlock() {
           try {
             if (!this.ctx) {
@@ -1071,6 +1119,12 @@
             }
             if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
           } catch (_) { this.ctx = null; }
+        },
+        ok(k, ms) {
+          const n = performance.now();
+          if (this.lastSfx[k] && n - this.lastSfx[k] < ms) return false;
+          this.lastSfx[k] = n;
+          return true;
         },
         vibrate(p) {
           if (!this.haptics || !navigator.vibrate) return;
@@ -1087,7 +1141,7 @@
             o.type = type || 'triangle';
             o.frequency.setValueAtTime(f1, t);
             o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
-            g.gain.setValueAtTime(vol || 0.10, t);
+            g.gain.setValueAtTime(vol || 0.09, t);
             g.gain.exponentialRampToValueAtTime(0.001, t + dur);
             o.connect(g);
             g.connect(this.ctx.destination);
@@ -1107,34 +1161,51 @@
             const src = this.ctx.createBufferSource();
             src.buffer = buf;
             const g = this.ctx.createGain();
-            g.gain.value = vol || 0.12;
+            g.gain.value = vol || 0.11;
             src.connect(g);
             g.connect(this.ctx.destination);
             src.start();
           } catch (_) {}
         },
-        laser(beam) { this.tone(beam ? 1150 : 780, beam ? 280 : 210, beam ? 0.09 : 0.055, beam ? 'sawtooth' : 'square', 0.065); },
-        crunch(big) { this.tone(big ? 115 : 175, 28, big ? 0.30 : 0.16, 'sawtooth', big ? 0.16 : 0.11); this.noise(big ? 0.24 : 0.12, big ? 0.13 : 0.09); },
-        lock() { this.tone(1280, 1720, 0.06, 'sine', 0.10); this.tone(320, 120, 0.14, 'sawtooth', 0.08); },
-        upgrade() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, f * 1.03, 0.12, 'triangle', 0.11), i * 42)); },
+        laser(beam) { if (this.ok('ls', 45)) this.tone(beam ? 1150 : 760, beam ? 280 : 210, beam ? 0.085 : 0.05, beam ? 'sawtooth' : 'square', 0.06); },
+        megaLaser() { if (this.ok('ml', 110)) { this.tone(980, 140, 0.24, 'sawtooth', 0.13); this.noise(0.18, 0.10); } },
+        boost() { if (this.ok('bs', 80)) { this.tone(240, 920, 0.16, 'sine', 0.11); this.noise(0.10, 0.07); } },
+        zap() { if (this.ok('zp', 55)) this.tone(1600, 420, 0.07, 'square', 0.07); },
+        crunch(big) { if (this.ok('cr', 45)) { this.tone(big ? 115 : 175, 28, big ? 0.28 : 0.15, 'sawtooth', big ? 0.15 : 0.10); this.noise(big ? 0.22 : 0.11, big ? 0.12 : 0.08); } },
+        shrapnelBoom() { if (this.ok('sb', 60)) { this.tone(150, 32, 0.30, 'sawtooth', 0.16); this.noise(0.24, 0.13); } },
+        lock() { if (this.ok('lk', 40)) { this.tone(1280, 1720, 0.055, 'sine', 0.09); this.tone(320, 120, 0.12, 'sawtooth', 0.07); } },
+        upgrade() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, f * 1.03, 0.11, 'triangle', 0.10), i * 40)); },
+        hullUp() { [392, 523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, f * 1.04, 0.14, 'sawtooth', 0.10), i * 48)); },
+        nova() { this.tone(180, 42, 0.38, 'sawtooth', 0.16); this.tone(620, 1480, 0.30, 'sine', 0.10); },
         siren() { this.tone(420, 860, 0.22, 'sawtooth', 0.12); setTimeout(() => this.tone(860, 420, 0.22, 'sawtooth', 0.11), 220); },
         klaxon() { this.tone(180, 130, 0.28, 'sawtooth', 0.15); setTimeout(() => this.tone(180, 130, 0.28, 'sawtooth', 0.15), 320); },
-        respawn() { this.tone(280, 960, 0.28, 'sine', 0.12); },
-        regen() { this.tone(740, 1180, 0.08, 'sine', 0.07); }
+        respawn() { this.tone(280, 960, 0.26, 'sine', 0.11); },
+        warp() { if (this.ok('wp', 90)) this.tone(420, 760, 0.06, 'sine', 0.045); },
+        regen() { if (this.ok('rg', 120)) this.tone(740, 1180, 0.07, 'sine', 0.06); }
       };
 
       /* ============================================================
-         4. MULTI-STAGE VIEWPORT MANAGER (ANTI-BLACK-SCREEN)
+         4. MULTI-STAGE VIEWPORT MANAGER
       ============================================================ */
       const canvas = document.getElementById('gameCanvas');
       const ctx = canvas.getContext('2d');
 
       const View = {
-        w: 360,
-        h: 640,
+        viewW: 360,
+        viewH: 640,
+        w: 810,
+        h: 1440,
+        scale: 2.25,
+        entScale: 1.33,
+        shipScale: 1.40,
+        capScale: 1.40,
+        speedMult: 1.72,
+        strokeScale: 1.35,
         dpr: 1,
-        playTop: 108,
-        playBot: 532,
+        playTop: 0,
+        playBot: 1440,
+        bgCanvas: document.createElement('canvas'),
+        bgCtx: null,
 
         measure() {
           const vw = Math.max(
@@ -1152,32 +1223,118 @@
           return { vw: Math.floor(vw), vh: Math.floor(vh) };
         },
 
-        resize() {
+        getPreset() {
+          return ARENA_SIZES[Game.settings.arenaSize] || ARENA_SIZES.massive;
+        },
+
+        resize(rescaleEntities = false) {
           try {
             const { vw, vh } = this.measure();
+            const oldW = this.w || (vw * this.scale);
+            const oldH = this.h || (vh * this.scale);
+
             this.dpr = Math.min(window.devicePixelRatio || 1, 2.0);
-            this.w = vw;
-            this.h = vh;
+            this.viewW = vw;
+            this.viewH = vh;
             canvas.width = Math.max(1, Math.floor(vw * this.dpr));
             canvas.height = Math.max(1, Math.floor(vh * this.dpr));
-            if (ctx) ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-            const isQuad = Game.settings.playerCount >= 3;
-            const deck = isQuad
-              ? Math.max(86, Math.min(106, Math.floor(vh * 0.128)))
-              : Math.max(96, Math.min(124, Math.floor(vh * 0.14)));
-            this.playTop = Game.settings.playerCount === 1 ? 16 : deck;
-            this.playBot = vh - deck;
+            const preset = this.getPreset();
+            this.scale = preset.scale;
+            this.entScale = Math.pow(this.scale, 0.36);
+            // Guarantee crisp, unmistakable ship visibility even at Ridiculous & Ludicrous scales
+            this.shipScale = Math.max(this.entScale, this.scale * 0.56);
+            this.capScale = Math.max(this.entScale, Math.min(this.scale * 0.64, this.scale * 0.46 + 0.75));
+            this.speedMult = Math.pow(this.scale, 0.70);
+            this.strokeScale = Math.max(1.0, this.scale * 0.56);
+
+            // Full-bleed toroidal space covering the entire viewport with zero squishing
+            this.w = Math.round(vw * this.scale);
+            this.h = Math.round(vh * this.scale);
+            this.playTop = 0;
+            this.playBot = this.h;
+            this.bakeBackdrop();
+
+            if (rescaleEntities && oldW > 0 && oldH > 0) {
+              const rx = this.w / oldW;
+              const ry = this.h / oldH;
+              const scaleList = (arr) => {
+                for (let i = 0; i < arr.length; i++) {
+                  arr[i].x *= rx;
+                  arr[i].y *= ry;
+                }
+              };
+              scaleList(Game.players);
+              for (const p of Game.players) {
+                scaleList(p.buddies);
+                p.trailHist = [];
+              }
+              scaleList(Game.asteroids);
+              scaleList(Game.aliens);
+              scaleList(Game.bodies);
+              scaleList(Game.bullets);
+              scaleList(Game.enemyBullets);
+              scaleList(Game.missiles);
+              scaleList(Game.shrapnel);
+              scaleList(Game.upgrades);
+              scaleList(Game.crystals);
+              if (Game.mothership) { Game.mothership.x *= rx; Game.mothership.y *= ry; }
+              if (Game.boss) { Game.boss.x *= rx; Game.boss.y *= ry; }
+            }
+
             Game.initStars();
           } catch (err) {
             Game.lastError = String(err);
           }
         },
 
+        bakeBackdrop() {
+          const bw = Math.max(1, this.viewW);
+          const bh = Math.max(1, this.viewH);
+          this.bgCanvas.width = bw;
+          this.bgCanvas.height = bh;
+          const g = this.bgCanvas.getContext('2d', { alpha: false });
+          if (!g) return;
+          this.bgCtx = g;
+
+          g.fillStyle = '#05070e';
+          g.fillRect(0, 0, bw, bh);
+
+          const g1 = g.createRadialGradient(bw * 0.2, bh * 0.78, 10, bw * 0.2, bh * 0.78, bw * 0.55);
+          g1.addColorStop(0, 'rgba(0, 240, 255, 0.09)');
+          g1.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          g.fillStyle = g1;
+          g.fillRect(0, 0, bw, bh);
+
+          const g2 = g.createRadialGradient(bw * 0.8, bh * 0.22, 10, bw * 0.8, bh * 0.22, bw * 0.55);
+          g2.addColorStop(0, 'rgba(255, 46, 147, 0.09)');
+          g2.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          g.fillStyle = g2;
+          g.fillRect(0, 0, bw, bh);
+
+          // Pre-baked screen-space tactical grid (zero per-frame line strokes)
+          g.strokeStyle = 'rgba(148, 184, 232, 0.05)';
+          g.lineWidth = 1;
+          const step = Math.max(36, Math.round((110 * this.speedMult) / this.scale));
+          g.beginPath();
+          for (let gx = step; gx < bw; gx += step) { g.moveTo(gx + 0.5, 0); g.lineTo(gx + 0.5, bh); }
+          for (let gy = step; gy < bh; gy += step) { g.moveTo(0, gy + 0.5); g.lineTo(bw, gy + 0.5); }
+          g.stroke();
+        },
+
+        clientToScreen(cx, cy) {
+          const rect = canvas.getBoundingClientRect();
+          return { x: cx - rect.left, y: cy - rect.top };
+        },
+
+        clientToWorld(cx, cy) {
+          const s = this.clientToScreen(cx, cy);
+          return { x: s.x * this.scale, y: s.y * this.scale };
+        },
+
         ensureSized() {
-          const { vw, vh } = this.measure();
-          if (canvas.width === 0 || canvas.height === 0 || Math.abs(vw - this.w) > 2 || Math.abs(vh - this.h) > 2) {
-            this.resize();
+          if (canvas.width === 0 || canvas.height === 0) {
+            this.resize(false);
           }
         }
       };
@@ -1188,8 +1345,9 @@
       const Game = {
         mode: 'menu', // 'menu' | 'playing' | 'paused' | 'gameover'
         settings: {
-          playerCount: 2,   // 1 | 2 | 3 | 4
-          gameMode: 'coop', // 'coop' | 'duel'
+          playerCount: 2,
+          gameMode: 'coop',
+          arenaSize: 'massive',
           bossRush: false,
           wingman: true,
           infRespawn: true
@@ -1200,7 +1358,9 @@
         wave: 1,
         waveClearT: 0,
         mothershipTimer: 16,
+        chronoT: 0,
         lastError: '',
+        hudCache: null,
 
         stars: [],
         players: [],
@@ -1208,10 +1368,14 @@
         aliens: [],
         mothership: null,
         boss: null,
-        bodies: [],      // Moving Planets & Black Holes
+        bodies: [],
         bullets: [],
         enemyBullets: [],
         missiles: [],
+        shrapnel: [],       // Explosive fragments that damage everything around!
+        laserBeams: [],     // Across-screen Mega Rail Lasers!
+        lightningArcs: [],  // Tesla & EMP chain arcs
+        ghosts: [],         // Boost afterimage ghosts
         upgrades: [],
         crystals: [],
         tractorBeams: [],
@@ -1222,12 +1386,14 @@
 
         initStars() {
           this.stars = [];
-          for (let i = 0; i < 85; i++) {
+          const starCount = Math.min(320, Math.round(105 * Math.sqrt(View.scale)));
+          const sSize = Math.max(1.0, View.scale * 0.58);
+          for (let i = 0; i < starCount; i++) {
             this.stars.push({
               x: Math.random() * View.w,
               y: Math.random() * View.h,
-              r: 0.7 + Math.random() * 1.6,
-              spd: 6 + Math.random() * 22,
+              r: (0.8 + Math.random() * 1.5) * sSize,
+              spd: (8 + Math.random() * 24) * View.speedMult,
               ph: Math.random() * 6.28
             });
           }
@@ -1237,6 +1403,7 @@
           this.wave = 1;
           this.waveClearT = 0;
           this.mothershipTimer = 14;
+          this.chronoT = 0;
           this.asteroids = [];
           this.aliens = [];
           this.mothership = null;
@@ -1244,6 +1411,10 @@
           this.bullets = [];
           this.enemyBullets = [];
           this.missiles = [];
+          this.shrapnel = [];
+          this.laserBeams = [];
+          this.lightningArcs = [];
+          this.ghosts = [];
           this.upgrades = [];
           this.crystals = [];
           this.tractorBeams = [];
@@ -1290,15 +1461,16 @@
         },
 
         getSpawnPos(id, pc, isSolo) {
+          const padY = Math.min(View.h * 0.24, Math.max(125 * View.scale, 150));
+          const padX = View.w * 0.26;
           if (pc <= 2) {
-            if (id === 0) return { x: View.w * 0.5, y: View.playBot - 52, ang: -Math.PI * 0.5 };
-            return { x: View.w * 0.5, y: isSolo ? View.playBot - 110 : View.playTop + 52, ang: Math.PI * 0.5 };
+            if (id === 0) return { x: View.w * 0.5, y: View.playBot - padY, ang: -Math.PI * 0.5 };
+            return { x: View.w * 0.5, y: isSolo ? View.playBot - padY * 1.55 : View.playTop + padY, ang: Math.PI * 0.5 };
           }
-          // 3P / 4P corner spawns aligned to each player's corner control pod
-          if (id === 0) return { x: View.w * 0.28, y: View.playBot - 48, ang: -Math.PI * 0.5 };
-          if (id === 1) return { x: View.w * 0.72, y: View.playTop + 48, ang:  Math.PI * 0.5 };
-          if (id === 2) return { x: View.w * 0.28, y: View.playTop + 48, ang:  Math.PI * 0.5 };
-          return              { x: View.w * 0.72, y: View.playBot - 48, ang: -Math.PI * 0.5 };
+          if (id === 0) return { x: padX, y: View.playBot - padY, ang: -Math.PI * 0.5 };
+          if (id === 1) return { x: View.w - padX, y: View.playTop + padY, ang: Math.PI * 0.5 };
+          if (id === 2) return { x: padX, y: View.playTop + padY, ang: Math.PI * 0.5 };
+          return              { x: View.w - padX, y: View.playBot - padY, ang: -Math.PI * 0.5 };
         },
 
         makePlayer(id, x, y, ang, isAI) {
@@ -1314,202 +1486,373 @@
             lives: this.settings.infRespawn ? 99 : 4,
             score: 0,
             fireCD: 0,
+            megaCD: 0,
+            rearCD: 0,
+            boostT: 0,
+            boostCD: 0,
+            boostAng: ang,
             missiles: CFG.BASE_MISSILES,
             maxMissiles: CFG.BASE_MISSILES,
             mslRegenT: CFG.MSL_REGEN,
-            // Permanent R-Type Upgrades (stay until destroyed)
-            forceLevel: 0, // 0, 1, 2
+            // Ship Hull Tier (1..5)
+            hullTier: 1,
+            // Permanent R-Type & Overdrive Upgrades
+            forceLevel: 0,
             bits: false,
-            spread: 1,     // 1..4
+            spread: 1,
             beam: false,
+            megaLaser: 0,    // 0..2 across-screen rail laser tier
+            tesla: 0,        // 0..2 chain lightning tier
+            rearGun: false,  // Independent rear-firing tail cannon
+            saws: 0,         // 0..3 spinning orbital saw blades
             shieldHp: 0,
-            twinMsl: false,
-            turbo: 0       // 0..2
+            turbo: 0,
+            // Missile Power-Ups
+            mslSalvo: 1,     // 1..3 missiles per launch
+            mslCluster: false,
+            mslNuke: false,
+            mslEmp: false,
+            // Trailing Swarm Buddies (autonomous 360° ships that shoot backwards & cover blind spots!)
+            buddies: [],     // [{ x, y, ang, fireCD }]
+            trailHist: []    // [{ x, y }] breadcrumb ring for smooth trailing formation
           };
+        },
+
+        getHull(p) {
+          return SHIP_HULLS[Math.max(0, Math.min(SHIP_HULLS.length - 1, (p.hullTier || 1) - 1))];
         },
 
         spawnCosmicBodies() {
           this.bodies = [];
-          const midY = (View.playTop + View.playBot) * 0.5;
+          const preset = View.getPreset();
+          const es = View.entScale;
+          const sm = View.speedMult;
           const planetStyles = [
             { colA: '#38bdf8', colB: '#312e81', ring: '#67e8f9' },
             { colA: '#fb923c', colB: '#7c2d12', ring: null },
-            { colA: '#34d399', colB: '#064e3b', ring: '#a7f3d0' }
+            { colA: '#34d399', colB: '#064e3b', ring: '#a7f3d0' },
+            { colA: '#f472b6', colB: '#701a75', ring: '#f9a8d4' }
           ];
-          const st = planetStyles[Math.floor(Math.random() * planetStyles.length)];
-          this.bodies.push({
-            kind: 'planet',
-            x: View.w * 0.24, y: midY - 40,
-            vx: 14, vy: 8,
-            r: 26, gravR: 138, pull: 68,
-            spin: 0, ...st
-          });
-          this.bodies.push({
-            kind: 'blackhole',
-            x: View.w * 0.78, y: midY + 45,
-            vx: -12, vy: -9,
-            r: 22, gravR: 158, pull: 96,
-            spin: 0
-          });
+          const count = preset.bodies;
+          for (let i = 0; i < count; i++) {
+            const isBH = i % 2 === 1;
+            const st = planetStyles[i % planetStyles.length];
+            const angle = (Math.PI * 2 * i) / count + 0.4;
+            const radX = View.w * (0.24 + (i % 2) * 0.14);
+            const radY = View.h * (0.22 + ((i + 1) % 2) * 0.12);
+            const spd = (11 + (i % 3) * 3) * sm;
+            this.bodies.push({
+              kind: isBH ? 'blackhole' : 'planet',
+              x: Math.max(80 * es, Math.min(View.w - 80 * es, View.w * 0.5 + Math.cos(angle) * radX)),
+              y: Math.max(80 * es, Math.min(View.h - 80 * es, View.h * 0.5 + Math.sin(angle) * radY)),
+              vx: Math.cos(angle + 1.2) * spd,
+              vy: Math.sin(angle + 1.2) * spd,
+              r: (isBH ? 22 : 27) * es,
+              gravR: (isBH ? 155 : 138) * es,
+              pull: (isBH ? 92 : 66) * sm,
+              spin: Math.random() * 6.28,
+              ...(isBH ? {} : st)
+            });
+          }
         },
 
         startWave(w) {
           this.wave = w;
           this.waveClearT = 0;
-          this.mothershipTimer = 14 + Math.random() * 6;
+          this.mothershipTimer = 14 + Math.random() * 5;
           this.spawnWaveEntities(false);
           this.syncHUD();
           this.syncBossBars();
         },
 
         spawnWaveEntities(isDemo) {
+          const preset = View.getPreset();
           const bossWave = !isDemo && (this.settings.bossRush || (this.wave % 3 === 0));
-          const rockCount = isDemo ? 5 : (bossWave ? 4 : Math.min(10, 4 + this.wave));
-          const alienCount = isDemo ? 2 : (bossWave ? 2 : Math.min(7, 1 + Math.floor(this.wave * 0.85)));
+          const rockCount = isDemo
+            ? 5 + Math.floor(preset.rockBonus * 0.6)
+            : (bossWave ? 4 + Math.floor(preset.rockBonus * 0.5) : Math.min(48, 4 + this.wave + preset.rockBonus));
+          const alienCount = isDemo
+            ? 2 + Math.floor(preset.alienBonus * 0.5)
+            : (bossWave ? 2 + Math.floor(preset.alienBonus * 0.4) : Math.min(28, 2 + Math.floor(this.wave * 0.9) + preset.alienBonus));
 
-          for (let i = 0; i < rockCount; i++) this.spawnAsteroid(3, null, null);
+          for (let i = 0; i < rockCount; i++) this.spawnAsteroid(3, null, null, null);
           for (let i = 0; i < alienCount; i++) this.spawnAlien();
+
+          // Seed starter upgrade capsules on Wave 1 so players can taste new powers straight away
+          if (!isDemo && this.wave === 1) {
+            this.spawnUpgrade(View.w * 0.5, View.h * 0.5, true);
+            if (View.scale >= 2.2) {
+              this.spawnUpgrade(View.w * 0.34, View.h * 0.5, true);
+              this.spawnUpgrade(View.w * 0.66, View.h * 0.5, true);
+            }
+            if (View.scale >= 6.0) {
+              this.spawnUpgrade(View.w * 0.5, View.h * 0.32, true, 'SHIP+');
+              this.spawnUpgrade(View.w * 0.5, View.h * 0.68, true, 'SWARM');
+            }
+          }
 
           if (bossWave) {
             this.spawnBoss();
           } else if (!isDemo) {
-            this.showBanner(`WAVE ${this.wave} — CLEAR THE SECTOR!`, '#00f0ff', 1600);
+            this.showBanner(`WAVE ${this.wave} • ${preset.label} SPACE — CHAIN DESTROY!`, '#00f0ff', 1700);
           }
         },
 
-        spawnAsteroid(size, x, y) {
-          const r = size === 3 ? 28 : (size === 2 ? 18 : 11);
+        spawnAsteroid(size, x, y, forcedVariant) {
+          const es = View.entScale;
+          const sm = View.speedMult;
+          const r = (size === 3 ? 28 : (size === 2 ? 18 : 11)) * es;
           let ax = x, ay = y;
           if (ax === null || ay === null) {
+            const margin = 36 * es;
             const side = Math.random() < 0.5;
-            ax = side ? (Math.random() < 0.5 ? 24 : View.w - 24) : (30 + Math.random() * (View.w - 60));
-            ay = side ? (View.playTop + 40 + Math.random() * (View.playBot - View.playTop - 80)) : ((View.playTop + View.playBot) * 0.5 + (Math.random() - 0.5) * 90);
+            ax = side ? (Math.random() < 0.5 ? margin : View.w - margin) : (margin + Math.random() * Math.max(40, View.w - margin * 2));
+            ay = side ? (margin + Math.random() * Math.max(40, View.h - margin * 2)) : (View.h * 0.5 + (Math.random() - 0.5) * View.h * 0.45);
           }
-          const spd = (size === 3 ? 46 : (size === 2 ? 68 : 92)) * (0.75 + Math.random() * 0.5);
+          // Special asteroid variants with distinct destruction events!
+          let variant = forcedVariant;
+          if (!variant) {
+            const roll = Math.random();
+            if (roll < 0.24) variant = 'volatile';
+            else if (roll < 0.39) variant = 'crystal';
+            else if (roll < 0.51) variant = 'emp';
+            else variant = 'normal';
+          }
+          const spd = (size === 3 ? 48 : (size === 2 ? 70 : 96)) * sm * (0.75 + Math.random() * 0.5);
           const ang = Math.random() * Math.PI * 2;
           const verts = [];
           const n = 8 + Math.floor(Math.random() * 4);
           for (let i = 0; i < n; i++) {
             const a = (i / n) * Math.PI * 2;
-            const rr = r * (0.76 + Math.random() * 0.34);
+            const rr = r * (0.75 + Math.random() * 0.35);
             verts.push({ x: Math.cos(a) * rr, y: Math.sin(a) * rr });
           }
           this.asteroids.push({
             x: ax, y: ay, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-            r, size, hp: size === 3 ? 3 : (size === 2 ? 2 : 1),
-            rot: 0, vr: (Math.random() - 0.5) * 1.8, verts
+            r, size, variant,
+            hp: size === 3 ? 3 : (size === 2 ? 2 : 1),
+            rot: 0, vr: (Math.random() - 0.5) * 1.9, verts
           });
         },
 
         spawnAlien() {
-          const kinds = ['saucer', 'viper', 'hex', 'wasp'];
+          const es = View.entScale;
+          const sm = View.speedMult;
+          const kinds = ['saucer', 'viper', 'hex', 'bomber', 'bomber', 'carrier'];
           const kind = kinds[Math.floor(Math.random() * kinds.length)];
           const left = Math.random() < 0.5;
-          const x = left ? 22 : View.w - 22;
-          const y = View.playTop + 60 + Math.random() * Math.max(80, View.playBot - View.playTop - 120);
+          const x = left ? 28 * es : View.w - 28 * es;
+          const y = View.h * 0.14 + Math.random() * (View.h * 0.72);
           this.aliens.push({
             kind, x, y,
-            vx: left ? 62 : -62, vy: 0,
-            r: kind === 'hex' ? 16 : 13,
-            hp: kind === 'hex' ? 4 : (kind === 'wasp' ? 3 : 2),
-            fireT: 1.4 + Math.random() * 1.4,
+            vx: (left ? 68 : -68) * sm, vy: (Math.random() - 0.5) * 30 * sm,
+            r: (kind === 'carrier' ? 18 : (kind === 'hex' || kind === 'bomber' ? 15 : 13)) * es,
+            hp: kind === 'carrier' ? 6 : (kind === 'hex' ? 4 : (kind === 'bomber' ? 3 : 2)),
+            fireT: 1.3 + Math.random() * 1.4,
             phase: Math.random() * 6.28
           });
         },
 
         spawnMothership() {
           if (this.mothership) return;
+          const es = View.entScale;
+          const sm = View.speedMult;
           const left = Math.random() < 0.5;
-          const midY = (View.playTop + View.playBot) * 0.5;
           this.mothership = {
-            x: left ? -40 : View.w + 40,
-            y: midY + (Math.random() - 0.5) * 90,
-            vx: left ? 36 : -36,
-            r: 34,
+            x: left ? -45 * es : View.w + 45 * es,
+            y: View.h * (0.35 + Math.random() * 0.30),
+            vx: (left ? 44 : -44) * sm,
+            r: 34 * es,
             hp: 16 + this.wave * 3,
             maxHp: 16 + this.wave * 3,
-            fireT: 1.4
+            fireT: 1.35
           };
           Sound.siren();
-          this.showBanner('🛸 ALIEN MOTHERSHIP DETECTED! BIG UPGRADES!', '#facc15', 2200);
+          this.showBanner('🛸 MOTHERSHIP! DESTROY FOR SHIP & ARSENAL PODS!', '#facc15', 2200);
         },
 
         spawnBoss() {
+          const es = View.entScale;
+          const sm = View.speedMult;
           const idx = this.settings.bossRush ? ((this.wave - 1) % 3) : (Math.floor((this.wave / 3) - 1) % 3);
           const pScale = 1 + Math.max(0, this.players.length - 2) * 0.28;
           const defs = [
-            { id: 'titan', name: 'TITAN DREADNOUGHT', hp: Math.round((55 + this.wave * 8) * pScale), col: '#ff2a55' },
-            { id: 'leviathan', name: 'SINGULARITY LEVIATHAN', hp: Math.round((65 + this.wave * 9) * pScale), col: '#a855f7' },
-            { id: 'hydra', name: 'HYPER-HYDRA OVERLORD', hp: Math.round((75 + this.wave * 10) * pScale), col: '#facc15' }
+            { id: 'titan', name: 'TITAN DREADNOUGHT', hp: Math.round((62 + this.wave * 9) * pScale), col: '#ff2a55' },
+            { id: 'leviathan', name: 'SINGULARITY LEVIATHAN', hp: Math.round((72 + this.wave * 10) * pScale), col: '#a855f7' },
+            { id: 'hydra', name: 'HYPER-HYDRA OVERLORD', hp: Math.round((82 + this.wave * 11) * pScale), col: '#facc15' }
           ];
           const d = defs[idx];
           this.boss = {
             ...d,
             maxHp: d.hp,
             x: View.w * 0.5,
-            y: (View.playTop + View.playBot) * 0.5,
-            vx: 52, vy: 28,
-            r: 40,
-            leftHp: 18, rightHp: 18,
+            y: View.h * 0.5,
+            vx: 58 * sm, vy: 34 * sm,
+            r: 40 * es,
             spin: 0, fireT: 1.3
           };
           Sound.klaxon();
           Sound.vibrate([30, 30, 50]);
-          this.showBanner(`⚠️ BOSS: ${d.name}! TAP TO LOCK MISSILES!`, '#ff2a55', 2400);
+          this.showBanner(`⚠️ BOSS: ${d.name}! USE BOOST & MISSILES!`, '#ff2a55', 2400);
           this.syncBossBars();
         },
 
         /* ============================================================
-           6. WEAPONS, HEAT-SEEKING MISSILES & TAP UPGRADES
+           6. BOOST ESCAPE, WEAPONS, ACROSS-SCREEN LASERS & MISSILES
         ============================================================ */
+        triggerBoost(pIdx) {
+          const p = this.players[pIdx];
+          if (!p || !p.alive || p.boostCD > 0) return;
+          const hull = this.getHull(p);
+          const sm = View.speedMult;
+          const es = View.entScale;
+          const mv = p.isAI ? { x: Math.cos(p.ang), y: Math.sin(p.ang) } : Input.getMoveVec(pIdx);
+          const mLen = Math.hypot(mv.x, mv.y);
+          const dashAng = mLen > 0.14 ? Math.atan2(mv.y, mv.x) : p.ang;
+
+          p.boostAng = dashAng;
+          p.ang = dashAng;
+          p.boostT = CFG.BOOST_DUR;
+          p.boostCD = hull.boostCd;
+          p.invuln = Math.max(p.invuln, CFG.BOOST_INVULN);
+          p.vx = Math.cos(dashAng) * CFG.BOOST_SPEED * sm;
+          p.vy = Math.sin(dashAng) * CFG.BOOST_SPEED * sm;
+
+          Sound.boost();
+          Sound.vibrate(12);
+          this.rings.push({ x: p.x, y: p.y, r: 8 * es, maxR: 40 * es, col: '#34d399', life: 0.65 });
+          this.addParticles(p.x, p.y, p.col, 14, 175 * sm);
+          this.addFloat(p.x, p.y - 22 * es, 'PHASE BOOST!', '#34d399', p.rot);
+          this.syncHUD();
+        },
+
+        fireAcrossScreenLaser(p) {
+          const es = View.entScale;
+          const len = Math.hypot(View.w, View.h) + 80 * es;
+          const dx = Math.cos(p.ang), dy = Math.sin(p.ang);
+          const x1 = p.x + dx * 18 * es, y1 = p.y + dy * 18 * es;
+          const x2 = x1 + dx * len, y2 = y1 + dy * len;
+          const width = (p.megaLaser >= 2 ? 20 : 13) * es;
+          const dmg = (p.megaLaser >= 2 ? 7 : 4.5) + this.getHull(p).bonusDmg;
+
+          Sound.megaLaser();
+          Sound.vibrate(14);
+          this.shake = Math.max(this.shake, p.megaLaser >= 2 ? 7 : 4);
+          this.laserBeams.push({ x1, y1, x2, y2, width, col: p.col, life: 0.24, maxLife: 0.24 });
+
+          const hitsRay = (tx, ty, tr) => {
+            const rx = tx - x1, ry = ty - y1;
+            const proj = rx * dx + ry * dy;
+            if (proj < -tr || proj > len) return false;
+            const perp = Math.abs(rx * dy - ry * dx);
+            return perp <= tr + width * 0.55;
+          };
+
+          for (let i = this.asteroids.length - 1; i >= 0; i--) {
+            const as = this.asteroids[i];
+            if (hitsRay(as.x, as.y, as.r)) {
+              as.hp -= dmg;
+              this.addParticles(as.x, as.y, '#ff2e93', 6, 115 * View.speedMult);
+              if (as.hp <= 0) this.destroyAsteroid(i, p.id, 1);
+            }
+          }
+          for (let i = this.aliens.length - 1; i >= 0; i--) {
+            const al = this.aliens[i];
+            if (hitsRay(al.x, al.y, al.r)) {
+              al.hp -= dmg;
+              this.addParticles(al.x, al.y, '#ff2e93', 7, 115 * View.speedMult);
+              if (al.hp <= 0) this.destroyAlien(i, p.id, 1);
+            }
+          }
+          if (this.mothership && hitsRay(this.mothership.x, this.mothership.y, this.mothership.r)) {
+            this.damageMothership(dmg, p.id);
+          }
+          if (this.boss && hitsRay(this.boss.x, this.boss.y, this.boss.r)) {
+            this.damageBoss(dmg, p.id);
+          }
+          for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
+            const eb = this.enemyBullets[i];
+            if (hitsRay(eb.x, eb.y, eb.r + 4 * es)) {
+              this.addParticles(eb.x, eb.y, '#facc15', 3, 65 * View.speedMult);
+              this.enemyBullets.splice(i, 1);
+            }
+          }
+        },
+
         fireShip(p) {
           if (!p.alive || p.fireCD > 0) return;
-          p.fireCD = Math.max(0.09, 0.19 - p.turbo * 0.035);
+          const hull = this.getHull(p);
+          const es = View.entScale;
+          const sm = View.speedMult;
+          p.fireCD = Math.max(0.075, (0.185 - p.turbo * 0.03) * hull.fireMult);
           Sound.laser(p.beam);
 
           const col = p.col;
-          const spd = p.beam ? 540 : 440;
-          const addShot = (x, y, ang, dmg, pierce, r) => {
+          const spd = (p.beam ? 560 : 465) * sm;
+          const baseDmg = (p.beam ? 2 : 1) + hull.bonusDmg;
+          const shotLife = 1.25 * Math.pow(View.scale, 0.28);
+
+          const addShot = (x, y, ang, dmg, pierce, r, tesla) => {
+            if (this.bullets.length >= CFG.MAX_BULLETS) return;
             this.bullets.push({
               x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-              owner: p.id, col, dmg, pierce: !!pierce, r: r || 3.5, life: 1.4
+              owner: p.id, col, dmg, pierce: !!pierce, r: (r || 3.5) * es,
+              tesla: tesla || 0, life: shotLife
             });
           };
 
-          const nx = p.x + Math.cos(p.ang) * 16, ny = p.y + Math.sin(p.ang) * 16;
-          if (p.spread === 1) {
-            addShot(nx, ny, p.ang, p.beam ? 2 : 1, p.beam, p.beam ? 5 : 3.5);
-          } else if (p.spread === 2) {
-            const px = -Math.sin(p.ang) * 6, py = Math.cos(p.ang) * 6;
-            addShot(nx + px, ny + py, p.ang, p.beam ? 2 : 1, p.beam, 3.5);
-            addShot(nx - px, ny - py, p.ang, p.beam ? 2 : 1, p.beam, 3.5);
-          } else if (p.spread === 3) {
-            for (const a of [-0.18, 0, 0.18]) addShot(nx, ny, p.ang + a, p.beam ? 2 : 1, p.beam, 3.5);
+          const nx = p.x + Math.cos(p.ang) * 16 * es, ny = p.y + Math.sin(p.ang) * 16 * es;
+          const px = -Math.sin(p.ang), py = Math.cos(p.ang);
+
+          const effSpread = Math.max(p.spread, hull.tier >= 2 ? 2 : 1);
+          if (effSpread === 1) {
+            addShot(nx, ny, p.ang, baseDmg, p.beam, p.beam ? 5 : 3.5, p.tesla);
+          } else if (effSpread === 2) {
+            addShot(nx + px * 6 * es, ny + py * 6 * es, p.ang, baseDmg, p.beam, 3.5, p.tesla);
+            addShot(nx - px * 6 * es, ny - py * 6 * es, p.ang, baseDmg, p.beam, 3.5, p.tesla);
+          } else if (effSpread === 3) {
+            for (const a of [-0.18, 0, 0.18]) addShot(nx, ny, p.ang + a, baseDmg, p.beam, 3.5, p.tesla);
           } else {
-            for (const a of [-0.30, -0.15, 0, 0.15, 0.30]) addShot(nx, ny, p.ang + a, p.beam ? 2 : 1, p.beam, 3.5);
+            for (const a of [-0.30, -0.15, 0, 0.15, 0.30]) addShot(nx, ny, p.ang + a, baseDmg, p.beam, 3.5, p.tesla);
+          }
+
+          if (hull.wingGuns) {
+            addShot(p.x + px * 15 * es, p.y + py * 15 * es, p.ang - 0.06, baseDmg, p.beam, 3.8, p.tesla);
+            addShot(p.x - px * 15 * es, p.y - py * 15 * es, p.ang + 0.06, baseDmg, p.beam, 3.8, p.tesla);
+          }
+
+          if (p.rearGun || hull.rearAuto) {
+            const rearAng = p.ang + Math.PI;
+            addShot(p.x + Math.cos(rearAng) * 14 * es, p.y + Math.sin(rearAng) * 14 * es, rearAng, baseDmg, false, 3.2, p.tesla);
           }
 
           if (p.forceLevel > 0) {
-            const fx = p.x + Math.cos(p.ang) * 28, fy = p.y + Math.sin(p.ang) * 28;
-            addShot(fx, fy, p.ang, 1.5, true, 4.5);
+            const fx = p.x + Math.cos(p.ang) * 28 * es, fy = p.y + Math.sin(p.ang) * 28 * es;
+            addShot(fx, fy, p.ang, baseDmg + 0.5, true, 4.5, p.tesla);
             if (p.forceLevel >= 2) {
-              addShot(fx, fy, p.ang - 0.12, 1, false, 3.5);
-              addShot(fx, fy, p.ang + 0.12, 1, false, 3.5);
+              addShot(fx, fy, p.ang - 0.13, baseDmg, false, 3.5, p.tesla);
+              addShot(fx, fy, p.ang + 0.13, baseDmg, false, 3.5, p.tesla);
             }
           }
 
           if (p.bits) {
-            const px = -Math.sin(p.ang) * 24, py = Math.cos(p.ang) * 24;
-            addShot(p.x + px, p.y + py, p.ang, 1, false, 3);
-            addShot(p.x - px, p.y - py, p.ang, 1, false, 3);
+            addShot(p.x + px * 25 * es, p.y + py * 25 * es, p.ang, baseDmg, false, 3.2, p.tesla);
+            addShot(p.x - px * 25 * es, p.y - py * 25 * es, p.ang, baseDmg, false, 3.2, p.tesla);
+          }
+
+          if (p.megaLaser > 0 && p.megaCD <= 0) {
+            p.megaCD = p.megaLaser >= 2 ? 1.15 : 1.75;
+            this.fireAcrossScreenLaser(p);
           }
         },
 
         launchMissile(pIdx, targetObj) {
           const p = this.players[pIdx];
+          const es = View.entScale;
+          const sm = View.speedMult;
           if (!p || !p.alive) return false;
           if (p.missiles <= 0) {
-            this.addFloat(p.x, p.y - 22, 'RECHARGING', '#f59e0b', p.rot);
+            this.addFloat(p.x, p.y - 22 * es, 'RECHARGING', '#f59e0b', p.rot);
             return false;
           }
           const tgt = targetObj || this.findNearestHostile(p.x, p.y);
@@ -1521,27 +1864,301 @@
           Sound.vibrate(14);
           this.reticles.push({ target: tgt, col: p.col, life: 0.75 });
 
-          const count = p.twinMsl ? 2 : 1;
+          const count = p.mslSalvo;
           for (let k = 0; k < count; k++) {
-            const spread = count === 2 ? (k === 0 ? -0.45 : 0.45) : 0;
+            const spread = count === 1 ? 0 : (k - (count - 1) * 0.5) * 0.42;
             const ang = p.ang + spread;
             this.missiles.push({
-              x: p.x + Math.cos(ang) * 14,
-              y: p.y + Math.sin(ang) * 14,
-              vx: Math.cos(ang) * 180,
-              vy: Math.sin(ang) * 180,
-              ang, owner: p.id, target: tgt, life: 4.5, trail: []
+              x: p.x + Math.cos(ang) * 14 * es,
+              y: p.y + Math.sin(ang) * 14 * es,
+              vx: Math.cos(ang) * 210 * sm,
+              vy: Math.sin(ang) * 210 * sm,
+              ang, owner: p.id, target: tgt,
+              dmg: p.mslNuke ? 7 : 5,
+              cluster: p.mslCluster,
+              nuke: p.mslNuke,
+              emp: p.mslEmp,
+              mini: false,
+              life: 4.8 * Math.pow(View.scale, 0.25), trail: []
             });
           }
           this.syncHUD();
           return true;
         },
 
+        detonateMissile(m) {
+          const p = this.players[m.owner];
+          const es = View.entScale;
+          const sm = View.speedMult;
+          Sound.crunch(true);
+          const blastR = (m.nuke ? 105 : (m.mini ? 30 : 52)) * es;
+          const ringCol = m.nuke ? '#ff2a55' : (m.emp ? '#c084fc' : '#facc15');
+          this.rings.push({ x: m.x, y: m.y, r: 6 * es, maxR: blastR, col: ringCol, life: 0.75 });
+
+          if (m.nuke && !m.mini) {
+            this.shake = Math.max(this.shake, 10);
+            this.addParticles(m.x, m.y, '#ff2a55', 20, 215 * sm);
+            this.applyAreaDamage(m.x, m.y, blastR, 5, m.owner, 1);
+            for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
+              if (torusDist(m.x, m.y, this.enemyBullets[i].x, this.enemyBullets[i].y) < blastR) {
+                this.enemyBullets.splice(i, 1);
+              }
+            }
+          }
+
+          if (m.cluster && !m.mini) {
+            for (let k = 0; k < 4; k++) {
+              const a = m.ang + (k * Math.PI * 0.5) + 0.4;
+              const nt = this.findNearestHostile(m.x + Math.cos(a) * 45 * es, m.y + Math.sin(a) * 45 * es);
+              this.missiles.push({
+                x: m.x + Math.cos(a) * 10 * es,
+                y: m.y + Math.sin(a) * 10 * es,
+                vx: Math.cos(a) * 250 * sm,
+                vy: Math.sin(a) * 250 * sm,
+                ang: a, owner: m.owner, target: nt,
+                dmg: 3, cluster: false, nuke: false, emp: false, mini: true,
+                life: 2.5 * Math.pow(View.scale, 0.22), trail: []
+              });
+            }
+          }
+
+          if (m.emp) {
+            this.triggerChainLightning(m.x, m.y, 3, 3.5, m.owner, '#c084fc');
+          }
+          if (p) this.syncHUD();
+        },
+
+        triggerChainLightning(sx, sy, jumps, dmg, ownerId, col) {
+          let cx = sx, cy = sy;
+          const es = View.entScale;
+          const visited = new Set();
+          Sound.zap();
+          for (let j = 0; j < jumps; j++) {
+            let best = null, bestD = 185 * es, bestKind = '';
+            for (let i = 0; i < this.aliens.length; i++) {
+              const al = this.aliens[i];
+              if (visited.has(al)) continue;
+              const d = torusDist(cx, cy, al.x, al.y);
+              if (d < bestD) { bestD = d; best = al; bestKind = 'alien'; }
+            }
+            for (let i = 0; i < this.asteroids.length; i++) {
+              const as = this.asteroids[i];
+              if (visited.has(as)) continue;
+              const d = torusDist(cx, cy, as.x, as.y);
+              if (d < bestD) { bestD = d; best = as; bestKind = 'ast'; }
+            }
+            if (!best) break;
+            visited.add(best);
+            if (Math.abs(best.x - cx) < View.w * 0.45 && Math.abs(best.y - cy) < View.h * 0.45) {
+              this.lightningArcs.push({ x1: cx, y1: cy, x2: best.x, y2: best.y, col: col || '#67e8f9', life: 0.18 });
+            }
+            cx = best.x; cy = best.y;
+            best.hp -= dmg;
+            this.addParticles(cx, cy, col || '#67e8f9', 5, 95 * View.speedMult);
+            if (best.hp <= 0) {
+              if (bestKind === 'alien') {
+                const idx = this.aliens.indexOf(best);
+                if (idx !== -1) this.destroyAlien(idx, ownerId, 2);
+              } else {
+                const idx = this.asteroids.indexOf(best);
+                if (idx !== -1) this.destroyAsteroid(idx, ownerId, 2);
+              }
+            }
+          }
+        },
+
+        /* ============================================================
+           7. EXPLOSIVE SHRAPNEL & CHAIN-REACTION DESTRUCTION EVENTS
+        ============================================================ */
+        spawnShrapnelBurst(x, y, count, col, ownerId, chainDepth) {
+          const es = View.entScale;
+          const sm = View.speedMult;
+          for (let k = 0; k < count; k++) {
+            if (this.shrapnel.length >= CFG.MAX_SHRAPNEL) return;
+            const a = (Math.PI * 2 * k) / count + (Math.random() - 0.5) * 0.35;
+            const spd = (220 + Math.random() * 145) * sm;
+            this.shrapnel.push({
+              x, y,
+              vx: Math.cos(a) * spd,
+              vy: Math.sin(a) * spd,
+              rot: a,
+              vr: (Math.random() - 0.5) * 14,
+              size: (4.2 + Math.random() * 3.5) * es,
+              col: col || '#fb923c',
+              dmg: 2.5,
+              owner: ownerId,
+              chain: chainDepth || 1,
+              life: 0.78 + Math.random() * 0.35
+            });
+          }
+        },
+
+        applyAreaDamage(x, y, radius, dmg, ownerId, chainDepth) {
+          for (let i = this.asteroids.length - 1; i >= 0; i--) {
+            const as = this.asteroids[i];
+            if (torusDist(x, y, as.x, as.y) <= radius + as.r) {
+              as.hp -= dmg;
+              if (as.hp <= 0) this.destroyAsteroid(i, ownerId, chainDepth + 1);
+            }
+          }
+          for (let i = this.aliens.length - 1; i >= 0; i--) {
+            const al = this.aliens[i];
+            if (torusDist(x, y, al.x, al.y) <= radius + al.r) {
+              al.hp -= dmg;
+              if (al.hp <= 0) this.destroyAlien(i, ownerId, chainDepth + 1);
+            }
+          }
+          if (this.mothership && torusDist(x, y, this.mothership.x, this.mothership.y) <= radius + this.mothership.r) {
+            this.damageMothership(dmg, ownerId);
+          }
+          if (this.boss && torusDist(x, y, this.boss.x, this.boss.y) <= radius + this.boss.r) {
+            this.damageBoss(dmg, ownerId);
+          }
+        },
+
+        destroyAsteroid(idx, ownerId, chainDepth = 0) {
+          const as = this.asteroids[idx];
+          if (!as) return;
+          this.asteroids.splice(idx, 1);
+
+          const es = View.entScale;
+          const sm = View.speedMult;
+          const owner = this.players[ownerId];
+          const mult = Math.min(4, 1 + chainDepth);
+          if (owner) owner.score += as.size * 45 * mult;
+          if (chainDepth >= 1) this.addFloat(as.x, as.y - 14 * es, `CHAIN ×${mult}!`, '#facc15', owner ? owner.rot : false);
+
+          if (as.variant === 'volatile') {
+            Sound.shrapnelBoom();
+            this.shake = Math.max(this.shake, 7);
+            this.rings.push({ x: as.x, y: as.y, r: 6 * es, maxR: as.r * 3.1, col: '#fb923c', life: 0.85 });
+            this.addParticles(as.x, as.y, '#fb923c', 18, 190 * sm);
+            this.spawnShrapnelBurst(as.x, as.y, as.size >= 2 ? 9 : 6, '#fb923c', ownerId, chainDepth + 1);
+            this.applyAreaDamage(as.x, as.y, as.r * 2.4, 3, ownerId, chainDepth + 1);
+          } else if (as.variant === 'emp') {
+            Sound.zap();
+            this.rings.push({ x: as.x, y: as.y, r: 6 * es, maxR: 115 * es, col: '#c084fc', life: 0.75 });
+            this.triggerChainLightning(as.x, as.y, 3, 3, ownerId, '#c084fc');
+            for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
+              if (torusDist(as.x, as.y, this.enemyBullets[i].x, this.enemyBullets[i].y) < 120 * es) {
+                this.enemyBullets.splice(i, 1);
+              }
+            }
+          } else if (as.variant === 'crystal') {
+            Sound.upgrade();
+            this.rings.push({ x: as.x, y: as.y, r: 6 * es, maxR: as.r * 2.2, col: '#38bdf8', life: 0.75 });
+            this.addParticles(as.x, as.y, '#38bdf8', 16, 155 * sm);
+            for (let k = 0; k < 4; k++) {
+              this.crystals.push({
+                x: as.x + (Math.random() - 0.5) * 28 * es,
+                y: as.y + (Math.random() - 0.5) * 28 * es,
+                life: 14
+              });
+            }
+            if (as.size <= 2 || Math.random() < 0.65) this.spawnUpgrade(as.x, as.y, true);
+          } else {
+            Sound.crunch(as.size === 3);
+            this.rings.push({ x: as.x, y: as.y, r: 4 * es, maxR: as.r * 1.6, col: '#38bdf8', life: 0.65 });
+            this.addParticles(as.x, as.y, '#94a3b8', 10, 125 * sm);
+          }
+
+          if (as.size > 1 && as.variant !== 'volatile') {
+            for (let k = 0; k < 2; k++) {
+              this.spawnAsteroid(as.size - 1, as.x + (Math.random() - 0.5) * 16 * es, as.y + (Math.random() - 0.5) * 16 * es, as.variant === 'crystal' && k === 0 ? 'normal' : null);
+            }
+          } else if (as.variant === 'normal') {
+            if (Math.random() < 0.30) this.spawnUpgrade(as.x, as.y, false);
+            else if (Math.random() < 0.45) this.crystals.push({ x: as.x, y: as.y, life: 12 });
+          }
+          this.syncHUD();
+        },
+
+        destroyAlien(idx, ownerId, chainDepth = 0) {
+          const al = this.aliens[idx];
+          if (!al) return;
+          this.aliens.splice(idx, 1);
+
+          const es = View.entScale;
+          const sm = View.speedMult;
+          const owner = this.players[ownerId];
+          const mult = Math.min(4, 1 + chainDepth);
+          if (owner) owner.score += (al.kind === 'carrier' ? 320 : 160) * mult;
+          if (chainDepth >= 1) this.addFloat(al.x, al.y - 16 * es, `SHRAPNEL ×${mult}!`, '#fb923c', owner ? owner.rot : false);
+
+          if (al.kind === 'bomber') {
+            Sound.shrapnelBoom();
+            this.shake = Math.max(this.shake, 9);
+            this.rings.push({ x: al.x, y: al.y, r: 6 * es, maxR: 92 * es, col: '#ff2a55', life: 0.85 });
+            this.addParticles(al.x, al.y, '#fb923c', 22, 205 * sm);
+            this.spawnShrapnelBurst(al.x, al.y, 12, '#ff2a55', ownerId, chainDepth + 1);
+            this.applyAreaDamage(al.x, al.y, 74 * es, 3.5, ownerId, chainDepth + 1);
+            if (Math.random() < 0.48) this.spawnUpgrade(al.x, al.y, false);
+          } else if (al.kind === 'carrier') {
+            Sound.shrapnelBoom();
+            this.shake = Math.max(this.shake, 8);
+            this.rings.push({ x: al.x, y: al.y, r: 6 * es, maxR: 72 * es, col: '#facc15', life: 0.8 });
+            this.spawnShrapnelBurst(al.x, al.y, 8, '#facc15', ownerId, chainDepth + 1);
+            this.spawnUpgrade(al.x - 18 * es, al.y, true);
+            this.spawnUpgrade(al.x + 18 * es, al.y, false);
+          } else {
+            Sound.crunch(false);
+            this.rings.push({ x: al.x, y: al.y, r: 4 * es, maxR: 38 * es, col: '#ff2e93', life: 0.7 });
+            this.addParticles(al.x, al.y, '#ff2e93', 12, 135 * sm);
+            this.spawnShrapnelBurst(al.x, al.y, 5, '#ff2e93', ownerId, chainDepth + 1);
+            if (Math.random() < 0.42) this.spawnUpgrade(al.x, al.y, false);
+          }
+          this.syncHUD();
+        },
+
+        damageMothership(dmg, ownerId) {
+          if (!this.mothership) return;
+          const es = View.entScale;
+          const sm = View.speedMult;
+          this.mothership.hp -= dmg;
+          this.addParticles(this.mothership.x, this.mothership.y, '#facc15', 6, 115 * sm);
+          if (this.mothership.hp <= 0) {
+            const mx = this.mothership.x, my = this.mothership.y;
+            this.mothership = null;
+            Sound.shrapnelBoom();
+            this.shake = 14;
+            this.rings.push({ x: mx, y: my, r: 8 * es, maxR: 100 * es, col: '#facc15', life: 1 });
+            this.spawnShrapnelBurst(mx, my, 14, '#facc15', ownerId, 1);
+            if (this.players[ownerId]) this.players[ownerId].score += 900;
+            this.spawnUpgrade(mx - 32 * es, my, true);
+            this.spawnUpgrade(mx, my, true, 'SHIP+');
+            this.spawnUpgrade(mx + 32 * es, my, true);
+            this.syncHUD();
+          }
+        },
+
+        damageBoss(dmg, ownerId) {
+          if (!this.boss) return;
+          const es = View.entScale;
+          const sm = View.speedMult;
+          this.boss.hp -= dmg;
+          this.addParticles(this.boss.x, this.boss.y, '#ff2a55', 6, 125 * sm);
+          if (this.boss.hp <= 0) {
+            const bx = this.boss.x, by = this.boss.y;
+            this.boss = null;
+            Sound.shrapnelBoom();
+            this.shake = 18;
+            this.rings.push({ x: bx, y: by, r: 10 * es, maxR: 135 * es, col: '#facc15', life: 1 });
+            this.spawnShrapnelBurst(bx, by, 18, '#ff2a55', ownerId, 1);
+            if (this.players[ownerId]) this.players[ownerId].score += 2200;
+            this.spawnUpgrade(bx - 36 * es, by, true, 'SHIP+');
+            this.spawnUpgrade(bx, by, true, 'SWARM');
+            this.spawnUpgrade(bx + 36 * es, by, true);
+            this.showBanner('🏆 SECTOR BOSS DESTROYED! +2200 & SHIP UPGRADE!', '#facc15', 2400);
+          }
+          this.syncBossBars();
+          this.syncHUD();
+        },
+
         findNearestHostile(x, y) {
           let best = null, bestD = Infinity;
           const check = (obj) => {
             if (!obj) return;
-            const d = Math.hypot(obj.x - x, obj.y - y);
+            const d = torusDist(x, y, obj.x, obj.y);
             if (d < bestD) { bestD = d; best = obj; }
           };
           if (this.boss) check(this.boss);
@@ -1551,14 +2168,25 @@
           return best;
         },
 
-        spawnUpgrade(x, y, forceBig) {
-          const pool = forceBig ? UPGRADE_TYPES.filter((u) => u.big) : UPGRADE_TYPES;
-          const def = pool[Math.floor(Math.random() * pool.length)];
+        spawnUpgrade(x, y, forceBig, forcedType) {
+          const preset = View.getPreset();
+          const sm = View.speedMult;
+          if (this.upgrades.length >= preset.maxUpgrades) this.upgrades.shift();
+          let def = null;
+          if (forcedType) {
+            def = UPGRADE_TYPES.find((u) => u.type === forcedType) || UPGRADE_TYPES[0];
+          } else {
+            const pool = forceBig ? UPGRADE_TYPES.filter((u) => u.big) : UPGRADE_TYPES;
+            const totalW = pool.reduce((s, u) => s + u.w, 0);
+            let roll = Math.random() * totalW;
+            def = pool[0];
+            for (const u of pool) { roll -= u.w; if (roll <= 0) { def = u; break; } }
+          }
           this.upgrades.push({
             x, y,
-            vx: (Math.random() - 0.5) * 32,
-            vy: (Math.random() - 0.5) * 32,
-            ...def, life: 16, pulse: Math.random() * 6
+            vx: (Math.random() - 0.5) * 36 * sm,
+            vy: (Math.random() - 0.5) * 36 * sm,
+            ...def, life: 22, pulse: Math.random() * 6
           });
         },
 
@@ -1568,49 +2196,126 @@
           if (!up || !p || !p.alive) return;
           this.upgrades.splice(upIdx, 1);
 
-          Sound.upgrade();
+          const es = View.entScale;
+          const sm = View.speedMult;
           Sound.vibrate([12, 16, 12]);
           this.tractorBeams.push({ x1: up.x, y1: up.y, x2: p.x, y2: p.y, col: up.col, life: 0.35 });
-          this.addParticles(up.x, up.y, up.col, 14, 130);
+          this.addParticles(up.x, up.y, up.col, 14, 145 * sm);
 
-          if (up.type === 'FORCE') p.forceLevel = Math.min(2, p.forceLevel + 1);
-          else if (up.type === 'BITS') p.bits = true;
-          else if (up.type === 'SPREAD') p.spread = Math.min(4, p.spread + 1);
-          else if (up.type === 'BEAM') p.beam = true;
-          else if (up.type === 'SHIELD') p.shieldHp = 2;
-          else if (up.type === 'MSL+') {
+          let msg = `${up.label}!`;
+          if (up.type === 'SHIP+') {
+            if (p.hullTier < SHIP_HULLS.length) {
+              p.hullTier++;
+              const h = this.getHull(p);
+              p.shieldHp = Math.max(p.shieldHp, 1);
+              msg = `HULL ${h.code}: ${h.name}!`;
+              Sound.hullUp();
+              this.rings.push({ x: p.x, y: p.y, r: 10 * es, maxR: 68 * es, col: p.col, life: 0.85 });
+            } else {
+              p.shieldHp = 3; p.score += 400; msg = 'MAX HULL +400!';
+              Sound.upgrade();
+            }
+          } else if (up.type === 'SWARM') {
+            if (p.buddies.length < 4) {
+              p.buddies.push({ x: p.x - Math.cos(p.ang) * 26 * es, y: p.y - Math.sin(p.ang) * 26 * es, ang: p.ang + Math.PI, fireCD: 0.3 });
+              msg = `SWARM BUDDY ×${p.buddies.length}!`;
+            } else {
+              p.score += 300; msg = 'MAX SWARM +300!';
+            }
+            Sound.upgrade();
+          } else if (up.type === 'OMEGA') {
+            p.megaLaser = Math.min(2, p.megaLaser + 1);
+            this.fireAcrossScreenLaser(p);
+            msg = p.megaLaser >= 2 ? 'OMEGA RAIL MK-II!' : 'MEGA RAIL LASER!';
+          } else if (up.type === 'TESLA') {
+            p.tesla = Math.min(2, p.tesla + 1); Sound.zap();
+          } else if (up.type === 'REAR') {
+            p.rearGun = true; Sound.upgrade();
+          } else if (up.type === 'SAW') {
+            p.saws = Math.min(3, p.saws + 1);
+            msg = `ORBITAL SAWS ×${p.saws}!`; Sound.upgrade();
+          } else if (up.type === 'FORCE') {
+            p.forceLevel = Math.min(2, p.forceLevel + 1); Sound.upgrade();
+          } else if (up.type === 'BITS') {
+            p.bits = true; Sound.upgrade();
+          } else if (up.type === 'SPREAD') {
+            p.spread = Math.min(4, p.spread + 1); Sound.upgrade();
+          } else if (up.type === 'BEAM') {
+            p.beam = true; Sound.upgrade();
+          } else if (up.type === 'SHIELD') {
+            p.shieldHp = Math.min(3, p.shieldHp + 2); Sound.upgrade();
+          } else if (up.type === 'MSL+') {
             p.maxMissiles = CFG.RACK_MAX_MISSILES;
-            p.missiles = Math.min(p.maxMissiles, p.missiles + 8);
-            p.twinMsl = true;
+            p.missiles = Math.min(p.maxMissiles, p.missiles + 10);
+            p.mslSalvo = Math.min(3, p.mslSalvo + 1);
+            msg = `SALVO ×${p.mslSalvo} MISSILES!`; Sound.upgrade();
+          } else if (up.type === 'CLUST') {
+            p.mslCluster = true;
+            p.missiles = Math.min(p.maxMissiles, p.missiles + 6);
+            Sound.upgrade();
+          } else if (up.type === 'NUKE') {
+            p.mslNuke = true;
+            p.missiles = Math.min(p.maxMissiles, p.missiles + 5);
+            Sound.upgrade();
+          } else if (up.type === 'EMP-M') {
+            p.mslEmp = true;
+            p.missiles = Math.min(p.maxMissiles, p.missiles + 6);
+            Sound.upgrade();
+          } else if (up.type === 'TURBO') {
+            p.turbo = Math.min(2, p.turbo + 1); Sound.upgrade();
+          } else if (up.type === 'NOVA') {
+            Sound.nova();
+            this.shake = Math.max(this.shake, 11);
+            const novaR = 230 * es;
+            this.rings.push({ x: p.x, y: p.y, r: 10 * es, maxR: novaR, col: '#e879f9', life: 0.9 });
+            this.applyAreaDamage(p.x, p.y, 200 * es, 5, p.id, 1);
+            for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
+              const eb = this.enemyBullets[i];
+              if (torusDist(p.x, p.y, eb.x, eb.y) < novaR) {
+                this.crystals.push({ x: eb.x, y: eb.y, life: 10 });
+                this.enemyBullets.splice(i, 1);
+              }
+            }
+          } else if (up.type === 'SLOW') {
+            this.chronoT = 7.5;
+            Sound.nova();
+            this.showBanner('⏱️ CHRONO FIELD ACTIVE — ENEMIES SLOWED!', '#7dd3fc', 1800);
+          } else if (up.type === '1UP') {
+            if (!this.settings.infRespawn) p.lives++;
+            p.score += 500; Sound.upgrade();
           }
-          else if (up.type === 'TURBO') p.turbo = Math.min(2, p.turbo + 1);
-          else if (up.type === '1UP') { if (!this.settings.infRespawn) p.lives++; p.score += 500; }
 
           p.score += 100;
-          this.addFloat(p.x, p.y - 20, `${up.type}!`, up.col, p.rot);
+          this.addFloat(p.x, p.y - 24 * es, msg, up.col, p.rot);
           this.syncHUD();
         },
 
         damagePlayer(p) {
           if (!p.alive || p.invuln > 0) return;
+          const es = View.entScale;
+          const sm = View.speedMult;
           if (p.shieldHp > 0) {
             p.shieldHp--;
             p.invuln = 0.85;
             Sound.crunch(false);
-            this.addParticles(p.x, p.y, '#34d399', 14, 140);
+            this.addParticles(p.x, p.y, '#34d399', 14, 145 * sm);
             this.syncHUD();
             return;
           }
 
-          // Ship destroyed -> reset R-Type upgrades & enter 2.0s respawn
           p.alive = false;
+          p.hullTier = Math.max(1, p.hullTier - 1);
           p.forceLevel = 0; p.bits = false; p.spread = 1; p.beam = false;
-          p.shieldHp = 0; p.twinMsl = false; p.turbo = 0;
+          p.megaLaser = 0; p.tesla = 0; p.rearGun = false; p.saws = 0;
+          p.shieldHp = 0; p.turbo = 0;
+          p.mslSalvo = 1; p.mslCluster = false; p.mslNuke = false; p.mslEmp = false;
+          p.buddies = []; p.trailHist = [];
+
           Sound.crunch(true);
           Sound.vibrate([30, 30, 50]);
           this.shake = 12;
-          this.rings.push({ x: p.x, y: p.y, r: 8, maxR: 58, col: p.col, life: 1 });
-          this.addParticles(p.x, p.y, p.col, 28, 190);
+          this.rings.push({ x: p.x, y: p.y, r: 8 * es, maxR: 62 * es, col: p.col, life: 1 });
+          this.addParticles(p.x, p.y, p.col, 28, 195 * sm);
 
           if (this.settings.gameMode === 'duel') {
             p.score = Math.max(0, p.score - 250);
@@ -1628,25 +2333,23 @@
           this.syncHUD();
         },
 
-        /* ============================================================
-           7. MINIMAL, NON-TRAPPING GRAVITY PHYSICS
-        ============================================================ */
         applyGravity(ent, dt, weight) {
+          const es = View.entScale;
+          const sm = View.speedMult;
           for (const bd of this.bodies) {
-            const dx = bd.x - ent.x, dy = bd.y - ent.y;
-            const d = Math.hypot(dx, dy);
-            if (d >= bd.gravR || d < 0.01) continue;
-
-            const nx = dx / d, ny = dy / d;
-            const minSafe = bd.r + 18;
-            if (d < minSafe) {
-              ent.vx += (-nx * 140 - ny * 75) * dt;
-              ent.vy += (-ny * 140 + nx * 75) * dt;
+            const d = torusDelta(ent.x, ent.y, bd.x, bd.y);
+            const dist = Math.hypot(d.dx, d.dy);
+            if (dist >= bd.gravR || dist < 0.01) continue;
+            const nx = d.dx / dist, ny = d.dy / dist;
+            const minSafe = bd.r + 18 * es;
+            if (dist < minSafe) {
+              ent.vx += (-nx * 145 - ny * 78) * sm * dt;
+              ent.vy += (-ny * 145 + nx * 78) * sm * dt;
             } else {
-              const falloff = 1 - (d / bd.gravR);
-              const accel = Math.min(CFG.GRAV_MAX_ACCEL, bd.pull * falloff * (weight || 1));
-              ent.vx += (nx * accel - ny * CFG.GRAV_SWIRL * falloff) * dt;
-              ent.vy += (ny * accel + nx * CFG.GRAV_SWIRL * falloff) * dt;
+              const falloff = 1 - (dist / bd.gravR);
+              const accel = Math.min(CFG.GRAV_MAX_ACCEL * sm, bd.pull * falloff * (weight || 1));
+              ent.vx += (nx * accel - ny * CFG.GRAV_SWIRL * sm * falloff) * dt;
+              ent.vy += (ny * accel + nx * CFG.GRAV_SWIRL * sm * falloff) * dt;
             }
           }
         },
@@ -1656,20 +2359,26 @@
         ============================================================ */
         update(dt) {
           if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 26);
+          if (this.chronoT > 0) this.chronoT = Math.max(0, this.chronoT - dt);
+          const eDt = this.chronoT > 0 ? dt * 0.42 : dt;
+          const es = View.entScale;
+          const sm = View.speedMult;
+          const shipR = CFG.SHIP_RADIUS * es;
 
           for (const st of this.stars) {
-            st.y += st.spd * dt;
+            st.y += st.spd * eDt;
             if (st.y > View.h) { st.y = 0; st.x = Math.random() * View.w; }
           }
 
           for (const bd of this.bodies) {
-            bd.spin += dt * (bd.kind === 'blackhole' ? 2.2 : 0.45);
-            bd.x += bd.vx * dt;
-            bd.y += bd.vy * dt;
-            if (bd.x < 45 || bd.x > View.w - 45) bd.vx *= -1;
-            if (bd.y < View.playTop + 55 || bd.y > View.playBot - 55) bd.vy *= -1;
+            bd.spin += eDt * (bd.kind === 'blackhole' ? 2.2 : 0.45);
+            bd.x += bd.vx * eDt;
+            bd.y += bd.vy * eDt;
+            if (bd.x < bd.r * 2 || bd.x > View.w - bd.r * 2) bd.vx *= -1;
+            if (bd.y < bd.r * 2 || bd.y > View.h - bd.r * 2) bd.vy *= -1;
           }
 
+          // 1. Players, Phase Boost, Swarm Buddies & Orbital Saws
           for (let i = 0; i < this.players.length; i++) {
             const p = this.players[i];
             if (!p.alive) {
@@ -1680,26 +2389,28 @@
                   p.alive = true;
                   p.invuln = CFG.INVULN_TIME;
                   p.vx = 0; p.vy = 0;
-                  p.x = sp.x;
-                  p.y = sp.y;
-                  p.ang = sp.ang;
+                  p.x = sp.x; p.y = sp.y; p.ang = sp.ang;
                   p.maxMissiles = CFG.BASE_MISSILES;
                   p.missiles = CFG.BASE_MISSILES;
                   p.mslRegenT = CFG.MSL_REGEN;
+                  p.boostCD = 0; p.boostT = 0;
                   Sound.respawn();
-                  this.rings.push({ x: p.x, y: p.y, r: 42, maxR: 8, col: p.col, life: 0.6 });
+                  this.rings.push({ x: p.x, y: p.y, r: 44 * es, maxR: 8 * es, col: p.col, life: 0.6 });
                   this.syncHUD();
                 }
               }
               continue;
             }
 
+            const hull = this.getHull(p);
             if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
             if (p.fireCD > 0) p.fireCD = Math.max(0, p.fireCD - dt);
+            if (p.megaCD > 0) p.megaCD = Math.max(0, p.megaCD - dt);
+            if (p.boostCD > 0) p.boostCD = Math.max(0, p.boostCD - dt);
 
-            // Regenerate 1 Heat-Seeking Missile every 2.2 seconds when below max capacity
             if (p.missiles < p.maxMissiles) {
-              p.mslRegenT -= dt;
+              const regenRate = hull.tier >= 4 ? 1.25 : 1.0;
+              p.mslRegenT -= dt * regenRate;
               if (p.mslRegenT <= 0) {
                 p.missiles++;
                 p.mslRegenT = CFG.MSL_REGEN;
@@ -1710,37 +2421,115 @@
             }
 
             const isAI = (this.mode === 'menu') || p.isAI;
-            const mv = isAI ? this.getAIMove(p) : Input.getMoveVec(i);
-            const mLen = Math.hypot(mv.x, mv.y);
-            const maxSpd = CFG.SHIP_MAX_SPD * (1 + p.turbo * 0.16);
-            if (mLen > 0.12) {
-              const nx = mv.x / Math.max(1, mLen), ny = mv.y / Math.max(1, mLen);
-              p.vx += nx * CFG.SHIP_ACCEL * (1 + p.turbo * 0.16) * dt;
-              p.vy += ny * CFG.SHIP_ACCEL * (1 + p.turbo * 0.16) * dt;
-              p.ang = Math.atan2(ny, nx);
+            if (p.boostT > 0) {
+              p.boostT = Math.max(0, p.boostT - dt);
+              p.vx = Math.cos(p.boostAng) * CFG.BOOST_SPEED * sm;
+              p.vy = Math.sin(p.boostAng) * CFG.BOOST_SPEED * sm;
+              if (Math.random() < 0.75) {
+                this.ghosts.push({ x: p.x, y: p.y, ang: p.ang, col: p.col, hullTier: p.hullTier, life: 0.22 });
+              }
+            } else {
+              const mv = isAI ? this.getAIMove(p) : Input.getMoveVec(i);
+              const mLen = Math.hypot(mv.x, mv.y);
+              const maxSpd = CFG.SHIP_MAX_SPD * sm * hull.spdMult * (1 + p.turbo * 0.16);
+              if (mLen > 0.12) {
+                const nx = mv.x / Math.max(1, mLen), ny = mv.y / Math.max(1, mLen);
+                p.vx += nx * CFG.SHIP_ACCEL * sm * hull.spdMult * (1 + p.turbo * 0.15) * dt;
+                p.vy += ny * CFG.SHIP_ACCEL * sm * hull.spdMult * (1 + p.turbo * 0.15) * dt;
+                p.ang = Math.atan2(ny, nx);
+              }
+              this.applyGravity(p, dt, 0.70);
+              p.vx *= Math.pow(CFG.SHIP_DAMP, dt * 60);
+              p.vy *= Math.pow(CFG.SHIP_DAMP, dt * 60);
+              const spd = Math.hypot(p.vx, p.vy);
+              if (spd > maxSpd) { p.vx = (p.vx / spd) * maxSpd; p.vy = (p.vy / spd) * maxSpd; }
             }
 
-            this.applyGravity(p, dt, 0.72);
-            p.vx *= Math.pow(CFG.SHIP_DAMP, dt * 60);
-            p.vy *= Math.pow(CFG.SHIP_DAMP, dt * 60);
-            const spd = Math.hypot(p.vx, p.vy);
-            if (spd > maxSpd) { p.vx = (p.vx / spd) * maxSpd; p.vy = (p.vy / spd) * maxSpd; }
+            // Toroidal World Wrap-Around across the entire viewport!
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            if (wrapEntity(p, 0)) {
+              Sound.warp();
+              this.rings.push({ x: p.x, y: p.y, r: 6 * es, maxR: 30 * es, col: p.col, life: 0.45 });
+            }
 
-            p.x = Math.max(18, Math.min(View.w - 18, p.x + p.vx * dt));
-            p.y = Math.max(View.playTop + 18, Math.min(View.playBot - 18, p.y + p.vy * dt));
+            p.trailHist.unshift({ x: p.x, y: p.y });
+            if (p.trailHist.length > 52) p.trailHist.pop();
+
+            // Trailing Swarm Buddies (aim 360° & shoot backwards / sideways / forwards independently!)
+            for (let bi = 0; bi < p.buddies.length; bi++) {
+              const b = p.buddies[bi];
+              const histIdx = Math.min(p.trailHist.length - 1, (bi + 1) * 11);
+              const anchor = p.trailHist[histIdx] || { x: p.x, y: p.y };
+              const td = torusDelta(b.x, b.y, anchor.x, anchor.y);
+              b.x += td.dx * Math.min(1, dt * 11);
+              b.y += td.dy * Math.min(1, dt * 11);
+              wrapEntity(b, 0);
+
+              const tgt = this.findNearestHostile(b.x, b.y);
+              if (tgt) {
+                const aimD = torusDelta(b.x, b.y, tgt.x, tgt.y);
+                b.ang = Math.atan2(aimD.dy, aimD.dx);
+                b.fireCD -= dt;
+                if (b.fireCD <= 0 && Math.hypot(aimD.dx, aimD.dy) < 360 * es) {
+                  b.fireCD = 0.42;
+                  if (this.bullets.length < CFG.MAX_BULLETS) {
+                    this.bullets.push({
+                      x: b.x + Math.cos(b.ang) * 9 * es,
+                      y: b.y + Math.sin(b.ang) * 9 * es,
+                      vx: Math.cos(b.ang) * 450 * sm,
+                      vy: Math.sin(b.ang) * 450 * sm,
+                      owner: p.id, col: '#39ff14', dmg: 1.2, pierce: false, r: 2.8 * es, tesla: 0, life: 1.05 * Math.pow(View.scale, 0.25)
+                    });
+                  }
+                }
+              } else {
+                b.ang = p.ang + Math.PI;
+              }
+            }
+
+            // Spinning Orbital Saw Blades
+            if (p.saws > 0) {
+              const sawR = 36 * es;
+              for (let s = 0; s < p.saws; s++) {
+                const a = this.time * 5.2 + (Math.PI * 2 * s) / p.saws;
+                const sx = p.x + Math.cos(a) * sawR;
+                const sy = p.y + Math.sin(a) * sawR;
+                for (let k = this.enemyBullets.length - 1; k >= 0; k--) {
+                  if (torusDist(sx, sy, this.enemyBullets[k].x, this.enemyBullets[k].y) < 15 * es) {
+                    this.addParticles(this.enemyBullets[k].x, this.enemyBullets[k].y, '#fb923c', 3, 65 * sm);
+                    this.enemyBullets.splice(k, 1);
+                  }
+                }
+                for (let k = this.asteroids.length - 1; k >= 0; k--) {
+                  const as = this.asteroids[k];
+                  if (torusDist(sx, sy, as.x, as.y) < as.r + 12 * es) {
+                    as.hp -= 12 * dt;
+                    if (as.hp <= 0) this.destroyAsteroid(k, p.id, 0);
+                  }
+                }
+                for (let k = this.aliens.length - 1; k >= 0; k--) {
+                  const al = this.aliens[k];
+                  if (torusDist(sx, sy, al.x, al.y) < al.r + 12 * es) {
+                    al.hp -= 12 * dt;
+                    if (al.hp <= 0) this.destroyAlien(k, p.id, 0);
+                  }
+                }
+              }
+            }
 
             if (isAI || Input.isFiring(i)) {
               this.fireShip(p);
             }
 
             for (let k = this.upgrades.length - 1; k >= 0; k--) {
-              if (Math.hypot(this.upgrades[k].x - p.x, this.upgrades[k].y - p.y) < 28) {
+              if (torusDist(this.upgrades[k].x, this.upgrades[k].y, p.x, p.y) < 28 * View.capScale) {
                 this.claimUpgrade(k, p.id);
               }
             }
             for (let k = this.crystals.length - 1; k >= 0; k--) {
-              if (Math.hypot(this.crystals[k].x - p.x, this.crystals[k].y - p.y) < 24) {
-                p.score += 50;
+              if (torusDist(this.crystals[k].x, this.crystals[k].y, p.x, p.y) < 28 * es) {
+                p.score += 55;
                 this.crystals.splice(k, 1);
                 Sound.lock();
                 this.syncHUD();
@@ -1751,138 +2540,164 @@
           if (this.mode === 'playing' && !this.mothership && !this.boss) {
             this.mothershipTimer -= dt;
             if (this.mothershipTimer <= 0) {
-              this.mothershipTimer = 22;
+              this.mothershipTimer = 21;
               this.spawnMothership();
             }
           }
 
           if (this.mothership) {
             const ms = this.mothership;
-            ms.x += ms.vx * dt;
-            ms.fireT -= dt;
+            ms.x += ms.vx * eDt;
+            ms.fireT -= eDt;
             if (ms.fireT <= 0) {
               ms.fireT = 1.65;
               const tgt = this.players[Math.floor(Math.random() * this.players.length)];
-              if (tgt && tgt.alive) {
-                const a = Math.atan2(tgt.y - ms.y, tgt.x - ms.x);
+              if (tgt && tgt.alive && this.enemyBullets.length < CFG.MAX_ENEMY_BULLETS) {
+                const td = torusDelta(ms.x, ms.y, tgt.x, tgt.y);
+                const a = Math.atan2(td.dy, td.dx);
                 for (const off of [-0.22, 0.22]) {
-                  this.enemyBullets.push({ x: ms.x, y: ms.y, vx: Math.cos(a + off) * 185, vy: Math.sin(a + off) * 185, r: 4.5, col: '#facc15', life: 3.5 });
+                  this.enemyBullets.push({ x: ms.x, y: ms.y, vx: Math.cos(a + off) * 190 * sm, vy: Math.sin(a + off) * 190 * sm, r: 4.5 * es, col: '#facc15', life: 3.6 });
                 }
               }
             }
-            if ((ms.vx > 0 && ms.x > View.w + 60) || (ms.vx < 0 && ms.x < -60)) this.mothership = null;
+            if ((ms.vx > 0 && ms.x > View.w + 65 * es) || (ms.vx < 0 && ms.x < -65 * es)) this.mothership = null;
           }
 
           if (this.boss) {
             const bs = this.boss;
-            bs.spin += dt * 1.8;
-            bs.x += bs.vx * dt;
-            bs.y += bs.vy * dt;
-            if (bs.x < 58 || bs.x > View.w - 58) bs.vx *= -1;
-            if (bs.y < View.playTop + 62 || bs.y > View.playBot - 62) bs.vy *= -1;
+            bs.spin += eDt * 1.8;
+            bs.x += bs.vx * eDt;
+            bs.y += bs.vy * eDt;
+            if (bs.x < 65 * es || bs.x > View.w - 65 * es) bs.vx *= -1;
+            if (bs.y < 65 * es || bs.y > View.h - 65 * es) bs.vy *= -1;
 
-            bs.fireT -= dt;
-            if (bs.fireT <= 0) {
+            bs.fireT -= eDt;
+            if (bs.fireT <= 0 && this.enemyBullets.length < CFG.MAX_ENEMY_BULLETS) {
               bs.fireT = bs.id === 'leviathan' ? 1.1 : 1.35;
               if (bs.id === 'leviathan') {
                 for (let k = 0; k < 8; k++) {
                   const a = bs.spin + (k * Math.PI * 2) / 8;
-                  this.enemyBullets.push({ x: bs.x, y: bs.y, vx: Math.cos(a) * 165, vy: Math.sin(a) * 165, r: 4.5, col: '#c084fc', life: 3.5 });
+                  this.enemyBullets.push({ x: bs.x, y: bs.y, vx: Math.cos(a) * 170 * sm, vy: Math.sin(a) * 170 * sm, r: 4.5 * es, col: '#c084fc', life: 3.8 });
                 }
               } else {
                 const tgt = this.players[Math.floor(Math.random() * this.players.length)];
                 if (tgt && tgt.alive) {
-                  const a = Math.atan2(tgt.y - bs.y, tgt.x - bs.x);
+                  const td = torusDelta(bs.x, bs.y, tgt.x, tgt.y);
+                  const a = Math.atan2(td.dy, td.dx);
                   for (const off of [-0.24, 0, 0.24]) {
-                    this.enemyBullets.push({ x: bs.x, y: bs.y, vx: Math.cos(a + off) * 195, vy: Math.sin(a + off) * 195, r: 5, col: '#ff2a55', life: 3.5 });
+                    this.enemyBullets.push({ x: bs.x, y: bs.y, vx: Math.cos(a + off) * 200 * sm, vy: Math.sin(a + off) * 200 * sm, r: 5 * es, col: '#ff2a55', life: 3.8 });
                   }
                 }
               }
             }
           }
 
+          // 2. Asteroids (with wrap-around)
           for (let i = this.asteroids.length - 1; i >= 0; i--) {
             const as = this.asteroids[i];
-            this.applyGravity(as, dt, 0.85);
-            as.x += as.vx * dt;
-            as.y += as.vy * dt;
-            as.rot += as.vr * dt;
-            if (as.x < -30) as.x = View.w + 30;
-            if (as.x > View.w + 30) as.x = -30;
-            if (as.y < View.playTop - 30) as.y = View.playBot + 30;
-            if (as.y > View.playBot + 30) as.y = View.playTop - 30;
+            this.applyGravity(as, eDt, 0.85);
+            as.x += as.vx * eDt;
+            as.y += as.vy * eDt;
+            as.rot += as.vr * eDt;
+            wrapEntity(as, 26 * es);
 
             for (const p of this.players) {
               if (!p.alive) continue;
               if (p.forceLevel > 0 && as.size === 1) {
-                const fx = p.x + Math.cos(p.ang) * 26, fy = p.y + Math.sin(p.ang) * 26;
-                if (Math.hypot(fx - as.x, fy - as.y) < as.r + 12) {
-                  this.destroyAsteroid(i, p.id);
+                const fx = p.x + Math.cos(p.ang) * 26 * es, fy = p.y + Math.sin(p.ang) * 26 * es;
+                if (torusDist(fx, fy, as.x, as.y) < as.r + 12 * es) {
+                  this.destroyAsteroid(i, p.id, 0);
                   break;
                 }
               }
-              if (Math.hypot(p.x - as.x, p.y - as.y) < as.r + CFG.SHIP_RADIUS - 3) {
+              if (torusDist(p.x, p.y, as.x, as.y) < as.r + shipR - 3 * es) {
                 this.damagePlayer(p);
               }
             }
           }
 
+          // 3. Aliens (with wrap-around)
           for (let i = this.aliens.length - 1; i >= 0; i--) {
             const al = this.aliens[i];
-            al.phase += dt * 3.5;
-            if (al.kind === 'saucer') {
-              al.x += al.vx * dt;
-              al.y += Math.sin(al.phase) * 48 * dt;
+            al.phase += eDt * 3.5;
+            if (al.kind === 'saucer' || al.kind === 'carrier') {
+              al.x += al.vx * eDt;
+              al.y += Math.sin(al.phase) * 46 * sm * eDt;
             } else {
               let tgt = null, bestD = Infinity;
               for (const pl of this.players) {
                 if (!pl.alive) continue;
-                const dist = Math.hypot(pl.x - al.x, pl.y - al.y);
-                if (dist < bestD) { bestD = dist; tgt = pl; }
+                const d = torusDist(pl.x, pl.y, al.x, al.y);
+                if (d < bestD) { bestD = d; tgt = pl; }
               }
               if (tgt && tgt.alive) {
-                const a = Math.atan2(tgt.y - al.y, tgt.x - al.x);
-                al.vx += Math.cos(a) * 65 * dt;
-                al.vy += Math.sin(a) * 65 * dt;
+                const td = torusDelta(al.x, al.y, tgt.x, tgt.y);
+                const a = Math.atan2(td.dy, td.dx);
+                const acc = (al.kind === 'bomber' ? 92 : 68) * sm;
+                al.vx += Math.cos(a) * acc * eDt;
+                al.vy += Math.sin(a) * acc * eDt;
+                const maxS = (al.kind === 'bomber' ? 118 : 98) * sm;
                 const sp = Math.hypot(al.vx, al.vy);
-                if (sp > 95) { al.vx = (al.vx / sp) * 95; al.vy = (al.vy / sp) * 95; }
+                if (sp > maxS) { al.vx = (al.vx / sp) * maxS; al.vy = (al.vy / sp) * maxS; }
               }
-              al.x += al.vx * dt;
-              al.y += al.vy * dt;
+              al.x += al.vx * eDt;
+              al.y += al.vy * eDt;
             }
-            if (al.x < 16 || al.x > View.w - 16) al.vx *= -1;
-            al.y = Math.max(View.playTop + 20, Math.min(View.playBot - 20, al.y));
+            wrapEntity(al, 18 * es);
 
-            al.fireT -= dt;
-            if (al.fireT <= 0) {
-              al.fireT = al.kind === 'hex' ? 2.4 : 2.1;
+            al.fireT -= eDt;
+            if (al.fireT <= 0 && this.enemyBullets.length < CFG.MAX_ENEMY_BULLETS) {
+              al.fireT = al.kind === 'hex' ? 2.4 : (al.kind === 'bomber' ? 2.6 : 2.1);
               if (al.kind === 'hex') {
                 for (let k = 0; k < 4; k++) {
                   const a = al.phase + (k * Math.PI) / 2;
-                  this.enemyBullets.push({ x: al.x, y: al.y, vx: Math.cos(a) * 150, vy: Math.sin(a) * 150, r: 4, col: '#fb923c', life: 3 });
+                  this.enemyBullets.push({ x: al.x, y: al.y, vx: Math.cos(a) * 155 * sm, vy: Math.sin(a) * 155 * sm, r: 4 * es, col: '#fb923c', life: 3.4 });
                 }
               } else {
                 const tgt = this.players[Math.floor(Math.random() * this.players.length)];
                 if (tgt && tgt.alive) {
-                  const a = Math.atan2(tgt.y - al.y, tgt.x - al.x);
-                  this.enemyBullets.push({ x: al.x, y: al.y, vx: Math.cos(a) * 175, vy: Math.sin(a) * 175, r: 4, col: '#ff2a55', life: 3 });
+                  const td = torusDelta(al.x, al.y, tgt.x, tgt.y);
+                  const a = Math.atan2(td.dy, td.dx);
+                  this.enemyBullets.push({ x: al.x, y: al.y, vx: Math.cos(a) * 180 * sm, vy: Math.sin(a) * 180 * sm, r: 4 * es, col: '#ff2a55', life: 3.4 });
                 }
               }
             }
 
             for (const p of this.players) {
-              if (p.alive && Math.hypot(p.x - al.x, p.y - al.y) < al.r + CFG.SHIP_RADIUS) this.damagePlayer(p);
+              if (p.alive && torusDist(p.x, p.y, al.x, al.y) < al.r + shipR) {
+                this.damagePlayer(p);
+                if (al.kind === 'bomber') {
+                  this.destroyAlien(i, p.id, 0);
+                  break;
+                }
+              }
             }
           }
 
+          // 4. Player Bullets
           for (let i = this.bullets.length - 1; i >= 0; i--) {
             const b = this.bullets[i];
             b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-            let dead = b.life <= 0 || b.x < 0 || b.x > View.w || b.y < View.playTop || b.y > View.playBot;
-            if (!dead) dead = this.checkPlayerProjectileHit(b.x, b.y, b.r, b.dmg, b.owner, b.pierce);
-            if (dead) this.bullets.splice(i, 1);
+            wrapEntity(b, 0);
+            let dead = b.life <= 0;
+            if (!dead) dead = this.checkPlayerProjectileHit(b.x, b.y, b.r, b.dmg, b.owner, b.pierce, b.tesla, 0);
+            if (dead) swapPop(this.bullets, i);
           }
 
+          // 5. Explosive Shrapnel Bits
+          for (let i = this.shrapnel.length - 1; i >= 0; i--) {
+            const sh = this.shrapnel[i];
+            sh.x += sh.vx * dt; sh.y += sh.vy * dt;
+            sh.vx *= 0.985; sh.vy *= 0.985;
+            sh.rot += sh.vr * dt;
+            sh.life -= dt;
+            wrapEntity(sh, 0);
+            let dead = sh.life <= 0;
+            if (!dead) dead = this.checkPlayerProjectileHit(sh.x, sh.y, sh.size, sh.dmg, sh.owner, false, 0, sh.chain);
+            if (dead) swapPop(this.shrapnel, i);
+          }
+
+          // 6. Heat-Seeking Missiles
           for (let i = this.missiles.length - 1; i >= 0; i--) {
             const m = this.missiles[i];
             m.life -= dt;
@@ -1890,165 +2705,135 @@
               m.target = this.findNearestHostile(m.x, m.y);
             }
             if (m.target) {
-              const desired = Math.atan2(m.target.y - m.y, m.target.x - m.x);
+              const td = torusDelta(m.x, m.y, m.target.x, m.target.y);
+              const desired = Math.atan2(td.dy, td.dx);
               let diff = desired - m.ang;
               while (diff > Math.PI) diff -= Math.PI * 2;
               while (diff < -Math.PI) diff += Math.PI * 2;
-              m.ang += Math.max(-7.5 * dt, Math.min(7.5 * dt, diff));
+              const turn = m.mini ? 10.5 : 8.2;
+              m.ang += Math.max(-turn * dt, Math.min(turn * dt, diff));
             }
-            m.vx = Math.cos(m.ang) * 330;
-            m.vy = Math.sin(m.ang) * 330;
-            this.applyGravity(m, dt, 0.35);
+            const mSpd = (m.mini ? 385 : 350) * sm;
+            m.vx = Math.cos(m.ang) * mSpd;
+            m.vy = Math.sin(m.ang) * mSpd;
+            this.applyGravity(m, dt, 0.30);
             m.x += m.vx * dt;
             m.y += m.vy * dt;
+            if (wrapEntity(m, 0)) m.trail = [];
             m.trail.push({ x: m.x, y: m.y });
-            if (m.trail.length > 10) m.trail.shift();
+            if (m.trail.length > 9) m.trail.shift();
 
-            const hit = this.checkPlayerProjectileHit(m.x, m.y, 8, 5, m.owner, false);
+            const hit = this.checkPlayerProjectileHit(m.x, m.y, 8 * es, m.dmg, m.owner, false, 0, 0);
             if (hit || m.life <= 0) {
-              if (hit) {
-                Sound.crunch(true);
-                this.rings.push({ x: m.x, y: m.y, r: 6, maxR: 46, col: '#facc15', life: 0.7 });
-              }
-              this.missiles.splice(i, 1);
+              if (hit) this.detonateMissile(m);
+              swapPop(this.missiles, i);
             }
           }
 
+          // 7. Enemy Bullets
           for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
             const eb = this.enemyBullets[i];
-            eb.x += eb.vx * dt; eb.y += eb.vy * dt; eb.life -= dt;
-            let dead = eb.life <= 0 || eb.x < 0 || eb.x > View.w || eb.y < View.playTop || eb.y > View.playBot;
+            eb.x += eb.vx * eDt; eb.y += eb.vy * eDt; eb.life -= eDt;
+            let dead = eb.life <= 0 || eb.x < -12 * es || eb.x > View.w + 12 * es || eb.y < -12 * es || eb.y > View.h + 12 * es;
             if (!dead) {
-              for (const p of this.players) {
+              for (let pi = 0; pi < this.players.length; pi++) {
+                const p = this.players[pi];
                 if (!p.alive) continue;
                 if (p.forceLevel > 0) {
-                  const fx = p.x + Math.cos(p.ang) * 26, fy = p.y + Math.sin(p.ang) * 26;
-                  if (Math.hypot(fx - eb.x, fy - eb.y) < 15) {
-                    this.addParticles(eb.x, eb.y, '#38bdf8', 5, 80);
+                  const fx = p.x + Math.cos(p.ang) * 26 * View.shipScale, fy = p.y + Math.sin(p.ang) * 26 * View.shipScale;
+                  const fr = 15 * View.shipScale;
+                  if (torusDistSq(fx, fy, eb.x, eb.y) < fr * fr) {
+                    this.addParticles(eb.x, eb.y, '#38bdf8', 5, 85 * sm);
                     dead = true; break;
                   }
                 }
-                if (Math.hypot(p.x - eb.x, p.y - eb.y) < CFG.SHIP_RADIUS + eb.r - 2) {
+                const hr = shipR + eb.r - 2 * es;
+                if (torusDistSq(p.x, p.y, eb.x, eb.y) < hr * hr) {
                   this.damagePlayer(p);
                   dead = true; break;
                 }
               }
             }
-            if (dead) this.enemyBullets.splice(i, 1);
+            if (dead) swapPop(this.enemyBullets, i);
           }
 
+          // 8. Upgrades, Crystals & Visual FX
           for (let i = this.upgrades.length - 1; i >= 0; i--) {
             const u = this.upgrades[i];
             u.x += u.vx * dt; u.y += u.vy * dt; u.life -= dt; u.pulse += dt * 6;
-            if (u.x < 26 || u.x > View.w - 26) u.vx *= -1;
-            if (u.y < View.playTop + 26 || u.y > View.playBot - 26) u.vy *= -1;
+            wrapEntity(u, 0);
             if (u.life <= 0) this.upgrades.splice(i, 1);
           }
           for (let i = this.crystals.length - 1; i >= 0; i--) {
             this.crystals[i].life -= dt;
-            if (this.crystals[i].life <= 0) this.crystals.splice(i, 1);
+            if (this.crystals[i].life <= 0) swapPop(this.crystals, i);
           }
-          for (let i = this.tractorBeams.length - 1; i >= 0; i--) { this.tractorBeams[i].life -= dt; if (this.tractorBeams[i].life <= 0) this.tractorBeams.splice(i, 1); }
-          for (let i = this.reticles.length - 1; i >= 0; i--) { this.reticles[i].life -= dt; if (this.reticles[i].life <= 0) this.reticles.splice(i, 1); }
-          for (let i = this.rings.length - 1; i >= 0; i--) { const rg = this.rings[i]; rg.life -= dt * 2.2; rg.r += (rg.maxR - rg.r) * Math.min(1, dt * 9); if (rg.life <= 0) this.rings.splice(i, 1); }
-          for (let i = this.particles.length - 1; i >= 0; i--) { const pt = this.particles[i]; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vx *= 0.93; pt.vy *= 0.93; pt.life -= dt; if (pt.life <= 0) this.particles.splice(i, 1); }
-          for (let i = this.floats.length - 1; i >= 0; i--) { this.floats[i].y -= 24 * dt; this.floats[i].life -= dt; if (this.floats[i].life <= 0) this.floats.splice(i, 1); }
+          for (let i = this.laserBeams.length - 1; i >= 0; i--) { this.laserBeams[i].life -= dt; if (this.laserBeams[i].life <= 0) swapPop(this.laserBeams, i); }
+          for (let i = this.lightningArcs.length - 1; i >= 0; i--) { this.lightningArcs[i].life -= dt; if (this.lightningArcs[i].life <= 0) swapPop(this.lightningArcs, i); }
+          for (let i = this.ghosts.length - 1; i >= 0; i--) { this.ghosts[i].life -= dt; if (this.ghosts[i].life <= 0) swapPop(this.ghosts, i); }
+          for (let i = this.tractorBeams.length - 1; i >= 0; i--) { this.tractorBeams[i].life -= dt; if (this.tractorBeams[i].life <= 0) swapPop(this.tractorBeams, i); }
+          for (let i = this.reticles.length - 1; i >= 0; i--) { this.reticles[i].life -= dt; if (this.reticles[i].life <= 0) swapPop(this.reticles, i); }
+          for (let i = this.rings.length - 1; i >= 0; i--) { const rg = this.rings[i]; rg.life -= dt * 2.2; rg.r += (rg.maxR - rg.r) * Math.min(1, dt * 9); if (rg.life <= 0) swapPop(this.rings, i); }
+          for (let i = this.particles.length - 1; i >= 0; i--) { const pt = this.particles[i]; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vx *= 0.93; pt.vy *= 0.93; pt.life -= dt; if (pt.life <= 0) swapPop(this.particles, i); }
+          for (let i = this.floats.length - 1; i >= 0; i--) { this.floats[i].y -= 28 * sm * dt; this.floats[i].life -= dt; if (this.floats[i].life <= 0) swapPop(this.floats, i); }
 
           if (this.mode === 'playing' && this.asteroids.length === 0 && this.aliens.length === 0 && !this.boss) {
             this.waveClearT += dt;
             if (this.waveClearT >= 1.5) this.startWave(this.wave + 1);
-          } else if (this.mode === 'menu' && this.asteroids.length < 3) {
-            this.spawnAsteroid(3, null, null);
+          } else if (this.mode === 'menu' && this.asteroids.length < 4 + Math.floor(View.getPreset().rockBonus * 0.4)) {
+            this.spawnAsteroid(3, null, null, null);
           }
 
           if (this.mode === 'playing') this.syncHUD();
         },
 
-        checkPlayerProjectileHit(x, y, r, dmg, owner, pierce) {
+        checkPlayerProjectileHit(x, y, r, dmg, owner, pierce, teslaTier, chainDepth) {
           for (let i = this.asteroids.length - 1; i >= 0; i--) {
             const as = this.asteroids[i];
-            if (Math.hypot(as.x - x, as.y - y) < as.r + r) {
+            const hitR = as.r + r;
+            if (torusDistSq(as.x, as.y, x, y) < hitR * hitR) {
               as.hp -= dmg;
-              this.addParticles(x, y, '#67e8f9', 5, 90);
-              if (as.hp <= 0) this.destroyAsteroid(i, owner);
+              this.addParticles(x, y, '#67e8f9', 4, 90 * View.speedMult);
+              if (teslaTier > 0) this.triggerChainLightning(as.x, as.y, teslaTier + 1, 1.5, owner, '#67e8f9');
+              if (as.hp <= 0) this.destroyAsteroid(i, owner, chainDepth);
               if (!pierce) return true;
             }
           }
           for (let i = this.aliens.length - 1; i >= 0; i--) {
             const al = this.aliens[i];
-            if (Math.hypot(al.x - x, al.y - y) < al.r + r) {
+            const hitR = al.r + r;
+            if (torusDistSq(al.x, al.y, x, y) < hitR * hitR) {
               al.hp -= dmg;
-              this.addParticles(x, y, '#ff2e93', 6, 100);
-              if (al.hp <= 0) {
-                Sound.crunch(false);
-                if (this.players[owner]) this.players[owner].score += 150;
-                this.rings.push({ x: al.x, y: al.y, r: 4, maxR: 32, col: '#ff2e93', life: 0.7 });
-                if (Math.random() < 0.35) this.spawnUpgrade(al.x, al.y, false);
-                this.aliens.splice(i, 1);
-                this.syncHUD();
-              }
+              this.addParticles(x, y, '#ff2e93', 5, 100 * View.speedMult);
+              if (teslaTier > 0) this.triggerChainLightning(al.x, al.y, teslaTier + 1, 1.8, owner, '#67e8f9');
+              if (al.hp <= 0) this.destroyAlien(i, owner, chainDepth);
               if (!pierce) return true;
             }
           }
-          if (this.mothership && Math.hypot(this.mothership.x - x, this.mothership.y - y) < this.mothership.r + r) {
-            this.mothership.hp -= dmg;
-            this.addParticles(x, y, '#facc15', 7, 110);
-            if (this.mothership.hp <= 0) {
-              const mx = this.mothership.x, my = this.mothership.y;
-              this.mothership = null;
-              Sound.crunch(true);
-              this.shake = 14;
-              this.rings.push({ x: mx, y: my, r: 8, maxR: 76, col: '#facc15', life: 1 });
-              if (this.players[owner]) this.players[owner].score += 800;
-              for (let k = 0; k < 3; k++) this.spawnUpgrade(mx + (k - 1) * 28, my, true);
-              this.syncHUD();
+          if (this.mothership) {
+            const mr = this.mothership.r + r;
+            if (torusDistSq(this.mothership.x, this.mothership.y, x, y) < mr * mr) {
+              this.damageMothership(dmg, owner);
+              return !pierce;
             }
-            return true;
           }
-          if (this.boss && Math.hypot(this.boss.x - x, this.boss.y - y) < this.boss.r + r) {
-            this.boss.hp -= dmg;
-            this.addParticles(x, y, '#ff2a55', 7, 120);
-            if (this.boss.hp <= 0) {
-              const bx = this.boss.x, by = this.boss.y;
-              this.boss = null;
-              Sound.crunch(true);
-              this.shake = 18;
-              this.rings.push({ x: bx, y: by, r: 10, maxR: 96, col: '#facc15', life: 1 });
-              if (this.players[owner]) this.players[owner].score += 2000;
-              for (let k = 0; k < 3; k++) this.spawnUpgrade(bx + (k - 1) * 32, by, true);
-              this.showBanner('🏆 SECTOR BOSS DESTROYED! +2000!', '#facc15', 2200);
+          if (this.boss) {
+            const br = this.boss.r + r;
+            if (torusDistSq(this.boss.x, this.boss.y, x, y) < br * br) {
+              this.damageBoss(dmg, owner);
+              return !pierce;
             }
-            this.syncBossBars();
-            this.syncHUD();
-            return true;
           }
           return false;
-        },
-
-        destroyAsteroid(idx, owner) {
-          const as = this.asteroids[idx];
-          if (!as) return;
-          this.asteroids.splice(idx, 1);
-          Sound.crunch(as.size === 3);
-          this.rings.push({ x: as.x, y: as.y, r: 4, maxR: as.r * 1.6, col: '#38bdf8', life: 0.65 });
-          this.addParticles(as.x, as.y, '#94a3b8', 10, 120);
-          if (this.players[owner]) this.players[owner].score += as.size * 40;
-
-          if (as.size > 1) {
-            for (let k = 0; k < 2; k++) this.spawnAsteroid(as.size - 1, as.x + (Math.random() - 0.5) * 14, as.y + (Math.random() - 0.5) * 14);
-          } else {
-            if (Math.random() < 0.24) this.spawnUpgrade(as.x, as.y, false);
-            else if (Math.random() < 0.45) this.crystals.push({ x: as.x, y: as.y, life: 10 });
-          }
-          this.syncHUD();
         },
 
         getAIMove(p) {
           const tgt = this.findNearestHostile(p.x, p.y);
           if (!tgt) return { x: Math.cos(this.time), y: Math.sin(this.time) };
-          const d = Math.hypot(tgt.x - p.x, tgt.y - p.y);
-          if (d < 110) return { x: p.x - tgt.x, y: p.y - tgt.y };
-          return { x: tgt.x - p.x, y: tgt.y - p.y };
+          const td = torusDelta(p.x, p.y, tgt.x, tgt.y);
+          const d = Math.hypot(td.dx, td.dy);
+          if (d < 120 * View.entScale) return { x: -td.dx, y: -td.dy };
+          return { x: td.dx, y: td.dy };
         },
 
         endSession() {
@@ -2063,15 +2848,18 @@
         },
 
         addParticles(x, y, col, count, spd) {
+          const es = View.entScale;
           for (let i = 0; i < count; i++) {
+            if (this.particles.length >= CFG.MAX_PARTICLES) return;
             const a = Math.random() * Math.PI * 2;
-            const s = (spd || 110) * (0.3 + Math.random() * 0.9);
-            this.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 1.5 + Math.random() * 2.5, col, life: 0.35 + Math.random() * 0.3 });
+            const s = (spd || 110 * View.speedMult) * (0.3 + Math.random() * 0.9);
+            this.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: (1.6 + Math.random() * 2.4) * es, col, life: 0.32 + Math.random() * 0.28 });
           }
         },
 
         addFloat(x, y, text, col, rot) {
-          this.floats.push({ x, y, text, col, rot: !!rot, life: 1.4 });
+          if (this.floats.length >= 20) this.floats.shift();
+          this.floats.push({ x, y, text, col, rot: !!rot, life: 1.35 });
         },
 
         showBanner(text, col, ms) {
@@ -2091,98 +2879,94 @@
         ============================================================ */
         render() {
           if (!ctx) return;
+          const es = View.entScale;
+          const cs = View.capScale;
+          const lw = View.strokeScale;
+          const camScale = View.dpr / View.scale;
 
-          ctx.fillStyle = '#05070e';
-          ctx.fillRect(0, 0, View.w, View.h);
+          // 0. Blit Pre-Baked Screen-Space Backdrop & Tactical Grid (1 drawImage!)
+          ctx.setTransform(View.dpr, 0, 0, View.dpr, 0, 0);
+          ctx.drawImage(View.bgCanvas, 0, 0);
+          if (this.chronoT > 0) {
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.09)';
+            ctx.fillRect(0, 0, View.viewW, View.viewH);
+          }
 
-          const g1 = ctx.createRadialGradient(View.w * 0.2, View.h * 0.78, 10, View.w * 0.2, View.h * 0.78, View.w * 0.55);
-          g1.addColorStop(0, 'rgba(0, 240, 255, 0.08)');
-          g1.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = g1;
-          ctx.fillRect(0, 0, View.w, View.h);
+          ctx.setTransform(camScale, 0, 0, camScale, 0, 0);
 
-          const g2 = ctx.createRadialGradient(View.w * 0.8, View.h * 0.22, 10, View.w * 0.8, View.h * 0.22, View.w * 0.55);
-          g2.addColorStop(0, 'rgba(255, 46, 147, 0.08)');
-          g2.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = g2;
-          ctx.fillRect(0, 0, View.w, View.h);
-
-          for (const st of this.stars) {
-            ctx.fillStyle = `rgba(226, 232, 240, ${0.35 + Math.sin(this.time * 3 + st.ph) * 0.35})`;
-            ctx.fillRect(st.x, st.y, st.r, st.r);
+          // Batched Starfield (3 static alpha buckets, zero per-star string allocations)
+          const starBuckets = ['rgba(226, 232, 240, 0.28)', 'rgba(226, 232, 240, 0.55)', 'rgba(226, 232, 240, 0.85)'];
+          for (let bIdx = 0; bIdx < 3; bIdx++) {
+            ctx.fillStyle = starBuckets[bIdx];
+            for (let i = bIdx; i < this.stars.length; i += 3) {
+              const st = this.stars[i];
+              ctx.fillRect(st.x, st.y, st.r, st.r);
+            }
           }
 
           ctx.save();
-          if (this.shake > 0) ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
+          if (this.shake > 0) ctx.translate((Math.random() - 0.5) * this.shake * View.scale * 0.65, (Math.random() - 0.5) * this.shake * View.scale * 0.65);
 
-          // 1. Moving Planets & Black Holes
+          // 1. Moving Planets & Black Holes (flat layered vector shading — zero per-frame gradient allocations)
           for (const bd of this.bodies) {
             ctx.save();
             ctx.translate(bd.x, bd.y);
-            ctx.strokeStyle = bd.kind === 'blackhole' ? 'rgba(168, 85, 247, 0.22)' : 'rgba(56, 189, 248, 0.18)';
-            ctx.lineWidth = 1.2;
-            ctx.setLineDash([4, 6]);
-            ctx.beginPath();
-            safeArc(ctx, 0, 0, bd.gravR, 0, Math.PI * 2);
-            ctx.stroke();
+            ctx.strokeStyle = bd.kind === 'blackhole' ? 'rgba(168, 85, 247, 0.24)' : 'rgba(56, 189, 248, 0.20)';
+            ctx.lineWidth = 1.2 * lw;
+            ctx.setLineDash([5 * lw, 7 * lw]);
+            ctx.beginPath(); safeArc(ctx, 0, 0, bd.gravR, 0, Math.PI * 2); ctx.stroke();
             ctx.setLineDash([]);
 
             if (bd.kind === 'blackhole') {
               ctx.rotate(bd.spin);
-              ctx.strokeStyle = '#facc15';
-              ctx.lineWidth = 2;
-              ctx.beginPath();
-              safeArc(ctx, 0, 0, bd.r + 7, 0, Math.PI * 1.4);
-              ctx.stroke();
-              ctx.strokeStyle = '#a855f7';
-              ctx.lineWidth = 2.5;
-              ctx.beginPath();
-              safeArc(ctx, 0, 0, bd.r + 3, Math.PI * 0.5, Math.PI * 1.9);
-              ctx.stroke();
+              ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2 * lw;
+              ctx.beginPath(); safeArc(ctx, 0, 0, bd.r + 7 * es, 0, Math.PI * 1.4); ctx.stroke();
+              ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 2.4 * lw;
+              ctx.beginPath(); safeArc(ctx, 0, 0, bd.r + 3 * es, Math.PI * 0.5, Math.PI * 1.9); ctx.stroke();
               ctx.fillStyle = '#020308';
-              ctx.beginPath();
-              safeArc(ctx, 0, 0, bd.r, 0, Math.PI * 2);
-              ctx.fill();
+              ctx.beginPath(); safeArc(ctx, 0, 0, bd.r, 0, Math.PI * 2); ctx.fill();
             } else {
-              const pg = ctx.createRadialGradient(-bd.r * 0.35, -bd.r * 0.35, 3, 0, 0, bd.r);
-              pg.addColorStop(0, bd.colA);
-              pg.addColorStop(1, bd.colB);
-              ctx.fillStyle = pg;
-              ctx.beginPath();
-              safeArc(ctx, 0, 0, bd.r, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-              ctx.lineWidth = 1;
-              ctx.beginPath();
-              ctx.ellipse(0, 0, bd.r, bd.r * 0.38, 0.3, 0, Math.PI * 2);
-              ctx.stroke();
+              ctx.fillStyle = bd.colB;
+              ctx.beginPath(); safeArc(ctx, 0, 0, bd.r, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = bd.colA;
+              ctx.globalAlpha = 0.55;
+              ctx.beginPath(); safeArc(ctx, -bd.r * 0.22, -bd.r * 0.22, bd.r * 0.72, 0, Math.PI * 2); ctx.fill();
+              ctx.globalAlpha = 1;
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)'; ctx.lineWidth = 1.1 * lw;
+              ctx.beginPath(); ctx.ellipse(0, 0, bd.r, bd.r * 0.38, 0.3, 0, Math.PI * 2); ctx.stroke();
               if (bd.ring) {
-                ctx.strokeStyle = bd.ring;
-                ctx.lineWidth = 2.5;
-                ctx.beginPath();
-                ctx.ellipse(0, 0, bd.r * 1.65, bd.r * 0.45, -0.35, 0, Math.PI * 2);
-                ctx.stroke();
+                ctx.strokeStyle = bd.ring; ctx.lineWidth = 2.4 * lw;
+                ctx.beginPath(); ctx.ellipse(0, 0, bd.r * 1.65, bd.r * 0.45, -0.35, 0, Math.PI * 2); ctx.stroke();
               }
             }
             ctx.restore();
           }
 
-          // 2. Wireframe Asteroids
+          // 2. Wireframe Asteroids (Normal, Volatile Explosive, Crystal Prism, EMP Lightning)
           for (const as of this.asteroids) {
             ctx.save();
             ctx.translate(as.x, as.y);
             ctx.rotate(as.rot);
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
-            ctx.strokeStyle = '#94a3b8';
-            ctx.lineWidth = 1.8;
+            const isVol = as.variant === 'volatile';
+            const isCry = as.variant === 'crystal';
+            const isEmp = as.variant === 'emp';
+            ctx.fillStyle = isVol ? 'rgba(65, 16, 12, 0.80)' : (isCry ? 'rgba(12, 42, 62, 0.80)' : (isEmp ? 'rgba(42, 16, 68, 0.80)' : 'rgba(15, 23, 42, 0.74)'));
+            ctx.strokeStyle = isVol ? '#fb923c' : (isCry ? '#38bdf8' : (isEmp ? '#c084fc' : '#94a3b8'));
+            ctx.lineWidth = (isVol || isCry || isEmp ? 2.1 : 1.7) * lw;
             ctx.beginPath();
             for (let i = 0; i < as.verts.length; i++) {
               const v = as.verts[i];
               if (i === 0) ctx.moveTo(v.x, v.y); else ctx.lineTo(v.x, v.y);
             }
             ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
+            ctx.fill(); ctx.stroke();
+
+            if (isVol || isCry || isEmp) {
+              ctx.fillStyle = isVol ? '#ff2a55' : (isCry ? '#facc15' : '#e9d5ff');
+              ctx.beginPath();
+              safeArc(ctx, 0, 0, Math.max(3 * es, as.r * 0.25 + Math.sin(this.time * 8) * 1.5 * es), 0, Math.PI * 2);
+              ctx.fill();
+            }
             ctx.restore();
           }
 
@@ -2190,11 +2974,26 @@
           for (const al of this.aliens) {
             ctx.save();
             ctx.translate(al.x, al.y);
-            ctx.strokeStyle = al.kind === 'saucer' ? '#facc15' : (al.kind === 'hex' ? '#fb923c' : '#ff2a55');
-            ctx.lineWidth = 2;
+            const col = al.kind === 'bomber' ? '#fb923c'
+              : (al.kind === 'carrier' ? '#facc15'
+              : (al.kind === 'saucer' ? '#fde047'
+              : (al.kind === 'hex' ? '#f97316' : '#ff2a55')));
+            ctx.strokeStyle = col;
+            ctx.fillStyle = 'rgba(14, 12, 26, 0.78)';
+            ctx.lineWidth = 2.0 * lw;
             ctx.beginPath();
             if (al.kind === 'saucer') {
               ctx.ellipse(0, 0, al.r, al.r * 0.48, 0, 0, Math.PI * 2);
+            } else if (al.kind === 'bomber') {
+              for (let k = 0; k < 10; k++) {
+                const a = (k * Math.PI) / 5 + al.phase * 0.5;
+                const rr = k % 2 === 0 ? al.r + 3 * es : al.r * 0.58;
+                const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+                if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              }
+              ctx.closePath();
+            } else if (al.kind === 'carrier') {
+              ctx.rect(-al.r, -al.r * 0.65, al.r * 2, al.r * 1.3);
             } else {
               for (let k = 0; k < 6; k++) {
                 const a = (k * Math.PI) / 3 + al.phase * 0.3;
@@ -2203,36 +3002,28 @@
               }
               ctx.closePath();
             }
-            ctx.stroke();
+            ctx.fill(); ctx.stroke();
+            if (al.kind === 'bomber') {
+              ctx.fillStyle = Math.floor(this.time * 12) % 2 === 0 ? '#ff2a55' : '#facc15';
+              ctx.beginPath(); safeArc(ctx, 0, 0, 4.5 * es, 0, Math.PI * 2); ctx.fill();
+            }
             ctx.restore();
           }
 
           if (this.mothership) {
             const ms = this.mothership;
-            ctx.save();
-            ctx.translate(ms.x, ms.y);
-            ctx.fillStyle = 'rgba(20, 14, 40, 0.85)';
-            ctx.strokeStyle = '#facc15';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.ellipse(0, 0, ms.r * 1.2, ms.r * 0.55, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
+            ctx.save(); ctx.translate(ms.x, ms.y);
+            ctx.fillStyle = 'rgba(20, 14, 40, 0.85)'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.4 * lw;
+            ctx.beginPath(); ctx.ellipse(0, 0, ms.r * 1.2, ms.r * 0.55, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             ctx.fillStyle = '#00f0ff';
-            ctx.beginPath();
-            safeArc(ctx, 0, 0, 10 + Math.sin(this.time * 8) * 2, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.beginPath(); safeArc(ctx, 0, 0, (10 + Math.sin(this.time * 8) * 2) * es, 0, Math.PI * 2); ctx.fill();
             ctx.restore();
           }
 
           if (this.boss) {
             const bs = this.boss;
-            ctx.save();
-            ctx.translate(bs.x, bs.y);
-            ctx.rotate(bs.spin * 0.4);
-            ctx.fillStyle = 'rgba(24, 10, 28, 0.85)';
-            ctx.strokeStyle = bs.col;
-            ctx.lineWidth = 3;
+            ctx.save(); ctx.translate(bs.x, bs.y); ctx.rotate(bs.spin * 0.4);
+            ctx.fillStyle = 'rgba(24, 10, 28, 0.85)'; ctx.strokeStyle = bs.col; ctx.lineWidth = 2.8 * lw;
             ctx.beginPath();
             for (let k = 0; k < 8; k++) {
               const a = (k * Math.PI) / 4;
@@ -2240,208 +3031,326 @@
               const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
               if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
             }
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
+            ctx.closePath(); ctx.fill(); ctx.stroke();
             ctx.fillStyle = '#facc15';
-            ctx.beginPath();
-            safeArc(ctx, 0, 0, 12 + Math.sin(this.time * 10) * 3, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.beginPath(); safeArc(ctx, 0, 0, (12 + Math.sin(this.time * 10) * 3) * es, 0, Math.PI * 2); ctx.fill();
             ctx.restore();
           }
 
-          // 4. Upgrade Capsules & Energy Crystals
+          // 4. Upgrade Capsules (Scaled for effortless readability & tapping at all arena sizes!) & Crystals
           for (const up of this.upgrades) {
-            const sc = 1 + Math.sin(up.pulse) * 0.09;
+            const sc = (1 + Math.sin(up.pulse) * 0.09) * cs;
             ctx.save();
-            ctx.translate(up.x, up.y);
-            ctx.scale(sc, sc);
+            ctx.translate(up.x, up.y); ctx.scale(sc, sc);
             ctx.fillStyle = 'rgba(8, 12, 24, 0.92)';
-            ctx.strokeStyle = up.col;
-            ctx.lineWidth = 2.2;
-            drawRoundRect(ctx, -20, -13, 40, 26, 8);
-            ctx.fill();
-            ctx.stroke();
+            ctx.strokeStyle = up.col; ctx.lineWidth = 2.1;
+            drawRoundRect(ctx, -22, -13, 44, 26, 8);
+            ctx.fill(); ctx.stroke();
             ctx.fillStyle = up.col;
-            ctx.font = 'bold 9.5px monospace';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
+            ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillText(up.type, 0, 1);
             ctx.restore();
           }
 
           for (const cr of this.crystals) {
+            const crR = 6 * es;
             ctx.fillStyle = '#38bdf8';
             ctx.beginPath();
-            ctx.moveTo(cr.x, cr.y - 6); ctx.lineTo(cr.x + 5, cr.y); ctx.lineTo(cr.x, cr.y + 6); ctx.lineTo(cr.x - 5, cr.y);
-            ctx.closePath();
-            ctx.fill();
+            ctx.moveTo(cr.x, cr.y - crR); ctx.lineTo(cr.x + crR * 0.85, cr.y); ctx.lineTo(cr.x, cr.y + crR); ctx.lineTo(cr.x - crR * 0.85, cr.y);
+            ctx.closePath(); ctx.fill();
           }
 
-          // 5. Wireframe Starfighters + Attached R-Type Upgrades
+          // 5. Phase-Boost Ghost Afterimages
+          for (const g of this.ghosts) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, g.life * 2.5);
+            this.drawShipHullShape(g.x, g.y, g.ang, g.col, g.hullTier, true);
+            ctx.restore();
+          }
+
+          // 6. Wireframe Starfighters + Swarm Buddies + Orbital Saws
           for (const p of this.players) {
             if (!p.alive) continue;
-            if (p.invuln > 0 && Math.floor(this.time * 16) % 2 === 0) continue;
+            if (p.invuln > 0 && p.boostT <= 0 && Math.floor(this.time * 16) % 2 === 0) continue;
             this.drawWireframeShip(p);
           }
 
-          // 6. Bullets, Homing Missiles, Tractor Beams & Target Reticles
+          // 7. Across-Screen Mega Rail Lasers
+          for (const lb of this.laserBeams) {
+            const a = Math.max(0, lb.life / lb.maxLife);
+            ctx.save();
+            ctx.lineCap = 'round';
+            ctx.globalAlpha = a * 0.45;
+            ctx.strokeStyle = lb.col;
+            ctx.lineWidth = lb.width * (0.7 + a * 0.6);
+            ctx.beginPath(); ctx.moveTo(lb.x1, lb.y1); ctx.lineTo(lb.x2, lb.y2); ctx.stroke();
+            ctx.globalAlpha = a;
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = Math.max(2.5 * lw, lb.width * 0.34 * a);
+            ctx.beginPath(); ctx.moveTo(lb.x1, lb.y1); ctx.lineTo(lb.x2, lb.y2); ctx.stroke();
+            ctx.restore();
+          }
+
+          // 8. Chain Lightning Arcs
+          for (const la of this.lightningArcs) {
+            ctx.save();
+            ctx.strokeStyle = la.col;
+            ctx.globalAlpha = Math.max(0, la.life * 5);
+            ctx.lineWidth = 2.4 * lw;
+            const mx = (la.x1 + la.x2) * 0.5 + (Math.random() - 0.5) * 22 * es;
+            const my = (la.y1 + la.y2) * 0.5 + (Math.random() - 0.5) * 22 * es;
+            ctx.beginPath(); ctx.moveTo(la.x1, la.y1); ctx.lineTo(mx, my); ctx.lineTo(la.x2, la.y2); ctx.stroke();
+            ctx.restore();
+          }
+
+          // 9. Bullets, Explosive Shrapnel Bits, Missiles & FX
           for (const b of this.bullets) {
             ctx.fillStyle = b.col;
+            ctx.beginPath(); safeArc(ctx, b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+          }
+          for (const sh of this.shrapnel) {
+            ctx.save();
+            ctx.translate(sh.x, sh.y); ctx.rotate(sh.rot);
+            ctx.strokeStyle = sh.col; ctx.fillStyle = '#fef08a'; ctx.lineWidth = 1.5 * lw;
             ctx.beginPath();
-            safeArc(ctx, b.x, b.y, b.r, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.moveTo(sh.size, 0); ctx.lineTo(-sh.size * 0.7, -sh.size * 0.65); ctx.lineTo(-sh.size * 0.3, sh.size * 0.7);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.restore();
           }
           for (const eb of this.enemyBullets) {
             ctx.fillStyle = eb.col;
-            ctx.beginPath();
-            safeArc(ctx, eb.x, eb.y, eb.r, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.beginPath(); safeArc(ctx, eb.x, eb.y, eb.r, 0, Math.PI * 2); ctx.fill();
           }
 
           for (const m of this.missiles) {
             if (m.trail.length > 1) {
-              ctx.strokeStyle = 'rgba(250, 204, 21, 0.65)';
-              ctx.lineWidth = 2.5;
+              ctx.strokeStyle = m.nuke ? 'rgba(255,42,85,0.75)' : (m.emp ? 'rgba(192,132,252,0.75)' : 'rgba(250,204,21,0.68)');
+              ctx.lineWidth = (m.mini ? 1.8 : 2.5) * lw;
               ctx.beginPath();
               for (let k = 0; k < m.trail.length; k++) {
                 if (k === 0) ctx.moveTo(m.trail[k].x, m.trail[k].y); else ctx.lineTo(m.trail[k].x, m.trail[k].y);
               }
               ctx.stroke();
             }
-            ctx.save();
-            ctx.translate(m.x, m.y);
-            ctx.rotate(m.ang);
-            ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.moveTo(8, 0); ctx.lineTo(-5, -4); ctx.lineTo(-5, 4);
-            ctx.closePath();
-            ctx.fill();
+            ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.ang);
+            ctx.fillStyle = m.nuke ? '#ff2a55' : (m.cluster ? '#fb923c' : '#ffffff');
+            const ms = (m.mini ? 0.72 : 1) * es;
+            ctx.beginPath(); ctx.moveTo(9 * ms, 0); ctx.lineTo(-5 * ms, -4 * ms); ctx.lineTo(-5 * ms, 4 * ms); ctx.closePath(); ctx.fill();
             ctx.restore();
           }
 
           for (const tb of this.tractorBeams) {
-            ctx.strokeStyle = tb.col;
-            ctx.lineWidth = 3;
-            ctx.globalAlpha = Math.max(0, tb.life * 2.8);
+            ctx.strokeStyle = tb.col; ctx.lineWidth = 2.8 * lw; ctx.globalAlpha = Math.max(0, tb.life * 2.8);
             ctx.beginPath();
             ctx.moveTo(tb.x1, tb.y1);
-            ctx.lineTo((tb.x1 + tb.x2) * 0.5 + (Math.random() - 0.5) * 16, (tb.y1 + tb.y2) * 0.5 + (Math.random() - 0.5) * 16);
-            ctx.lineTo(tb.x2, tb.y2);
-            ctx.stroke();
+            ctx.lineTo((tb.x1 + tb.x2) * 0.5 + (Math.random() - 0.5) * 18 * es, (tb.y1 + tb.y2) * 0.5 + (Math.random() - 0.5) * 18 * es);
+            ctx.lineTo(tb.x2, tb.y2); ctx.stroke();
           }
           ctx.globalAlpha = 1;
 
+          const retFont = Math.round(9 * Math.max(es, View.scale * 0.72));
           for (const rt of this.reticles) {
             if (!rt.target) continue;
-            ctx.strokeStyle = rt.col;
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            safeArc(ctx, rt.target.x, rt.target.y, (rt.target.r || 18) + 8, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.fillStyle = rt.col;
-            ctx.font = 'bold 9px monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText('LOCK!', rt.target.x, rt.target.y - (rt.target.r || 18) - 12);
+            ctx.strokeStyle = rt.col; ctx.lineWidth = 2 * lw;
+            ctx.beginPath(); safeArc(ctx, rt.target.x, rt.target.y, (rt.target.r || 18 * es) + 8 * es, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = rt.col; ctx.font = `bold ${retFont}px monospace`; ctx.textAlign = 'center';
+            ctx.fillText('LOCK!', rt.target.x, rt.target.y - (rt.target.r || 18 * es) - 12 * es);
           }
 
           for (const rg of this.rings) {
-            ctx.strokeStyle = rg.col;
-            ctx.globalAlpha = Math.max(0, rg.life);
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            safeArc(ctx, rg.x, rg.y, rg.r, 0, Math.PI * 2);
-            ctx.stroke();
+            ctx.strokeStyle = rg.col; ctx.globalAlpha = Math.max(0, rg.life); ctx.lineWidth = 2.4 * lw;
+            ctx.beginPath(); safeArc(ctx, rg.x, rg.y, rg.r, 0, Math.PI * 2); ctx.stroke();
           }
           ctx.globalAlpha = 1;
 
           for (const pt of this.particles) {
-            ctx.fillStyle = pt.col;
-            ctx.globalAlpha = Math.max(0, pt.life * 2.1);
+            ctx.fillStyle = pt.col; ctx.globalAlpha = Math.max(0, pt.life * 2.1);
             ctx.fillRect(pt.x, pt.y, pt.r * 2, pt.r * 2);
           }
           ctx.globalAlpha = 1;
 
+          const floatFont = Math.round(11 * Math.max(es, View.scale * 0.72));
           for (const fl of this.floats) {
-            ctx.save();
-            ctx.translate(fl.x, fl.y);
+            ctx.save(); ctx.translate(fl.x, fl.y);
             if (fl.rot) ctx.rotate(Math.PI);
-            ctx.fillStyle = fl.col;
-            ctx.font = 'bold 11px monospace';
-            ctx.textAlign = 'center';
+            ctx.fillStyle = fl.col; ctx.font = `bold ${floatFont}px monospace`; ctx.textAlign = 'center';
             ctx.fillText(fl.text, 0, 0);
             ctx.restore();
           }
 
           ctx.restore();
+
+          // Screen-space subtle toroidal wrap border frame
+          ctx.setTransform(View.dpr, 0, 0, View.dpr, 0, 0);
+          ctx.strokeStyle = this.chronoT > 0 ? 'rgba(125, 211, 252, 0.45)' : 'rgba(0, 240, 255, 0.24)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([12, 8]);
+          ctx.strokeRect(1, 1, View.viewW - 2, View.viewH - 2);
+          ctx.setLineDash([]);
+        },
+
+        drawShipHullShape(x, y, ang, col, tier, ghostOnly) {
+          const ss = View.shipScale;
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(ang);
+          ctx.scale(ss, ss);
+          ctx.fillStyle = ghostOnly ? 'rgba(0,0,0,0)' : 'rgba(5, 7, 14, 0.85)';
+          ctx.strokeStyle = col;
+          ctx.lineWidth = (tier >= 4 ? 2.4 : 2.1) * Math.max(1, View.scale / (ss * 1.25));
+
+          ctx.beginPath();
+          if (tier === 1) {
+            ctx.moveTo(16, 0); ctx.lineTo(-12, -12); ctx.lineTo(-7, 0); ctx.lineTo(-12, 12);
+          } else if (tier === 2) {
+            ctx.moveTo(17, -4); ctx.lineTo(8, -1); ctx.lineTo(17, 4);
+            ctx.lineTo(4, 7); ctx.lineTo(-13, 13); ctx.lineTo(-8, 0); ctx.lineTo(-13, -13); ctx.lineTo(4, -7);
+          } else if (tier === 3) {
+            ctx.moveTo(18, 0); ctx.lineTo(6, -6); ctx.lineTo(11, -15); ctx.lineTo(-4, -13);
+            ctx.lineTo(-13, -6); ctx.lineTo(-9, 0); ctx.lineTo(-13, 6); ctx.lineTo(-4, 13);
+            ctx.lineTo(11, 15); ctx.lineTo(6, 6);
+          } else if (tier === 4) {
+            ctx.moveTo(20, 0); ctx.lineTo(5, -5); ctx.lineTo(-6, -16); ctx.lineTo(-14, -10);
+            ctx.lineTo(-8, -3); ctx.lineTo(-15, 0); ctx.lineTo(-8, 3); ctx.lineTo(-14, 10);
+            ctx.lineTo(-6, 16); ctx.lineTo(5, 5);
+          } else {
+            ctx.moveTo(20, -4); ctx.lineTo(10, -4); ctx.lineTo(14, -16); ctx.lineTo(-12, -18);
+            ctx.lineTo(-16, -8); ctx.lineTo(-12, 0); ctx.lineTo(-16, 8); ctx.lineTo(-12, 18);
+            ctx.lineTo(14, 16); ctx.lineTo(10, 4); ctx.lineTo(20, 4); ctx.lineTo(15, 0);
+          }
+          ctx.closePath();
+          if (!ghostOnly) ctx.fill();
+          ctx.stroke();
+
+          if (!ghostOnly) {
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.3;
+            ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-3, -4); ctx.lineTo(-3, 4); ctx.closePath(); ctx.stroke();
+          }
+          ctx.restore();
         },
 
         drawWireframeShip(p) {
-          const col = p.col;
+          const es = View.entScale;
+          const ss = View.shipScale;
+          const lw = View.strokeScale;
+
+          // Readability halo & player locator beacon on Massive–Ludicrous scales
+          if (View.scale >= 2.2) {
+            const haloR = (View.scale >= 6.0 ? 28 : 24) * ss;
+            ctx.fillStyle = p.col;
+            ctx.globalAlpha = View.scale >= 6.0 ? 0.18 : 0.12;
+            ctx.beginPath(); safeArc(ctx, p.x, p.y, haloR, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = View.scale >= 6.0 ? 0.65 : 0.42;
+            ctx.strokeStyle = p.col;
+            ctx.lineWidth = 1.5 * lw;
+            ctx.beginPath(); safeArc(ctx, p.x, p.y, haloR, 0, Math.PI * 2); ctx.stroke();
+            ctx.globalAlpha = 1;
+            if (View.scale >= 3.0) {
+              const lbl = p.isAI ? 'AI' : `P${p.id + 1}`;
+              ctx.save();
+              ctx.translate(p.x, p.y - haloR - 6 * View.scale);
+              if (p.rot) ctx.rotate(Math.PI);
+              ctx.fillStyle = p.col;
+              ctx.font = `bold ${Math.round(9 * View.scale)}px monospace`;
+              ctx.textAlign = 'center';
+              ctx.fillText(lbl, 0, 0);
+              ctx.restore();
+            }
+          }
+
+          // 1. Trailing Swarm Buddies (scaled to stay legible alongside player ship)
+          const bs = ss * 0.85;
+          for (let bi = 0; bi < p.buddies.length; bi++) {
+            const b = p.buddies[bi];
+            ctx.save();
+            ctx.translate(b.x, b.y);
+            ctx.rotate(b.ang);
+            ctx.scale(bs, bs);
+            ctx.fillStyle = 'rgba(5, 16, 12, 0.86)';
+            ctx.strokeStyle = '#39ff14';
+            ctx.lineWidth = 1.9;
+            ctx.beginPath();
+            ctx.moveTo(9, 0); ctx.lineTo(-7, -6.5); ctx.lineTo(-4, 0); ctx.lineTo(-7, 6.5);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(2, -1.2, 4, 2.4);
+            ctx.restore();
+          }
+
+          // 2. Thruster Flame
+          const spd = Math.hypot(p.vx, p.vy);
+          if (spd > 25 * View.speedMult || p.boostT > 0) {
+            ctx.save();
+            ctx.translate(p.x, p.y); ctx.rotate(p.ang); ctx.scale(ss, ss);
+            ctx.strokeStyle = p.boostT > 0 ? '#34d399' : '#facc15';
+            ctx.lineWidth = p.boostT > 0 ? 3 : 2;
+            const fl = p.boostT > 0 ? 28 + Math.random() * 12 : 18 + Math.random() * 8;
+            ctx.beginPath(); ctx.moveTo(-11, -4); ctx.lineTo(-fl, 0); ctx.lineTo(-11, 4); ctx.stroke();
+            ctx.restore();
+          }
+
+          // 3. Ship Hull Geometry (MK1–MK5)
+          this.drawShipHullShape(p.x, p.y, p.ang, p.boostT > 0 ? '#34d399' : p.col, p.hullTier, false);
+
           ctx.save();
           ctx.translate(p.x, p.y);
           ctx.rotate(p.ang);
+          ctx.scale(ss, ss);
 
-          if (Math.hypot(p.vx, p.vy) > 25) {
-            ctx.strokeStyle = '#facc15';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(-11, -4);
-            ctx.lineTo(-18 - Math.random() * 8, 0);
-            ctx.lineTo(-11, 4);
-            ctx.stroke();
+          if (p.rearGun || p.hullTier >= 4) {
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-17, 0); ctx.stroke();
           }
-
-          ctx.fillStyle = 'rgba(5, 7, 14, 0.78)';
-          ctx.strokeStyle = col;
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.moveTo(16, 0);
-          ctx.lineTo(-12, -12);
-          ctx.lineTo(-7, 0);
-          ctx.lineTo(-12, 12);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.moveTo(7, 0); ctx.lineTo(-3, -4); ctx.lineTo(-3, 4); ctx.closePath();
-          ctx.stroke();
 
           if (p.forceLevel > 0) {
             ctx.strokeStyle = p.forceLevel >= 2 ? '#facc15' : '#38bdf8';
             ctx.lineWidth = 2;
-            ctx.beginPath();
-            safeArc(ctx, 26, 0, 7 + Math.sin(this.time * 12) * 1.2, 0, Math.PI * 2);
-            ctx.stroke();
+            ctx.beginPath(); safeArc(ctx, 27, 0, 7 + Math.sin(this.time * 12) * 1.2, 0, Math.PI * 2); ctx.stroke();
           }
 
           if (p.bits) {
-            ctx.strokeStyle = '#a855f7';
-            ctx.lineWidth = 1.8;
-            for (const sy of [-24, 24]) {
-              ctx.beginPath();
-              ctx.moveTo(6, sy); ctx.lineTo(-4, sy - 4); ctx.lineTo(-4, sy + 4); ctx.closePath();
-              ctx.stroke();
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 1.8;
+            for (const sy of [-25, 25]) {
+              ctx.beginPath(); ctx.moveTo(6, sy); ctx.lineTo(-4, sy - 4); ctx.lineTo(-4, sy + 4); ctx.closePath(); ctx.stroke();
             }
           }
 
           if (p.shieldHp > 0) {
             ctx.rotate(this.time * 2.5);
-            ctx.strokeStyle = '#34d399';
-            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
             ctx.beginPath();
             for (let k = 0; k < 6; k++) {
               const a = (k * Math.PI) / 3;
-              const px = Math.cos(a) * 22, py = Math.sin(a) * 22;
+              const px = Math.cos(a) * 24, py = Math.sin(a) * 24;
               if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
             }
-            ctx.closePath();
-            ctx.stroke();
+            ctx.closePath(); ctx.stroke();
           }
           ctx.restore();
+
+          // 4. Spinning Orbital Saw Blades
+          if (p.saws > 0) {
+            const sawR = Math.max(36 * es, 30 * ss);
+            for (let s = 0; s < p.saws; s++) {
+              const a = this.time * 5.2 + (Math.PI * 2 * s) / p.saws;
+              const sx = p.x + Math.cos(a) * sawR;
+              const sy = p.y + Math.sin(a) * sawR;
+              ctx.save();
+              ctx.translate(sx, sy); ctx.rotate(this.time * 14);
+              ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 1.8 * lw;
+              ctx.beginPath();
+              for (let t = 0; t < 8; t++) {
+                const ta = (Math.PI * 2 * t) / 8;
+                const tr = (t % 2 === 0 ? 8.5 : 4.5) * es;
+                if (t === 0) ctx.moveTo(Math.cos(ta) * tr, Math.sin(ta) * tr);
+                else ctx.lineTo(Math.cos(ta) * tr, Math.sin(ta) * tr);
+              }
+              ctx.closePath(); ctx.stroke();
+              ctx.restore();
+            }
+          }
         },
 
         syncBossBars() {
@@ -2456,51 +3365,88 @@
           });
         },
 
+        initHUDCache() {
+          this.hudCache = [0, 1, 2, 3].map((i) => {
+            const k = `p${i + 1}`;
+            return {
+              tag: document.getElementById(`tag-${k}`),
+              hull: document.getElementById(`hull-${k}`),
+              score: document.getElementById(`score-${k}`),
+              wave: document.getElementById(`wave-${k}`),
+              ammo: document.getElementById(`ammo-${k}`),
+              mslTxt: document.getElementById(`msl-txt-${k}`),
+              bBtn: document.getElementById(`bst-${k}`),
+              bCd: document.getElementById(`bcd-${k}`),
+              mslCd: document.getElementById(`msl-cd-${k}`),
+              mslFill: document.getElementById(`msl-fill-${k}`),
+              lives: document.getElementById(`lives-${k}`),
+              ups: document.getElementById(`ups-${k}`),
+              lastTag: '', lastHull: '', lastScore: -1, lastWave: -1,
+              lastAmmo: -1, lastMslTxt: '', lastBoost: '', lastBoostRdy: null,
+              lastMslCd: '', lastMslPct: -1, lastLives: '', lastUps: ''
+            };
+          });
+        },
+
         syncHUD() {
+          if (!this.hudCache) this.initHUDCache();
           const isQuad = this.settings.playerCount >= 3;
           for (let i = 0; i < this.players.length; i++) {
             const p = this.players[i];
-            const k = `p${i + 1}`;
-            const tagEl = document.getElementById(`tag-${k}`);
-            if (tagEl && i === 1) tagEl.textContent = p.isAI ? 'AI' : 'P2';
-            const scEl = document.getElementById(`score-${k}`);
-            if (!scEl) continue;
-            scEl.textContent = p.score;
-            const wvEl = document.getElementById(`wave-${k}`);
-            if (wvEl) wvEl.textContent = `W${this.wave}`;
-            const amEl = document.getElementById(`ammo-${k}`);
-            if (amEl) amEl.textContent = p.missiles;
-            const mtEl = document.getElementById(`msl-txt-${k}`);
-            if (mtEl) mtEl.textContent = isQuad ? `${p.missiles}/${p.maxMissiles}` : `MSL ${p.missiles}/${p.maxMissiles}`;
+            const c = this.hudCache[i];
+            if (!c || !c.score) continue;
 
-            const cdEl = document.getElementById(`msl-cd-${k}`);
-            const fillEl = document.getElementById(`msl-fill-${k}`);
-            if (p.missiles < p.maxMissiles) {
-              if (cdEl) cdEl.textContent = `${Math.max(0.1, p.mslRegenT).toFixed(1)}s`;
-              const pct = Math.max(0, Math.min(100, ((CFG.MSL_REGEN - p.mslRegenT) / CFG.MSL_REGEN) * 100));
-              if (fillEl) fillEl.style.width = `${pct}%`;
-            } else {
-              if (cdEl) cdEl.textContent = 'FULL';
-              if (fillEl) fillEl.style.width = '100%';
+            if (i === 1 && c.tag) {
+              const t = p.isAI ? 'AI' : 'P2';
+              if (t !== c.lastTag) { c.lastTag = t; c.tag.textContent = t; }
             }
 
-            const lvEl = document.getElementById(`lives-${k}`);
-            if (lvEl) {
-              lvEl.textContent = !p.alive
-                ? `${Math.max(0, p.respawnT).toFixed(1)}s`
-                : (this.settings.infRespawn || this.settings.gameMode === 'duel' ? '♥∞' : `♥${p.lives}`);
-            }
+            const hCode = this.getHull(p).code;
+            if (c.hull && hCode !== c.lastHull) { c.lastHull = hCode; c.hull.textContent = hCode; }
 
-            const ups = document.getElementById(`ups-${k}`);
-            if (ups) {
-              let html = '';
-              if (p.forceLevel > 0) html += `<span class="up-pill">F${p.forceLevel}</span>`;
-              if (p.bits) html += `<span class="up-pill">B</span>`;
-              if (p.spread > 1) html += `<span class="up-pill">S${p.spread}</span>`;
-              if (p.beam) html += `<span class="up-pill">W</span>`;
-              if (p.shieldHp > 0) html += `<span class="up-pill">SH</span>`;
-              if (p.turbo > 0) html += `<span class="up-pill">T</span>`;
-              ups.innerHTML = html;
+            if (p.score !== c.lastScore) { c.lastScore = p.score; c.score.textContent = p.score; }
+            if (this.wave !== c.lastWave) { c.lastWave = this.wave; if (c.wave) c.wave.textContent = `W${this.wave}`; }
+
+            if (p.missiles !== c.lastAmmo) { c.lastAmmo = p.missiles; if (c.ammo) c.ammo.textContent = p.missiles; }
+            const mt = isQuad ? `${p.missiles}/${p.maxMissiles}` : `MSL ${p.missiles}/${p.maxMissiles}`;
+            if (c.mslTxt && mt !== c.lastMslTxt) { c.lastMslTxt = mt; c.mslTxt.textContent = mt; }
+
+            // Boost button cooldown readout (dirty-checked)
+            const ready = p.boostCD <= 0;
+            const bTxt = ready ? 'RDY' : `${p.boostCD.toFixed(1)}s`;
+            if (c.bBtn && ready !== c.lastBoostRdy) { c.lastBoostRdy = ready; c.bBtn.classList.toggle('cooling', !ready); }
+            if (c.bCd && bTxt !== c.lastBoost) { c.lastBoost = bTxt; c.bCd.textContent = bTxt; }
+
+            const cdTxt = p.missiles < p.maxMissiles ? `${Math.max(0.1, p.mslRegenT).toFixed(1)}s` : 'FULL';
+            const pct = p.missiles < p.maxMissiles
+              ? Math.round(Math.max(0, Math.min(100, ((CFG.MSL_REGEN - p.mslRegenT) / CFG.MSL_REGEN) * 100)))
+              : 100;
+            if (c.mslCd && cdTxt !== c.lastMslCd) { c.lastMslCd = cdTxt; c.mslCd.textContent = cdTxt; }
+            if (c.mslFill && pct !== c.lastMslPct) { c.lastMslPct = pct; c.mslFill.style.width = `${pct}%`; }
+
+            const lvTxt = !p.alive
+              ? `${Math.max(0, p.respawnT).toFixed(1)}s`
+              : (this.settings.infRespawn || this.settings.gameMode === 'duel' ? '♥∞' : `♥${p.lives}`);
+            if (c.lives && lvTxt !== c.lastLives) { c.lastLives = lvTxt; c.lives.textContent = lvTxt; }
+
+            if (c.ups) {
+              const upKey = `${p.buddies.length}|${p.megaLaser}|${p.tesla}|${p.saws}|${p.mslCluster?1:0}|${p.mslNuke?1:0}|${p.mslEmp?1:0}|${p.mslSalvo}|${p.forceLevel}|${p.spread}|${p.rearGun?1:0}`;
+              if (upKey !== c.lastUps) {
+                c.lastUps = upKey;
+                let html = '';
+                if (p.buddies.length > 0) html += `<span class="up-pill swarm">SW×${p.buddies.length}</span>`;
+                if (p.megaLaser > 0) html += `<span class="up-pill">OM${p.megaLaser}</span>`;
+                if (p.tesla > 0) html += `<span class="up-pill">⚡${p.tesla}</span>`;
+                if (p.saws > 0) html += `<span class="up-pill">⚙${p.saws}</span>`;
+                if (p.mslCluster) html += `<span class="up-pill msl">CL</span>`;
+                if (p.mslNuke) html += `<span class="up-pill msl">NK</span>`;
+                if (p.mslEmp) html += `<span class="up-pill msl">EM</span>`;
+                if (p.mslSalvo > 1) html += `<span class="up-pill msl">M×${p.mslSalvo}</span>`;
+                if (p.forceLevel > 0) html += `<span class="up-pill">F${p.forceLevel}</span>`;
+                if (p.spread > 1) html += `<span class="up-pill">S${p.spread}</span>`;
+                if (p.rearGun) html += `<span class="up-pill">RR</span>`;
+                c.ups.innerHTML = html;
+              }
             }
           }
         },
@@ -2526,7 +3472,7 @@
       };
 
       /* ============================================================
-         10. 1–4P MULTI-TOUCH INPUT, FLICK-TO-STEAL & TAP-TO-LOCK
+         10. 1–4P MULTI-TOUCH INPUT, BOOST, FLICK-STEAL & TAP-LOCK
       ============================================================ */
       const Input = {
         sticks: [
@@ -2542,13 +3488,13 @@
         getQuadrantOwner(x, y) {
           const pc = Game.settings.playerCount;
           if (pc === 1) return 0;
-          const isBot = y >= View.h * 0.5;
+          const isBot = y >= View.viewH * 0.5;
           if (pc === 2) return isBot ? 0 : 1;
-          const isLeft = x < View.w * 0.5;
-          if (isBot && isLeft) return 0;      // P1 Bottom-Left
-          if (!isBot && !isLeft) return 1;    // P2 Top-Right
-          if (!isBot && isLeft) return 2;     // P3 Top-Left
-          return pc >= 4 ? 3 : 0;             // P4 Bottom-Right (or P1 if 3P)
+          const isLeft = x < View.viewW * 0.5;
+          if (isBot && isLeft) return 0;
+          if (!isBot && !isLeft) return 1;
+          if (!isBot && isLeft) return 2;
+          return pc >= 4 ? 3 : 0;
         },
 
         init() {
@@ -2559,7 +3505,7 @@
             if (!zone || !base || !knob) return;
 
             const move = (cx, cy) => {
-              const maxR = Game.settings.playerCount >= 3 ? 16 : 23;
+              const maxR = Game.settings.playerCount >= 3 ? 15 : 22;
               let dx = cx - this.sticks[idx].cx;
               let dy = cy - this.sticks[idx].cy;
               const d = Math.hypot(dx, dy);
@@ -2612,31 +3558,38 @@
             if (el) el.addEventListener('pointerdown', (e) => { e.preventDefault(); Sound.unlock(); Game.launchMissile(idx, null); });
           });
 
+          ['bst-p1', 'bst-p2', 'bst-p3', 'bst-p4'].forEach((id, idx) => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('pointerdown', (e) => { e.preventDefault(); Sound.unlock(); Game.triggerBoost(idx); });
+          });
+
           // Direct Canvas Tap-to-Collect Upgrades & Tap-to-Lock Heat-Seeking Missiles
           canvas.addEventListener('pointerdown', (e) => {
             e.preventDefault(); Sound.unlock();
             if (Game.mode !== 'playing') return;
-            const x = e.clientX, y = e.clientY;
-            const sideOwner = this.getQuadrantOwner(x, y);
+            const sPt = View.clientToScreen(e.clientX, e.clientY);
+            const wPt = View.clientToWorld(e.clientX, e.clientY);
+            const sideOwner = this.getQuadrantOwner(sPt.x, sPt.y);
+            const tapR = 38 * View.scale;
 
             for (let i = Game.upgrades.length - 1; i >= 0; i--) {
               const up = Game.upgrades[i];
-              if (Math.hypot(up.x - x, up.y - y) < 36) {
-                this.dragUp.set(e.pointerId, { up, sx: x, sy: y, sideOwner });
+              if (torusDist(up.x, up.y, wPt.x, wPt.y) < tapR) {
+                this.dragUp.set(e.pointerId, { up, sx: sPt.x, sy: sPt.y, sideOwner });
                 return;
               }
             }
 
             let hitTarget = null;
-            if (Game.boss && Math.hypot(Game.boss.x - x, Game.boss.y - y) < Game.boss.r + 22) hitTarget = Game.boss;
-            else if (Game.mothership && Math.hypot(Game.mothership.x - x, Game.mothership.y - y) < Game.mothership.r + 22) hitTarget = Game.mothership;
+            if (Game.boss && torusDist(Game.boss.x, Game.boss.y, wPt.x, wPt.y) < Game.boss.r + 24 * View.scale) hitTarget = Game.boss;
+            else if (Game.mothership && torusDist(Game.mothership.x, Game.mothership.y, wPt.x, wPt.y) < Game.mothership.r + 24 * View.scale) hitTarget = Game.mothership;
             else {
               for (const al of Game.aliens) {
-                if (Math.hypot(al.x - x, al.y - y) < al.r + 24) { hitTarget = al; break; }
+                if (torusDist(al.x, al.y, wPt.x, wPt.y) < al.r + 26 * View.scale) { hitTarget = al; break; }
               }
               if (!hitTarget) {
                 for (const as of Game.asteroids) {
-                  if (Math.hypot(as.x - x, as.y - y) < as.r + 22) { hitTarget = as; break; }
+                  if (torusDist(as.x, as.y, wPt.x, wPt.y) < as.r + 24 * View.scale) { hitTarget = as; break; }
                 }
               }
             }
@@ -2652,24 +3605,30 @@
             this.dragUp.delete(e.pointerId);
             const idx = Game.upgrades.indexOf(d.up);
             if (idx === -1) return;
-            const dx = e.clientX - d.sx, dy = e.clientY - d.sy;
+            const sPt = View.clientToScreen(e.clientX, e.clientY);
+            const dx = sPt.x - d.sx, dy = sPt.y - d.sy;
             let owner = d.sideOwner;
             if (Game.settings.playerCount >= 2 && Math.hypot(dx, dy) > 18) {
-              owner = this.getQuadrantOwner(View.w * 0.5 + dx * 4, View.h * 0.5 + dy * 4);
+              owner = this.getQuadrantOwner(View.viewW * 0.5 + dx * 4, View.viewH * 0.5 + dy * 4);
             }
             Game.claimUpgrade(idx, owner);
           };
           canvas.addEventListener('pointerup', endCanvasPtr);
           canvas.addEventListener('pointercancel', endCanvasPtr);
 
-          // Desktop Keyboard (1–4 Players, collision-free bindings)
+          // Desktop Keyboard (1–4 Players + Boost keys)
           window.addEventListener('keydown', (e) => {
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
             this.keys[e.code] = true;
             if (Game.mode !== 'playing') return;
             if (e.code === 'ShiftLeft') Game.launchMissile(0, null);
+            if (e.code === 'KeyQ' || e.code === 'KeyC') Game.triggerBoost(0);
             if (e.code === 'Backslash' && Game.settings.playerCount >= 2) Game.launchMissile(1, null);
+            if ((e.code === 'Slash' || e.code === 'Period') && Game.settings.playerCount >= 2) Game.triggerBoost(1);
             if (e.code === 'KeyO' && Game.settings.playerCount >= 3) Game.launchMissile(2, null);
+            if (e.code === 'KeyP' && Game.settings.playerCount >= 3) Game.triggerBoost(2);
             if ((e.code === 'KeyY' || e.code === 'Numpad9') && Game.settings.playerCount >= 4) Game.launchMissile(3, null);
+            if ((e.code === 'KeyB' || e.code === 'NumpadAdd') && Game.settings.playerCount >= 4) Game.triggerBoost(3);
           });
           window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
           window.addEventListener('blur', () => {
@@ -2692,6 +3651,24 @@
               document.querySelectorAll('#seg-mode button').forEach((x) => x.classList.toggle('active', x === b));
               Game.settings.gameMode = b.dataset.m;
             });
+          });
+
+          const syncArenaSize = (sz, liveRescale) => {
+            Game.settings.arenaSize = sz;
+            document.querySelectorAll('#seg-arena button, #p-seg-arena button').forEach((x) => {
+              x.classList.toggle('active', x.dataset.sz === sz);
+            });
+            if (liveRescale) {
+              View.resize(true);
+            } else {
+              Game.initSession(true);
+            }
+          };
+          document.querySelectorAll('#seg-arena button').forEach((b) => {
+            b.addEventListener('click', () => syncArenaSize(b.dataset.sz, false));
+          });
+          document.querySelectorAll('#p-seg-arena button').forEach((b) => {
+            b.addEventListener('click', () => syncArenaSize(b.dataset.sz, true));
           });
 
           const bindTog = (id, get, set, labelFn) => {
@@ -2786,7 +3763,7 @@
       /* ============================================================
          11. BOOTSTRAP
       ============================================================ */
-      window.onload = function () {
+      function boot() {
         View.resize();
         window.addEventListener('resize', () => View.resize());
         window.addEventListener('orientationchange', () => setTimeout(() => View.resize(), 120));
@@ -2799,7 +3776,10 @@
 
         Game.lastTs = performance.now();
         requestAnimationFrame((t) => Game.loop(t));
-      };
+      }
+
+      if (document.readyState === 'complete') boot();
+      else window.addEventListener('load', boot);
     })();
   </script>
 </body>
