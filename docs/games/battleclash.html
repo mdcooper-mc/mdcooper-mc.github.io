@@ -36,14 +36,8 @@
       display: flex; flex-direction: column;
     }
 
-    /* Chaos Mode Pulsing Frame */
-    #app.chaos-active::after {
-      content: '';
-      position: fixed; inset: 0; z-index: 25; pointer-events: none;
-      box-shadow: inset 0 0 38px rgba(255, 46, 85, 0.78), inset 0 0 85px rgba(250, 204, 21, 0.32);
-      animation: chaosPulse 0.42s infinite alternate;
-    }
-    @keyframes chaosPulse { from { opacity: 0.45; } to { opacity: 1; } }
+    /* Lightweight Chaos Mode indicator (border glow is drawn on canvas for 60 FPS) */
+    @keyframes chaosPulse { from { opacity: 0.55; } to { opacity: 1; } }
 
     /* ============================================================
        TOP NAVAL COMMAND BAR & PLAYER TELEMETRY
@@ -314,6 +308,7 @@
         <span class="pill gold" id="hud-round">R1</span>
         <span class="pill storm" id="hud-storm">STORM: 5R</span>
         <span class="pill chaos" id="hud-chaos" style="display:none">🌋 CHAOS MODE!</span>
+        <span class="pill" id="hud-scene" style="color:#7dd3fc">TROPICAL</span>
         <span class="pill" id="hud-size">MASSIVE</span>
       </div>
       <div class="hud-group">
@@ -355,20 +350,30 @@
         <button type="button" class="seg-btn" data-val="4">4P</button>
       </div>
 
-      <div class="sec-label"><span>Total Fleets (When AI Enabled)</span></div>
+      <div class="sec-label"><span>Total Active Fleets</span><span>Auto-Fills AI Admirals</span></div>
       <div class="seg-row" id="seg-total">
         <button type="button" class="seg-btn" data-val="2">2 FLEETS</button>
         <button type="button" class="seg-btn" data-val="3">3 FLEETS</button>
         <button type="button" class="seg-btn active" data-val="4">4 FLEETS</button>
       </div>
 
-      <div class="sec-label"><span>Ocean Arena Size (Expanded Open Seas)</span></div>
+      <div class="sec-label"><span>Ocean Arena Size (Doubled Vast Seas)</span></div>
       <div class="seg-row" id="seg-arena">
         <button type="button" class="seg-btn" data-val="LARGE">LARGE</button>
         <button type="button" class="seg-btn active" data-val="MASSIVE">MASSIVE</button>
         <button type="button" class="seg-btn" data-val="TITAN">TITAN</button>
         <button type="button" class="seg-btn" data-val="RIDICULOUS">RIDICULOUS</button>
         <button type="button" class="seg-btn" data-val="LUDICROUS">LUDICROUS</button>
+      </div>
+
+      <div class="sec-label"><span>Procedural Sea Theatre &amp; Islands</span></div>
+      <div class="seg-row" id="seg-scene">
+        <button type="button" class="seg-btn active" data-val="RANDOM">RANDOM</button>
+        <button type="button" class="seg-btn" data-val="TROPICAL">TROPICAL</button>
+        <button type="button" class="seg-btn" data-val="ATLANTIC">ATLANTIC</button>
+        <button type="button" class="seg-btn" data-val="VOLCANIC">VOLCANIC</button>
+        <button type="button" class="seg-btn" data-val="ARCTIC">ARCTIC</button>
+        <button type="button" class="seg-btn" data-val="ABYSSAL">ABYSSAL</button>
       </div>
 
       <div class="sec-label"><span>Hot Streak Combo Cap</span></div>
@@ -393,9 +398,9 @@
       <button type="button" class="primary-btn" id="btn-launch">DEPLOY OPEN-SEA FLEETS</button>
 
       <div class="guide-box">
-        <b>Continuous 360° Motion &amp; Stealth Fire:</b> All ships sail continuously in any direction at size-based speeds. Firing ships stay <b>hidden in the Fog of War</b> — only the launching weapon, Rail Laser, or missile trail appears! Hits leave burning smoke rising through the fog.<br>
-        <b>Ship Stats, Splitting &amp; Repairs:</b> Every vessel has <b>Size</b>, <b>Armour</b> &amp; <b>Ability</b>. Sinking a <b>Carrier [5]</b> splits it into <b>2 fast Escort Corvettes</b>! If a damaged ship avoids being hit for <b>2 turns in a row</b>, it automatically repairs 1 hit (repeatable until fixed).<br>
-        <b>Fingers-Involved Tactics:</b> Drag/touch anywhere on the sea to aim &amp; release to fire • Tap your charged glowing <b>Island Base</b> to rain <b>Cluster Missiles</b> • Press <b>👻 SKIP + DECOY</b> to launch a moving Ghost Decoy (max 3) • <b>Islands block shots &amp; lasers</b>, while <b>Reefs damage ships</b> sailing over them • Landing hits upgrades your weapons (<b>LV1 → Twin → Cluster Bombs → Rail-Cluster</b>) • Sinking any ship triggers <b>🌋 CHAOS MODE</b>!
+        <b>Continuous 360° Motion, Collisions &amp; Stealth Fire:</b> All ships sail continuously across doubled procedural seas and physically collide with hull damage if they cross paths! Firing ships stay <b>hidden in Fog of War</b> — only the muzzle flash, Rail Laser beam, or weapon trail appears.<br>
+        <b>Destructible Bases &amp; High-Arc Missiles:</b> Tap your charged glowing <b>Island Base</b> to fire <b>8 high-altitude Cluster Missiles</b> that soar right <b>over islands</b>! Enemy bases can be bombarded and destroyed, then automatically <b>rebuild over time</b>.<br>
+        <b>Ship Stats, Splitting, Repairs &amp; Chaos:</b> Sinking a <b>Carrier [5]</b> splits it into <b>2 fast Escort Corvettes</b> • Damaged ships repair +1 hit after <b>2 missed turns</b> • Press <b>👻 SKIP + DECOY</b> to deploy a moving Decoy (max 3) • <b>Islands block low shots &amp; lasers</b> while <b>Reefs scrape hulls</b> • Landing hits upgrades weapons (<b>LV1 → Twin → Cluster → Rail-Cluster</b>)!
       </div>
     </div>
   </div>
@@ -404,7 +409,7 @@
   <div class="overlay" id="overlay-pause">
     <div class="card">
       <h2 class="title-main">ADMIRALTY PAUSE</h2>
-      <p class="subtitle">Toggle live rules or redeploy on a new ocean scale.</p>
+      <p class="subtitle">Toggle live rules or redeploy on a new procedural sea.</p>
 
       <div class="sec-label"><span>Ocean Arena Size (Applies on New Match)</span></div>
       <div class="seg-row" id="pseg-arena">
@@ -413,6 +418,16 @@
         <button type="button" class="seg-btn" data-val="TITAN">TITAN</button>
         <button type="button" class="seg-btn" data-val="RIDICULOUS">RIDICULOUS</button>
         <button type="button" class="seg-btn" data-val="LUDICROUS">LUDICROUS</button>
+      </div>
+
+      <div class="sec-label"><span>Procedural Sea Theatre</span></div>
+      <div class="seg-row" id="pseg-scene">
+        <button type="button" class="seg-btn active" data-val="RANDOM">RANDOM</button>
+        <button type="button" class="seg-btn" data-val="TROPICAL">TROPICAL</button>
+        <button type="button" class="seg-btn" data-val="ATLANTIC">ATLANTIC</button>
+        <button type="button" class="seg-btn" data-val="VOLCANIC">VOLCANIC</button>
+        <button type="button" class="seg-btn" data-val="ARCTIC">ARCTIC</button>
+        <button type="button" class="seg-btn" data-val="ABYSSAL">ABYSSAL</button>
       </div>
 
       <div class="tog-grid">
@@ -451,15 +466,59 @@
   'use strict';
 
   /* =========================================================================
-     1. EXPANDED OPEN-SEA ARENA PRESETS, SHIP SPECS & WEAPON UPGRADE TIERS
+     1. DOUBLED OPEN-SEA ARENA PRESETS, PROCEDURAL SEA SCENES & SHIP SPECS
      ========================================================================= */
   const ARENA_PRESETS = Object.freeze({
-    LARGE:      { w: 1280, h: 860,  islands: 3,  reefs: 4,  mines: 6,  crates: 5,  bosses: 1, closeD: 210, medD: 470  },
-    MASSIVE:    { w: 1760, h: 1180, islands: 5,  reefs: 6,  mines: 11, crates: 8,  bosses: 2, closeD: 270, medD: 640  },
-    TITAN:      { w: 2360, h: 1580, islands: 7,  reefs: 9,  mines: 18, crates: 12, bosses: 2, closeD: 350, medD: 850  },
-    RIDICULOUS: { w: 3160, h: 2100, islands: 10, reefs: 13, mines: 28, crates: 16, bosses: 3, closeD: 460, medD: 1140 },
-    LUDICROUS:  { w: 4300, h: 2860, islands: 14, reefs: 18, mines: 42, crates: 22, bosses: 4, closeD: 620, medD: 1550 }
+    LARGE:      { w: 2560, h: 1720, islands: 5,  reefs: 6,  mines: 10, crates: 7,  bosses: 1, closeD: 420,  medD: 940  },
+    MASSIVE:    { w: 3520, h: 2360, islands: 7,  reefs: 9,  mines: 16, crates: 10, bosses: 2, closeD: 540,  medD: 1280 },
+    TITAN:      { w: 4720, h: 3160, islands: 10, reefs: 13, mines: 24, crates: 14, bosses: 2, closeD: 700,  medD: 1700 },
+    RIDICULOUS: { w: 6320, h: 4200, islands: 14, reefs: 18, mines: 34, crates: 19, bosses: 3, closeD: 920,  medD: 2280 },
+    LUDICROUS:  { w: 8600, h: 5720, islands: 18, reefs: 24, mines: 48, crates: 26, bosses: 4, closeD: 1240, medD: 3100 }
   });
+
+  const SEA_SCENES = Object.freeze({
+    TROPICAL: {
+      id: 'TROPICAL', name: 'TROPICAL ATOLL', short: 'TROPICAL',
+      deep: '#041c32', mid: '#083a5c', shallow: '#0e607a', shelf: 'rgba(45,212,191,0.16)',
+      foam: 'rgba(224,242,254,0.42)', beach: '#e6c98a', beachRim: '#fef3c7',
+      land: '#15803d', highland: '#166534', peak: '#475569', peakAccent: '#86efac',
+      reefA: '#2dd4bf', reefB: '#f59e0b', feature: 'palms', fogTint: 'rgba(3,12,24,0.78)',
+      gridCol: 'rgba(94,234,212,0.08)', ambientCol: 'rgba(254,249,195,0.22)'
+    },
+    ATLANTIC: {
+      id: 'ATLANTIC', name: 'NORTH ATLANTIC', short: 'ATLANTIC',
+      deep: '#060e1a', mid: '#0d1f36', shallow: '#18334e', shelf: 'rgba(148,163,184,0.14)',
+      foam: 'rgba(226,232,240,0.40)', beach: '#64748b', beachRim: '#cbd5e1',
+      land: '#1e3a2f', highland: '#334155', peak: '#1e293b', peakAccent: '#94a3b8',
+      reefA: '#38bdf8', reefB: '#64748b', feature: 'pines', fogTint: 'rgba(5,9,17,0.80)',
+      gridCol: 'rgba(148,163,184,0.08)', ambientCol: 'rgba(226,232,240,0.20)'
+    },
+    VOLCANIC: {
+      id: 'VOLCANIC', name: 'VOLCANIC CALDERA', short: 'VOLCANIC',
+      deep: '#12070c', mid: '#1f1018', shallow: '#361822', shelf: 'rgba(251,146,60,0.14)',
+      foam: 'rgba(254,215,170,0.34)', beach: '#44403c', beachRim: '#78716c',
+      land: '#292524', highland: '#451a03', peak: '#7c2d12', peakAccent: '#f97316',
+      reefA: '#fb923c', reefB: '#ef4444', feature: 'lava', fogTint: 'rgba(14,5,8,0.80)',
+      gridCol: 'rgba(251,146,60,0.08)', ambientCol: 'rgba(251,146,60,0.24)'
+    },
+    ARCTIC: {
+      id: 'ARCTIC', name: 'ARCTIC GLACIER', short: 'ARCTIC',
+      deep: '#040c1c', mid: '#0b203e', shallow: '#18426e', shelf: 'rgba(186,230,253,0.18)',
+      foam: 'rgba(240,249,255,0.48)', beach: '#bae6fd', beachRim: '#f0f9ff',
+      land: '#e2e8f0', highland: '#94a3b8', peak: '#ffffff', peakAccent: '#7dd3fc',
+      reefA: '#7dd3fc', reefB: '#e0f2fe', feature: 'ice', fogTint: 'rgba(4,10,22,0.78)',
+      gridCol: 'rgba(186,230,253,0.09)', ambientCol: 'rgba(240,249,255,0.26)'
+    },
+    ABYSSAL: {
+      id: 'ABYSSAL', name: 'BIOLUMINESCENT SEA', short: 'ABYSSAL',
+      deep: '#070518', mid: '#120c30', shallow: '#1d164c', shelf: 'rgba(192,132,252,0.15)',
+      foam: 'rgba(165,243,252,0.42)', beach: '#312e81', beachRim: '#818cf8',
+      land: '#1e1b4b', highland: '#3b0764', peak: '#581c87', peakAccent: '#00f0ff',
+      reefA: '#c084fc', reefB: '#00f0ff', feature: 'crystals', fogTint: 'rgba(6,4,18,0.80)',
+      gridCol: 'rgba(192,132,252,0.09)', ambientCol: 'rgba(0,240,255,0.24)'
+    }
+  });
+  const SCENE_KEYS = Object.keys(SEA_SCENES);
 
   const PLAYER_DEFS = Object.freeze([
     { id: 0, tag: 'P1', name: 'P1 CYAN',  color: '#00f0ff', dark: '#0369a1', glow: 'rgba(0,240,255,0.45)'  },
@@ -505,6 +564,7 @@
     totalPlayers: 4,
     aiEnabled: true,
     arena: 'MASSIVE',
+    scene: 'RANDOM',
     streakCap: 3,
     fogOfWar: true,
     islandsAndReefs: true,
@@ -682,12 +742,40 @@
   };
 
   /* =========================================================================
-     4. PRE-BAKED NAVAL SPRITES, OPEN-OCEAN CHART & SMOOTH FOG OF WAR
+     4. PROCEDURAL NOISE, PRE-BAKED NAVAL SPRITES, SEAS & SMOOTH FOG OF WAR
      ========================================================================= */
+  const Noise2D = {
+    seed: 1337,
+    setSeed(s) { this.seed = (s | 0) || 1337; },
+    hash(ix, iy) {
+      let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(this.seed, 1442695041);
+      n = Math.imul(n ^ (n >>> 13), 1274126177);
+      return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+    },
+    value(x, y) {
+      const ix = Math.floor(x), iy = Math.floor(y);
+      const fx = x - ix, fy = y - iy;
+      const ux = fx * fx * (3 - 2 * fx);
+      const uy = fy * fy * (3 - 2 * fy);
+      const a = this.hash(ix, iy), b = this.hash(ix + 1, iy);
+      const c = this.hash(ix, iy + 1), d = this.hash(ix + 1, iy + 1);
+      return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+    },
+    fbm(x, y) {
+      return this.value(x, y) * 0.58 + this.value(x * 2.13, y * 2.13) * 0.28 + this.value(x * 4.27, y * 4.27) * 0.14;
+    }
+  };
+
   const Gfx = {
     oceanCanvas: document.createElement('canvas'),
     fogCanvas: document.createElement('canvas'),
     fogCtx: null,
+    staticFogCanvas: document.createElement('canvas'),
+    staticFogCtx: null,
+    fogDirty: true,
+    fogAcc: 0,
+    hadDynamicFog: false,
+    smokeSprite: null,
     shipSprites: {},
     jetSprites: {},
     krakenSprite: null,
@@ -698,9 +786,12 @@
     glows: {},
 
     init() {
-      this.fogCanvas.width = 160;
-      this.fogCanvas.height = 108;
+      this.fogCanvas.width = 192;
+      this.fogCanvas.height = 128;
       this.fogCtx = this.fogCanvas.getContext('2d');
+      this.staticFogCanvas.width = 192;
+      this.staticFogCanvas.height = 128;
+      this.staticFogCtx = this.staticFogCanvas.getContext('2d');
 
       const makeGlow = (inner, mid) => {
         const c = document.createElement('canvas');
@@ -719,6 +810,8 @@
         cyan:  makeGlow('rgba(186,230,253,0.74)', 'rgba(0,240,255,0.22)'),
         emp:   makeGlow('rgba(233,213,255,0.84)', 'rgba(168,85,247,0.30)')
       };
+      // Pre-baked soft smoke puff sprite (avoids per-particle arc fills)
+      this.smokeSprite = makeGlow('rgba(51,65,85,0.82)', 'rgba(15,23,42,0.42)');
       this.buildAllSprites();
     },
 
@@ -913,8 +1006,11 @@
     },
 
     bakeOcean(w, h) {
-      // Cap offscreen ocean backing texture cleanly for ultra-fast Ludicrous GPU blitting
-      const maxDim = 1800;
+      const scene = State.scene || SEA_SCENES.TROPICAL;
+      Noise2D.setSeed(State.mapSeed);
+
+      // Cap offscreen ocean backing texture cleanly for ultra-fast GPU blitting even on doubled Ludicrous seas
+      const maxDim = 1920;
       const ratio = Math.min(1, maxDim / Math.max(w, h));
       const bw = Math.max(1, Math.round(w * ratio));
       const bh = Math.max(1, Math.round(h * ratio));
@@ -924,52 +1020,103 @@
       g.save();
       g.scale(ratio, ratio);
 
-      // Deep Bathymetric Ocean Gradient
-      const grd = g.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.08, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
-      grd.addColorStop(0, '#0a2b4d');
-      grd.addColorStop(0.55, '#071d38');
-      grd.addColorStop(1, '#030e20');
+      // 1. Procedural Sea Bathymetry Base Gradient
+      const grd = g.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.06, w * 0.5, h * 0.5, Math.max(w, h) * 0.74);
+      grd.addColorStop(0, scene.shallow);
+      grd.addColorStop(0.52, scene.mid);
+      grd.addColorStop(1, scene.deep);
       g.fillStyle = grd;
       g.fillRect(0, 0, w, h);
 
-      // Nautical Radar Rings & Subtle Sector Latitude/Longitude Lines
-      g.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+      // 2. Procedural Bathymetric Trenches, Sandbars & Submarine Shelves via 2D fBm Noise
+      const cellCols = 42, cellRows = 28;
+      const cw = w / cellCols, ch = h / cellRows;
+      for (let cy = 0; cy < cellRows; cy++) {
+        for (let cx = 0; cx < cellCols; cx++) {
+          const n = Noise2D.fbm(cx * 0.16, cy * 0.16);
+          if (n > 0.60) {
+            g.fillStyle = scene.shelf;
+            g.beginPath();
+            g.ellipse((cx + 0.5) * cw, (cy + 0.5) * ch, cw * 0.95, ch * 0.95, n * 3, 0, Math.PI * 2);
+            g.fill();
+          } else if (n < 0.36) {
+            g.fillStyle = 'rgba(0, 0, 0, 0.22)';
+            g.beginPath();
+            g.ellipse((cx + 0.5) * cw, (cy + 0.5) * ch, cw * 0.9, ch * 0.9, n * 2, 0, Math.PI * 2);
+            g.fill();
+          }
+        }
+      }
+
+      // 3. Procedural Sea Swell & Current Contour Lines
+      g.strokeStyle = scene.ambientCol;
+      g.lineWidth = Math.max(1.5, 2.2 / ratio);
+      const swellCount = 56;
+      for (let i = 0; i < swellCount; i++) {
+        const sx = Noise2D.hash(i, 11) * w;
+        const sy = Noise2D.hash(i, 29) * h;
+        const len = (75 + Noise2D.hash(i, 47) * 140) * State.vs;
+        const amp = (6 + Noise2D.hash(i, 61) * 10) * State.vs;
+        g.beginPath();
+        g.moveTo(sx, sy);
+        g.quadraticCurveTo(sx + len * 0.5, sy - amp, sx + len, sy);
+        g.stroke();
+      }
+
+      // 4. Nautical Radar Rings & Subtle Sector Latitude/Longitude Lines
+      g.strokeStyle = scene.gridCol;
       g.lineWidth = 2 / ratio;
       const maxR = Math.min(w, h) * 0.46;
       for (let r = maxR * 0.25; r <= maxR; r += maxR * 0.25) {
         g.beginPath(); g.arc(w * 0.5, h * 0.5, r, 0, Math.PI * 2); g.stroke();
       }
-      const step = Math.max(140, Math.round(w / 14));
+      const step = Math.max(240, Math.round(w / 14));
       g.beginPath();
       for (let x = step; x < w; x += step) { g.moveTo(x, 0); g.lineTo(x, h); }
       for (let y = step; y < h; y += step) { g.moveTo(0, y); g.lineTo(w, y); }
       g.stroke();
 
-      // Shallow Coral Reefs (baked cleanly with jagged teal & amber shoals)
+      // 5. Procedural Shallow Coral Reefs & Sea-Ice Shoals
       for (const rf of State.reefs) {
-        const rGrd = g.createRadialGradient(rf.x, rf.y, rf.r * 0.15, rf.x, rf.y, rf.r * 1.15);
-        rGrd.addColorStop(0, 'rgba(45, 212, 191, 0.36)');
-        rGrd.addColorStop(0.65, 'rgba(20, 184, 166, 0.20)');
-        rGrd.addColorStop(1, 'rgba(13, 148, 136, 0)');
+        const rGrd = g.createRadialGradient(rf.x, rf.y, rf.r * 0.12, rf.x, rf.y, rf.r * 1.18);
+        rGrd.addColorStop(0, scene.shelf);
+        rGrd.addColorStop(0.65, 'rgba(20, 184, 166, 0.16)');
+        rGrd.addColorStop(1, 'rgba(0, 0, 0, 0)');
         g.fillStyle = rGrd;
-        g.beginPath(); g.arc(rf.x, rf.y, rf.r * 1.15, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(rf.x, rf.y, rf.r * 1.18, 0, Math.PI * 2); g.fill();
 
-        g.strokeStyle = 'rgba(94, 234, 212, 0.45)';
-        g.lineWidth = 2 / ratio;
-        g.setLineDash([8, 6]);
+        g.strokeStyle = scene.reefA;
+        g.globalAlpha = 0.55;
+        g.lineWidth = 2.4 / ratio;
+        g.setLineDash([10, 7]);
         g.beginPath(); g.arc(rf.x, rf.y, rf.r, 0, Math.PI * 2); g.stroke();
         g.setLineDash([]);
+        g.globalAlpha = 1;
 
-        // Jagged coral crags inside reef
         for (const rock of rf.rocks) {
           g.fillStyle = rock.col;
           g.beginPath(); g.arc(rf.x + rock.dx, rf.y + rock.dy, rock.r, 0, Math.PI * 2); g.fill();
         }
       }
 
-      // Shot-Blocking Neutral Islands (Foam surf, sandy beach, lush highland, rocky peaks)
+      // 6. Procedural Shot-Blocking Neutral Islands (Fractal Coastlines + Themed Geology)
       for (const isl of State.islands) {
-        this.drawIslandShape(g, isl, false);
+        this.drawIslandShape(g, isl, false, scene);
+      }
+
+      // 7. Pre-bake static coastal shelf under Player Island Bases (ruins/fortress draw dynamically so destruction shows!)
+      for (const b of State.bases) {
+        g.save();
+        g.translate(b.x, b.y);
+        g.beginPath();
+        for (let i = 0; i < b.pts.length; i++) {
+          const p = b.pts[i];
+          if (i === 0) g.moveTo(p.x * 1.24, p.y * 1.24); else g.lineTo(p.x * 1.24, p.y * 1.24);
+        }
+        g.closePath();
+        g.fillStyle = scene.shelf;
+        g.fill();
+        g.restore();
       }
 
       // Outer Ocean Boundary Frame
@@ -977,9 +1124,42 @@
       g.lineWidth = 3 / ratio;
       g.strokeRect(2, 2, w - 4, h - 4);
       g.restore();
+
+      this.bakeStaticFog();
+      this.fogDirty = true;
+      this.hadDynamicFog = false;
+      this.updateFogCanvas(0, true);
     },
 
-    drawIslandShape(g, isl, isBase) {
+    bakeStaticFog() {
+      const scene = State.scene || SEA_SCENES.TROPICAL;
+      const fw = this.staticFogCanvas.width, fh = this.staticFogCanvas.height;
+      const sc = this.staticFogCtx;
+      sc.globalCompositeOperation = 'source-over';
+      sc.clearRect(0, 0, fw, fh);
+      sc.fillStyle = scene.fogTint;
+      sc.fillRect(0, 0, fw, fh);
+
+      // Permanently clear fog over neutral islands & Player Island Bases so terrain stays legible
+      const sx = fw / State.worldW, sy = fh / State.worldH;
+      sc.globalCompositeOperation = 'destination-out';
+      sc.fillStyle = 'rgba(0,0,0,1)';
+      for (let i = 0; i < State.islands.length; i++) {
+        const isl = State.islands[i];
+        sc.beginPath();
+        sc.arc(isl.x * sx, isl.y * sy, Math.max(3, isl.r * 1.28 * sx), 0, Math.PI * 2);
+        sc.fill();
+      }
+      for (let i = 0; i < State.bases.length; i++) {
+        const b = State.bases[i];
+        sc.beginPath();
+        sc.arc(b.x * sx, b.y * sy, Math.max(3, b.r * 1.38 * sx), 0, Math.PI * 2);
+        sc.fill();
+      }
+      sc.globalCompositeOperation = 'source-over';
+    },
+
+    drawIslandShape(g, isl, isBase, scene = State.scene || SEA_SCENES.TROPICAL) {
       g.save();
       g.translate(isl.x, isl.y);
 
@@ -993,46 +1173,93 @@
         g.closePath();
       };
 
-      // Shallow water shelf & surf foam ring
-      tracePoly(1.22);
-      g.fillStyle = 'rgba(56, 189, 248, 0.22)';
+      // Shallow turquoise/arctic shelf & animated-look surf foam ring
+      tracePoly(1.24);
+      g.fillStyle = scene.shelf;
       g.fill();
-      tracePoly(1.08);
-      g.fillStyle = 'rgba(224, 242, 254, 0.34)';
+      tracePoly(1.09);
+      g.fillStyle = scene.foam;
       g.fill();
 
-      // Golden sandy beach
+      // Coastline beach / basalt apron / steel fortress sea-wall
       tracePoly(1.0);
-      g.fillStyle = isBase ? '#475569' : '#d6b57c';
+      g.fillStyle = isBase ? (isl.destroyed ? '#1e293b' : '#475569') : scene.beach;
       g.fill();
-      g.strokeStyle = isBase ? isl.color : '#fef3c7';
-      g.lineWidth = 2.5;
+      g.strokeStyle = isBase ? (isl.destroyed ? '#64748b' : isl.color) : scene.beachRim;
+      g.lineWidth = 2.8;
       g.stroke();
 
-      // Inner vegetation / fortress deck
-      tracePoly(0.78);
-      g.fillStyle = isBase ? '#1e293b' : '#166534';
+      // Inner biome terrain / fortress deck
+      tracePoly(0.79);
+      g.fillStyle = isBase ? (isl.destroyed ? '#0f172a' : '#1e293b') : scene.land;
       g.fill();
 
-      // Central rocky highland / volcanic crest
       if (!isBase) {
-        tracePoly(0.42);
-        g.fillStyle = '#334155';
+        // Elevation ridge + procedural themed island features
+        tracePoly(0.54);
+        g.fillStyle = scene.highland;
         g.fill();
-        g.fillStyle = '#64748b';
-        g.beginPath(); g.arc(-isl.r * 0.1, -isl.r * 0.1, isl.r * 0.18, 0, Math.PI * 2); g.fill();
+
+        tracePoly(0.30);
+        g.fillStyle = scene.peak;
+        g.fill();
+
+        if (isl.details) {
+          for (let i = 0; i < isl.details.length; i++) {
+            const d = isl.details[i];
+            if (scene.feature === 'lava') {
+              g.fillStyle = '#ea580c';
+              g.beginPath(); g.arc(d.x, d.y, d.r * 1.1, 0, Math.PI * 2); g.fill();
+              g.fillStyle = '#fde047';
+              g.beginPath(); g.arc(d.x, d.y, d.r * 0.48, 0, Math.PI * 2); g.fill();
+            } else if (scene.feature === 'crystals') {
+              g.fillStyle = scene.peakAccent;
+              g.beginPath();
+              g.moveTo(d.x, d.y - d.r * 1.3); g.lineTo(d.x + d.r * 0.7, d.y);
+              g.lineTo(d.x, d.y + d.r * 1.1); g.lineTo(d.x - d.r * 0.7, d.y);
+              g.closePath(); g.fill();
+            } else if (scene.feature === 'ice') {
+              g.fillStyle = '#f0f9ff';
+              g.beginPath(); g.arc(d.x, d.y, d.r, 0, Math.PI * 2); g.fill();
+              g.strokeStyle = '#7dd3fc'; g.lineWidth = 1.6; g.stroke();
+            } else {
+              // Palms or northern pines canopy clusters
+              g.fillStyle = scene.feature === 'palms' ? '#16a34a' : '#0f2922';
+              g.beginPath(); g.arc(d.x, d.y, d.r, 0, Math.PI * 2); g.fill();
+              g.fillStyle = scene.peakAccent;
+              g.globalAlpha = 0.55;
+              g.beginPath(); g.arc(d.x - d.r * 0.25, d.y - d.r * 0.25, d.r * 0.45, 0, Math.PI * 2); g.fill();
+              g.globalAlpha = 1;
+            }
+          }
+        }
       }
       g.restore();
     },
 
-    updateFogCanvas() {
+    updateFogCanvas(dt = 0, force = false) {
+      if (!Settings.fogOfWar) return;
+      const hasDynamic = State.reveals.length > 0 || State.flares.length > 0;
+
+      // Skip GPU texture re-upload completely when fog is static and clean
+      if (!force && !this.fogDirty && !hasDynamic && !this.hadDynamicFog) return;
+
+      // Throttle dynamic fog repaints to ~20 Hz to eliminate 60 FPS texture upload stalls
+      if (!force && !this.fogDirty) {
+        this.fogAcc += dt;
+        if (this.fogAcc < 0.05) return;
+      }
+      this.fogAcc = 0;
+      this.fogDirty = false;
+      this.hadDynamicFog = hasDynamic;
+
       const fw = this.fogCanvas.width, fh = this.fogCanvas.height;
       const fc = this.fogCtx;
+      fc.globalCompositeOperation = 'source-over';
       fc.clearRect(0, 0, fw, fh);
-      if (!Settings.fogOfWar) return;
+      fc.drawImage(this.staticFogCanvas, 0, 0);
 
-      fc.fillStyle = 'rgba(3, 9, 20, 0.78)';
-      fc.fillRect(0, 0, fw, fh);
+      if (!hasDynamic) return;
 
       const sx = fw / State.worldW, sy = fh / State.worldH;
       fc.globalCompositeOperation = 'destination-out';
@@ -1053,17 +1280,6 @@
         fc.arc(fl.x * sx, fl.y * sy, Math.max(3, fl.r * sx), 0, Math.PI * 2);
         fc.fill();
       }
-      // Keep neutral islands & player island bases visibly clear above the fog!
-      for (let i = 0; i < State.islands.length; i++) {
-        const isl = State.islands[i];
-        fc.fillStyle = 'rgba(0,0,0,0.92)';
-        fc.beginPath(); fc.arc(isl.x * sx, isl.y * sy, Math.max(3, isl.r * 1.15 * sx), 0, Math.PI * 2); fc.fill();
-      }
-      for (let i = 0; i < State.bases.length; i++) {
-        const b = State.bases[i];
-        fc.fillStyle = 'rgba(0,0,0,0.96)';
-        fc.beginPath(); fc.arc(b.x * sx, b.y * sy, Math.max(3, b.r * 1.3 * sx), 0, Math.PI * 2); fc.fill();
-      }
       fc.globalCompositeOperation = 'source-over';
     }
   };
@@ -1074,8 +1290,11 @@
   const State = {
     mode: 'SETUP',
     phase: 'SELECT', // 'SELECT' | 'ANIMATING' | 'ROUND_END'
-    worldW: 1760,
-    worldH: 1180,
+    worldW: 3520,
+    worldH: 2360,
+    vs: 1.45,
+    mapSeed: 1337,
+    scene: SEA_SCENES.TROPICAL,
     round: 1,
     turnIdx: 0,
     streakCount: 0,
@@ -1086,6 +1305,10 @@
     stormAnim: 0,
     chaosTimer: 0,
     chaosScatterCd: 0,
+    lastChaosSec: -1,
+    needsIdleRender: true,
+    lastRetLbl: '',
+    lastRetW: 0,
 
     selectedShipId: null,
     fireMode: 'AUTO', // 'AUTO' | 'SPECIAL' | 'BASE_CLUSTER' | powerupId
@@ -1097,6 +1320,7 @@
     islands: [],
     reefs: [],
     bases: [],
+    seaFX: [],
     mines: [],
     crates: [],
     buoys: [],
@@ -1121,21 +1345,23 @@
   const randRange = (a, b) => a + Math.random() * (b - a);
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
+  const distSq = (x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1; return dx * dx + dy * dy; };
 
   function addReveal(x, y, r, life) {
     if (State.reveals.length >= 60) State.reveals.shift();
     State.reveals.push({ x, y, r, life });
+    Gfx.fogDirty = true;
   }
 
   function isPointVisible(x, y) {
     if (!Settings.fogOfWar) return true;
     for (let i = 0; i < State.reveals.length; i++) {
       const rv = State.reveals[i];
-      if (dist(x, y, rv.x, rv.y) <= rv.r) return true;
+      if (distSq(x, y, rv.x, rv.y) <= rv.r * rv.r) return true;
     }
     for (let i = 0; i < State.flares.length; i++) {
       const fl = State.flares[i];
-      if (dist(x, y, fl.x, fl.y) <= fl.r) return true;
+      if (distSq(x, y, fl.x, fl.y) <= fl.r * fl.r) return true;
     }
     return false;
   }
@@ -1155,45 +1381,82 @@
     return Math.hypot(px - (ax + abx * t), py - (ay + aby * t));
   }
 
-  // Check if a ray / line segment is blocked by any solid Island (excluding a specific base if launching from it)
+  // Check if a ray / line segment is blocked by any solid Island or intact Player Island Base
   function findBlockingIsland(x1, y1, x2, y2, ignoreBaseId = -1) {
     let best = null, bestT = Infinity;
     const dx = x2 - x1, dy = y2 - y1;
     const lenSq = dx * dx + dy * dy;
     if (lenSq < 1) return null;
 
-    const testCircle = (cx, cy, cr, obj) => {
+    const testCircle = (cx, cy, cr, obj, isBase) => {
       const t = clamp(((cx - x1) * dx + (cy - y1) * dy) / lenSq, 0, 1);
-      if (t < 0.03) return; // Don't self-block right at muzzle
+      if (t < 0.025) return; // Don't self-block right at muzzle
       const hx = x1 + dx * t, hy = y1 + dy * t;
       const d = Math.hypot(cx - hx, cy - hy);
       if (d <= cr * 0.92 && t < bestT) {
         bestT = t;
-        best = { obj, x: hx, y: hy, t };
+        best = { obj, x: hx, y: hy, t, isBase };
       }
     };
 
     for (let i = 0; i < State.islands.length; i++) {
       const isl = State.islands[i];
-      testCircle(isl.x, isl.y, isl.r, isl);
+      testCircle(isl.x, isl.y, isl.r, isl, false);
     }
     for (let i = 0; i < State.bases.length; i++) {
       const b = State.bases[i];
-      if (b.ownerId === ignoreBaseId) continue;
-      testCircle(b.x, b.y, b.r * 0.85, b);
+      if (b.destroyed || b.ownerId === ignoreBaseId) continue;
+      testCircle(b.x, b.y, b.r * 0.90, b, true);
     }
     return best;
   }
+  function makeIslandPoly(r, seedOffset = 0) {
+    const pts = [];
+    const n = 22;
+    const p1 = (seedOffset * 1.37) % 6.28;
+    const p2 = (seedOffset * 2.91) % 6.28;
+    const p3 = (seedOffset * 4.13) % 6.28;
+    const stretch = 0.84 + Noise2D.hash(seedOffset, 7) * 0.34;
+    const tilt = Noise2D.hash(seedOffset, 19) * Math.PI;
+    const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+    for (let i = 0; i < n; i++) {
+      const a = (Math.PI * 2 * i) / n;
+      const lobe = 0.82
+        + Math.sin(a * 2 + p1) * 0.14
+        + Math.cos(a * 3 + p2) * 0.11
+        + Math.sin(a * 5 + p3) * 0.06
+        + (Noise2D.fbm(Math.cos(a) * 1.4 + seedOffset, Math.sin(a) * 1.4 + seedOffset) - 0.5) * 0.16;
+      const rx = Math.cos(a) * r * lobe * stretch;
+      const ry = Math.sin(a) * r * lobe / stretch;
+      pts.push({ x: rx * cosT - ry * sinT, y: rx * sinT + ry * cosT });
+    }
+    return pts;
+  }
 
-  // Check if point (px, py) hits an oriented warship hull
-  function hitsShipHull(ship, px, py, extraR = 0) {
+  function makeIslandDetails(r, seedOffset, isVolcanic) {
+    const details = [];
+    const count = isVolcanic ? 2 : 5 + Math.floor(Noise2D.hash(seedOffset, 31) * 5);
+    for (let i = 0; i < count; i++) {
+      const a = Noise2D.hash(seedOffset + i, 41) * Math.PI * 2;
+      const d = isVolcanic ? (i * r * 0.16) : (Noise2D.hash(seedOffset + i, 53) * r * 0.52);
+      details.push({
+        x: Math.cos(a) * d,
+        y: Math.sin(a) * d,
+        r: r * (isVolcanic ? 0.18 : (0.09 + Noise2D.hash(seedOffset + i, 67) * 0.08))
+      });
+    }
+    return details;
+  }
+
+  function hitsShipHull(ship, px, py, pad = 0) {
+    const vs = State.vs;
     const dx = px - ship.x, dy = py - ship.y;
     const cos = Math.cos(-ship.ang), sin = Math.sin(-ship.ang);
     const lx = dx * cos - dy * sin;
     const ly = dx * sin + dy * cos;
-    const hl = ship.len * 0.52 * shipVisScale() + extraR;
-    const hb = ship.beam * 0.58 * shipVisScale() + extraR;
-    return Math.abs(lx) <= hl && Math.abs(ly) <= hb;
+    const halfL = ship.len * 0.52 * vs + pad;
+    const halfB = ship.beam * 0.56 * vs + pad;
+    return Math.abs(lx) <= halfL && Math.abs(ly) <= halfB;
   }
 
   function findShipAtPoint(px, py, radius = 14, ignoreShip = null) {
@@ -1206,20 +1469,12 @@
   }
 
   function shipVisScale() {
-    // Keep vessels legible on Massive -> Ludicrous oceans
-    const preset = ARENA_PRESETS[Settings.arena] || ARENA_PRESETS.MASSIVE;
-    return clamp(preset.w / 1550, 0.92, 2.35);
+    return State.vs;
   }
 
-  function makeIslandPoly(r) {
-    const pts = [];
-    const n = 12;
-    for (let i = 0; i < n; i++) {
-      const a = (Math.PI * 2 * i) / n;
-      const rr = r * (0.78 + Math.sin(i * 2.3 + r) * 0.14 + Math.random() * 0.16);
-      pts.push({ x: Math.cos(a) * rr, y: Math.sin(a) * rr });
-    }
-    return pts;
+  function getVesselRadius(v) {
+    if (v.hullR) return v.hullR;
+    return v.r || 36 * State.vs;
   }
 
   function addFloat(x, y, text, color = '#fff') {
@@ -1253,8 +1508,16 @@
   const Game = {
     startMatch() {
       const preset = ARENA_PRESETS[Settings.arena] || ARENA_PRESETS.MASSIVE;
+      State.mapSeed = (Date.now() ^ ((Math.random() * 0x7fffffff) | 0)) & 0x7fffffff;
+      Noise2D.setSeed(State.mapSeed);
+
+      const sceneKey = Settings.scene === 'RANDOM' ? pick(SCENE_KEYS) : Settings.scene;
+      State.scene = SEA_SCENES[sceneKey] || SEA_SCENES.TROPICAL;
+
       State.worldW = preset.w;
       State.worldH = preset.h;
+      // Sub-linear entity scale keeps warships crisp while doubled oceans feel truly vast!
+      State.vs = clamp(Math.pow(preset.w / 2200, 0.78) * 1.06, 1.05, 2.75);
       State.round = 1;
       State.turnIdx = 0;
       State.streakCount = 0;
@@ -1265,6 +1528,8 @@
       State.shake = 0;
       State.stormAnim = 0;
       State.chaosTimer = 0;
+      State.lastChaosSec = -1;
+      State.lastRetLbl = '';
       State.aiDelay = 0;
       State.pendingHitResult = false;
       State.hitThisTurnShips.clear();
@@ -1273,6 +1538,7 @@
       State.islands = [];
       State.reefs = [];
       State.bases = [];
+      State.seaFX = [];
       State.mines = [];
       State.crates = [];
       State.buoys = [];
@@ -1284,11 +1550,9 @@
       State.sinkingWrecks = [];
       State.floatTexts = [];
       Particles.clear();
-      document.getElementById('app').classList.remove('chaos-active');
+      if (UI.dom.chaosPill) UI.dom.chaosPill.style.display = 'none';
 
-      const vs = shipVisScale();
-
-      // 1. Players (Honour AI Toggle!)
+      const vs = State.vs;
       const total = Settings.aiEnabled ? Math.max(Settings.humans, Settings.totalPlayers) : Settings.humans;
       State.players = [];
       for (let i = 0; i < total; i++) {
@@ -1313,15 +1577,15 @@
         return true;
       };
 
-      // 2. Player Fortified Island Bases (1 per player, positioned in distinct coastal corners)
+      // 2. Destructible Player Fortified Island Bases (rebuilt automatically over time if destroyed!)
       if (Settings.islandBases) {
         const baseSpots = [
-          { x: State.worldW * 0.14, y: State.worldH * 0.82 },
-          { x: State.worldW * 0.86, y: State.worldH * 0.18 },
-          { x: State.worldW * 0.14, y: State.worldH * 0.18 },
-          { x: State.worldW * 0.86, y: State.worldH * 0.82 }
+          { x: State.worldW * 0.13, y: State.worldH * 0.83 },
+          { x: State.worldW * 0.87, y: State.worldH * 0.17 },
+          { x: State.worldW * 0.13, y: State.worldH * 0.17 },
+          { x: State.worldW * 0.87, y: State.worldH * 0.83 }
         ];
-        const baseR = 40 * vs;
+        const baseR = 46 * vs;
         for (let i = 0; i < State.players.length; i++) {
           const pl = State.players[i];
           const sp = baseSpots[i % 4];
@@ -1331,40 +1595,51 @@
             dark: pl.dark,
             x: sp.x, y: sp.y,
             r: baseR,
-            pts: makeIslandPoly(baseR),
-            charge: 45, // Starts partially charged so players can use it early!
-            turretAng: Math.atan2(State.worldH * 0.5 - sp.y, State.worldW * 0.5 - sp.x)
+            pts: makeIslandPoly(baseR, 100 + i * 17),
+            hp: 5,
+            maxHp: 5,
+            destroyed: false,
+            rebuildT: 0,
+            rebuildMax: 18,
+            charge: 45,
+            turretAng: Math.atan2(State.worldH * 0.5 - sp.y, State.worldW * 0.5 - sp.x),
+            smokeAcc: 0
           });
         }
       }
 
-      // 3. Shot-Blocking Neutral Islands & Ship-Damaging Coral Reefs
+      // 3. Procedural Shot-Blocking Neutral Islands & Ship-Damaging Coral Reefs
       if (Settings.islandsAndReefs) {
+        const isVolc = State.scene.feature === 'lava';
         for (let i = 0; i < preset.islands; i++) {
-          const r = randRange(46, 78) * vs;
-          for (let tries = 0; tries < 60; tries++) {
-            const x = randRange(r + 120 * vs, State.worldW - r - 120 * vs);
-            const y = randRange(r + 100 * vs, State.worldH - r - 100 * vs);
-            if (isClearOfTerrain(x, y, r + 95 * vs)) {
-              State.islands.push({ x, y, r, pts: makeIslandPoly(r) });
+          const r = randRange(62, 118) * vs;
+          for (let tries = 0; tries < 70; tries++) {
+            const x = randRange(r + 140 * vs, State.worldW - r - 140 * vs);
+            const y = randRange(r + 120 * vs, State.worldH - r - 120 * vs);
+            if (isClearOfTerrain(x, y, r + 115 * vs)) {
+              State.islands.push({
+                x, y, r,
+                pts: makeIslandPoly(r, 200 + i * 29),
+                details: makeIslandDetails(r, 400 + i * 31, isVolc)
+              });
               break;
             }
           }
         }
         for (let i = 0; i < preset.reefs; i++) {
-          const r = randRange(42, 70) * vs;
-          for (let tries = 0; tries < 50; tries++) {
-            const x = randRange(r + 80 * vs, State.worldW - r - 80 * vs);
-            const y = randRange(r + 80 * vs, State.worldH - r - 80 * vs);
-            if (isClearOfTerrain(x, y, r + 40 * vs)) {
+          const r = randRange(52, 92) * vs;
+          for (let tries = 0; tries < 55; tries++) {
+            const x = randRange(r + 95 * vs, State.worldW - r - 95 * vs);
+            const y = randRange(r + 95 * vs, State.worldH - r - 95 * vs);
+            if (isClearOfTerrain(x, y, r + 48 * vs)) {
               const rocks = [];
-              for (let k = 0; k < 7; k++) {
+              for (let k = 0; k < 8; k++) {
                 const a = Math.random() * Math.PI * 2;
                 const d = Math.random() * r * 0.65;
                 rocks.push({
                   dx: Math.cos(a) * d, dy: Math.sin(a) * d,
-                  r: randRange(4, 11) * vs,
-                  col: k % 2 === 0 ? '#0d9488' : '#d97706'
+                  r: randRange(5, 13) * vs,
+                  col: k % 2 === 0 ? State.scene.reefA : State.scene.reefB
                 });
               }
               State.reefs.push({ x, y, r, rocks });
@@ -1372,6 +1647,18 @@
             }
           }
         }
+      }
+
+      // Ambient Procedural Sea Scene Drifters (mist wisps, whitecaps, thermal bubbles, ice floes, bioluminescent glints)
+      for (let i = 0; i < 28; i++) {
+        State.seaFX.push({
+          x: Math.random() * State.worldW,
+          y: Math.random() * State.worldH,
+          vx: randRange(8, 22) * vs,
+          vy: randRange(-6, 6) * vs,
+          r: randRange(18, 48) * vs,
+          phase: Math.random() * 6.28
+        });
       }
 
       // 4. Deploy Continuous 360° Blind Fleets
@@ -1436,6 +1723,8 @@
           ang: Math.random() * Math.PI * 2,
           speed: (isKraken ? 38 : 34) * vs,
           r: (isKraken ? 36 : 44) * vs,
+          hullR: (isKraken ? 36 : 48) * vs,
+          turnRate: isKraken ? 2.4 : 1.9,
           hp: isKraken ? 6 : 7,
           maxHp: isKraken ? 6 : 7,
           alive: true,
@@ -1449,10 +1738,12 @@
       resizeCanvas();
       Gfx.bakeOcean(State.worldW, State.worldH);
       this.prepareTurn(0, true);
-      showBanner('OPEN-SEA BLIND FLEETS UNDERWAY — DRAG TO AIM, RELEASE TO FIRE!', 3.0, '#00f0ff');
+      showBanner(`${State.scene.name} (${Settings.arena}) — DRAG TO AIM, RELEASE TO FIRE!`, 3.0, '#00f0ff');
     },
 
     createShip(pl, spec, x, y, ang, isDecoy) {
+      const vs = State.vs;
+      const turnRate = spec.size >= 5 ? 1.55 : (spec.size === 4 ? 1.85 : (spec.size === 3 ? 2.35 : 2.95));
       return {
         uid: nextShipUid++,
         ownerId: pl.id,
@@ -1466,6 +1757,8 @@
         speed: spec.speed,
         len: spec.len,
         beam: spec.beam,
+        hullR: Math.max(spec.len * 0.44, spec.beam * 0.65) * vs,
+        turnRate,
         specName: isDecoy ? '' : spec.specName,
         specDesc: isDecoy ? '' : spec.specDesc,
         specMaxCd: isDecoy ? 0 : spec.specCd,
@@ -1473,8 +1766,9 @@
         x, y, ang,
         turnSeed: Math.random() * 6.28,
         hitsTaken: 0,
-        safeTurns: 0,      // Counts consecutive missed enemy turns for auto-repair!
+        safeTurns: 0,
         reefCd: 0,
+        collisionCd: 0,
         alive: true,
         isDecoy,
         revealT: 0,
@@ -1551,9 +1845,15 @@
       const pl = State.players[State.turnIdx];
       if (!pl || pl.isAI) return;
 
-      // Fingers-Involved: Clicking directly on your OWN Island Base toggles Base Cluster Barrage!
+      // Fingers-Involved: Clicking directly on your OWN intact Island Base toggles Base Cluster Barrage!
       const myBase = this.getPlayerBase(pl.id);
       if (myBase && dist(wx, wy, myBase.x, myBase.y) <= myBase.r * 1.18) {
+        if (myBase.destroyed) {
+          const pct = Math.floor((1 - myBase.rebuildT / myBase.rebuildMax) * 100);
+          addFloat(myBase.x, myBase.y - myBase.r, `REBUILDING ${pct}%`, '#facc15');
+          showBanner(`🏝️ ${pl.name} BASE DESTROYED — REBUILDING (${pct}%)!`, 1.9, '#fb923c');
+          return;
+        }
         if (pl.empLocked) {
           AudioFX.emp();
           showBanner('EMP LOCKED! ISLAND BASE SILOS OFFLINE THIS TURN!', 2.0, '#c084fc');
@@ -1564,7 +1864,7 @@
           AudioFX.flare();
           showBanner(
             State.fireMode === 'BASE_CLUSTER'
-              ? `🏝️ ${pl.name} BASE CLUSTER SILOS ARMED — TAP ANYWHERE TO LAUNCH 8 MISSILES!`
+              ? `🏝️ ${pl.name} BASE SILOS ARMED — HIGH-ARC MISSILES FLY OVER ISLANDS!`
               : 'BASE SILOS DISARMED.',
             2.4, pl.color
           );
@@ -1594,9 +1894,10 @@
         for (let t = 0; t < 60; t++) {
           const x = randRange(100 * vs, State.worldW - 100 * vs);
           const y = randRange(100 * vs, State.worldH - 100 * vs);
-          const hitIsl = State.islands.some(isl => dist(x, y, isl.x, isl.y) < isl.r + 55 * vs);
-          const hitBase = State.bases.some(b => dist(x, y, b.x, b.y) < b.r + 55 * vs);
-          if (!hitIsl && !hitBase) { dx = x; dy = y; break; }
+          if (State.islands.some(isl => dist(x, y, isl.x, isl.y) < isl.r + 56 * vs)) continue;
+          if (State.bases.some(b => dist(x, y, b.x, b.y) < b.r + 56 * vs)) continue;
+          dx = x; dy = y;
+          break;
         }
         const decoy = this.createShip(pl, CORVETTE_SPEC, dx, dy, Math.random() * Math.PI * 2, true);
         decoy.revealT = 1.4;
@@ -1608,9 +1909,12 @@
         showBanner(`👻 ${pl.name} SKIPPED TURN (MAX 3 DECOY SHIPS ACTIVE).`, 2.0, '#94a3b8');
       }
 
-      // Bonus: skipping also boosts Island Base charge by +15%!
+      // Bonus: skipping also boosts intact Island Base charge by +15% (or speeds rebuild by 3s)
       const base = this.getPlayerBase(pl.id);
-      if (base) base.charge = Math.min(100, base.charge + 15);
+      if (base) {
+        if (base.destroyed) base.rebuildT = Math.max(0.5, base.rebuildT - 3.0);
+        else base.charge = Math.min(100, base.charge + 15);
+      }
 
       State.phase = 'ANIMATING';
       State.pendingHitResult = false;
@@ -1623,20 +1927,16 @@
     triggerOvercharge() {
       if (State.mode !== 'PLAYING' || State.phase !== 'SELECT') return;
       const pl = State.players[State.turnIdx];
-      if (!pl || pl.isAI || pl.overcharged) return;
-      if (pl.empLocked) {
-        AudioFX.emp();
-        showBanner('EMP LOCKED! CANNOT OVERCHARGE THIS TURN!', 2.0, '#c084fc');
-        return;
-      }
+      if (!pl || pl.isAI || pl.overcharged || pl.empLocked) return;
+
       pl.overcharged = true;
-      AudioFX.upgrade();
-      showBanner(`🎯 ${pl.name} OVERCHARGING MEGA SALVO — BOUNTY ACTIVE!`, 2.6, '#facc15');
+      AudioFX.railgun();
+      showBanner(`🎯 BOUNTY! ${pl.name} IS OVERCHARGING A MEGA STORM FOR NEXT TURN!`, 2.6, '#facc15');
       State.phase = 'ANIMATING';
       State.pendingHitResult = false;
       setTimeout(() => {
         if (State.mode === 'PLAYING' && State.phase === 'ANIMATING') this.finishShotSequence();
-      }, 780);
+      }, 720);
       UI.syncAll();
     },
 
@@ -1645,53 +1945,53 @@
       State.pendingHitResult = false;
       State.hitThisTurnShips.clear();
       const vs = shipVisScale();
-
-      // IMPORTANT: Firing ship does NOT become visible — ONLY the weapon launch flash & projectile appear!
       const sx = ship.x, sy = ship.y;
 
-      // 1. Island Base Cluster Missile Barrage (8 missiles from player's fortified Island Base!)
+      // 1. Island Base High-Altitude Cluster Missile Barrage (8 missiles soar OVER islands!)
       const myBase = this.getPlayerBase(pl.id);
-      if (State.fireMode === 'BASE_CLUSTER' && myBase && myBase.charge >= 100 && !pl.empLocked) {
+      if (State.fireMode === 'BASE_CLUSTER' && myBase && !myBase.destroyed && myBase.charge >= 100 && !pl.empLocked) {
         myBase.charge = 0;
         myBase.turretAng = Math.atan2(ty - myBase.y, tx - myBase.x);
         State.fireMode = 'AUTO';
         AudioFX.missile();
-        Particles.ring(myBase.x, myBase.y, pl.color, 260, 0.65, 14);
-        showBanner(`🏝️ ${pl.name} ISLAND BASE LAUNCHES 8 CLUSTER MISSILES!`, 2.6, pl.color);
-        const spreadR = 115 * vs;
+        Particles.ring(myBase.x, myBase.y, pl.color, 280 * vs, 0.65, 16 * vs);
+        showBanner(`🏝️ ${pl.name} ISLAND BASE FIRES 8 HIGH-ARC MISSILES OVER ISLANDS!`, 2.6, pl.color);
+        const spreadR = 135 * vs;
         for (let i = 0; i < 8; i++) {
           const a = (Math.PI * 2 * i) / 8 + Math.random() * 0.35;
-          const r = i === 0 ? 0 : randRange(36, spreadR);
-          const nx = clamp(tx + Math.cos(a) * r, 24, State.worldW - 24);
-          const ny = clamp(ty + Math.sin(a) * r, 24, State.worldH - 24);
+          const r = i === 0 ? 0 : randRange(40, spreadR);
+          const nx = clamp(tx + Math.cos(a) * r, 28, State.worldW - 28);
+          const ny = clamp(ty + Math.sin(a) * r, 28, State.worldH - 28);
           this.spawnProjectile({
             kind: 'missile', ownerId: pl.id, ship: null, fromBaseId: pl.id,
+            highAltitude: true,
             x: myBase.x, y: myBase.y, tx: nx, ty: ny,
-            speed: (620 + Math.random() * 140) * vs, color: pl.color, delay: i * 0.075,
-            blastR: 46 * vs
+            speed: (680 + Math.random() * 140) * vs, color: pl.color, delay: i * 0.075,
+            blastR: 52 * vs
           });
         }
         UI.syncAll();
         return;
       }
 
-      // 2. Overcharged Mega Salvo
+      // 2. Overcharged Mega Salvo (high-arc orbital strikes!)
       if (pl.overcharged) {
         pl.overcharged = false;
         AudioFX.railgun();
-        Particles.ring(sx, sy, '#facc15', 180, 0.45, 8);
+        Particles.ring(sx, sy, '#facc15', 180 * vs, 0.45, 8 * vs);
         showBanner(`⚡ ${pl.name} UNLEASHES OVERCHARGE CLUSTER STORM!`, 2.5, '#facc15');
-        const spreadR = 95 * vs;
+        const spreadR = 110 * vs;
         for (let i = 0; i < 7; i++) {
           const a = (Math.PI * 2 * i) / 7;
           const r = i === 0 ? 0 : spreadR;
           this.spawnProjectile({
             kind: 'mega', ownerId: pl.id, ship, fromBaseId: -1,
+            highAltitude: true,
             x: sx, y: sy,
             tx: clamp(tx + Math.cos(a) * r, 20, State.worldW - 20),
             ty: clamp(ty + Math.sin(a) * r, 20, State.worldH - 20),
-            speed: 680 * vs, color: '#facc15', delay: i * 0.06,
-            blastR: 52 * vs, pierceArmour: true
+            speed: 740 * vs, color: '#facc15', delay: i * 0.06,
+            blastR: 56 * vs, pierceArmour: true
           });
         }
         UI.syncAll();
@@ -1716,6 +2016,7 @@
           AudioFX.flare();
           const fR = 135 * vs;
           State.flares.push({ x: tx, y: ty, r: fR, ownerId: pl.id, roundsLeft: 2 });
+          Gfx.fogDirty = true;
           Particles.ring(tx, ty, '#facc15', 240, 0.65, 10);
           showBanner(`🔦 ${pl.name} LIT FLARE SPOTLIGHT — EXPOSED FOR 1 ROUND!`, 2.5, '#facc15');
           setTimeout(() => this.finishShotSequence(), 850);
@@ -1867,28 +2168,44 @@
       AudioFX.railgun();
       State.shake = Math.max(State.shake, 10);
 
+      // Anchor beam strictly to the selected firing ship's exact bow muzzle & show directional origin flare!
       const ang = Math.atan2(ty - ship.y, tx - ship.x);
-      const maxLen = Math.max(dist(ship.x, ship.y, tx, ty) + 220 * vs, State.worldW * 0.65);
-      let ex = clamp(ship.x + Math.cos(ang) * maxLen, 0, State.worldW);
-      let ey = clamp(ship.y + Math.sin(ang) * maxLen, 0, State.worldH);
+      const bowDist = ship.len * 0.46 * vs;
+      const sx = clamp(ship.x + Math.cos(ang) * bowDist, 8, State.worldW - 8);
+      const sy = clamp(ship.y + Math.sin(ang) * bowDist, 8, State.worldH - 8);
 
-      // Islands block Rail Gun Lasers!
-      const block = findBlockingIsland(ship.x, ship.y, ex, ey, -1);
+      const aimDist = dist(sx, sy, tx, ty);
+      const maxLen = Math.max(aimDist + 240 * vs, State.worldW * 0.48);
+      let ex = clamp(sx + Math.cos(ang) * maxLen, 0, State.worldW);
+      let ey = clamp(sy + Math.sin(ang) * maxLen, 0, State.worldH);
+
+      // Clear directional muzzle flash at the true laser origin (ship hull stays cloaked in fog!)
+      Particles.ring(sx, sy, pl.color, 210 * vs, 0.42, 10 * vs);
+      Particles.burst(sx, sy, '#fef08a', 12, 140 * vs, 2, 4 * vs);
+
+      // Solid neutral islands block lasers; enemy Island Bases absorb the laser & take damage!
+      let hitBase = null;
+      const block = findBlockingIsland(sx, sy, ex, ey, pl.id);
       if (block) {
         ex = block.x; ey = block.y;
-        AudioFX.rockHit();
-        Particles.burst(ex, ey, '#cbd5e1', 16, 150 * vs, 0, 4.5 * vs);
-        addFloat(ex, ey - 18 * vs, '🏝️ LASER BLOCKED BY ISLAND!', '#fde68a');
+        if (block.isBase) {
+          hitBase = block.obj;
+        } else {
+          AudioFX.rockHit();
+          Particles.burst(ex, ey, '#cbd5e1', 16, 150 * vs, 0, 4.5 * vs);
+          addFloat(ex, ey - 18 * vs, '🏝️ LASER BLOCKED BY ISLAND!', '#fde68a');
+        }
       }
 
       State.projectiles.push({
         kind: 'railbeam', ownerId: pl.id, ship,
-        sx: ship.x, sy: ship.y, tx: ex, ty: ey,
+        sx, sy, tx: ex, ty: ey, ang,
+        hitBase,
         withClusterEnd: withClusterEnd && !block,
         clusterX: tx, clusterY: ty,
-        t: 0, dur: 0.50, delay: 0, resolved: false, color: pl.color
+        t: 0, dur: 0.56, travelDur: 0.14, delay: 0, resolved: false, color: pl.color
       });
-      showBanner(`⚡ ${pl.name} FIRES PIERCING RAIL GUN LASER!`, 2.2, pl.color);
+      showBanner(`⚡ ${pl.name} ${ship.name.toUpperCase()} FIRES RAIL GUN LASER!`, 2.2, pl.color);
     },
 
     fireClusterBomb(pl, ship, tx, ty, count = 4) {
@@ -1961,12 +2278,11 @@
        ========================================================================= */
     triggerChaosMode(reasonText) {
       if (!Settings.chaosOnSink) return;
-      const vs = shipVisScale();
+      const vs = State.vs;
       State.chaosTimer = Math.max(State.chaosTimer, 10.5);
       State.chaosScatterCd = 1.4;
       AudioFX.chaos();
       State.shake = Math.max(State.shake, 13);
-      document.getElementById('app').classList.add('chaos-active');
       showBanner(`🌋 CHAOS MODE! ${reasonText} — HIGH SPEED & ROGUE BARRAGES!`, 3.2, '#ff2e55');
 
       // Drop a bonus chaos crate in open water
@@ -2057,11 +2373,21 @@
 
         // CARRIER SPECIAL ABILITY: Splits into TWO smaller fast Escort Corvettes!
         if (ship.key === 'carrier' && victimPl) {
-          const splitOff = 38 * vs;
+          const splitOff = 44 * vs;
+          const safeCorv = (cx, cy) => {
+            const pad = CORVETTE_SPEC.len * 0.45 * vs;
+            if (cx < pad || cy < pad || cx > State.worldW - pad || cy > State.worldH - pad) return false;
+            for (const isl of State.islands) if (distSq(cx, cy, isl.x, isl.y) < (isl.r + pad + 10 * vs) ** 2) return false;
+            for (const b of State.bases) if (distSq(cx, cy, b.x, b.y) < (b.r + pad + 10 * vs) ** 2) return false;
+            return true;
+          };
           for (const side of [-1, 1]) {
             const ang = ship.ang + side * 0.78;
-            const cx = clamp(ship.x + Math.cos(ang) * splitOff, 60 * vs, State.worldW - 60 * vs);
-            const cy = clamp(ship.y + Math.sin(ang) * splitOff, 60 * vs, State.worldH - 60 * vs);
+            let cx = clamp(ship.x + Math.cos(ang) * splitOff, 60 * vs, State.worldW - 60 * vs);
+            let cy = clamp(ship.y + Math.sin(ang) * splitOff, 60 * vs, State.worldH - 60 * vs);
+            if (!safeCorv(cx, cy)) {
+              cx = ship.x; cy = ship.y;
+            }
             const corv = this.createShip(victimPl, CORVETTE_SPEC, cx, cy, ang, false);
             corv.revealT = 2.0;
             State.ships.push(corv);
@@ -2086,28 +2412,74 @@
       return countedEnemyHit;
     },
 
+    damageBase(base, attackerId, hitX, hitY, dmg = 1) {
+      if (!base || base.destroyed) return false;
+      const vs = shipVisScale();
+      const attacker = attackerId >= 0 ? State.players[attackerId] : null;
+      const ownerPl = State.players[base.ownerId];
+
+      base.hp = Math.max(0, base.hp - dmg);
+      AudioFX.hit();
+      State.shake = Math.max(State.shake, 9);
+      Particles.burst(hitX, hitY, '#fb923c', 22, 185 * vs, 0, 4.8 * vs);
+      Particles.ring(hitX, hitY, base.color, 210 * vs, 0.55, 12 * vs);
+      Particles.smokePlume(hitX, hitY, 1.4 * vs);
+
+      if (attacker && base.ownerId !== attackerId) {
+        this.registerHitUpgrade(attacker, hitX, hitY);
+        State.pendingHitResult = true;
+      }
+
+      if (base.hp <= 0) {
+        base.destroyed = true;
+        base.charge = 0;
+        base.rebuildT = base.rebuildMax;
+        AudioFX.sink();
+        State.shake = 15;
+        Particles.burst(base.x, base.y, '#facc15', 42, 260 * vs, 0, 5.5 * vs);
+        Particles.burst(base.x, base.y, '#ff2e55', 24, 190 * vs, 2, 5 * vs);
+        Particles.ring(base.x, base.y, '#ff2e55', 320 * vs, 0.80, 14 * vs);
+        addFloat(base.x, base.y - 20 * vs, `💥 P${base.ownerId + 1} BASE DESTROYED!`, '#ff2e55');
+        showBanner(`💥 ${ownerPl ? ownerPl.name : 'PLAYER'} ISLAND BASE DESTROYED! REBUILDING OVER TIME...`, 2.8, '#ff2e55');
+        if (State.turnIdx === base.ownerId && State.fireMode === 'BASE_CLUSTER') State.fireMode = 'AUTO';
+      } else {
+        addFloat(hitX, hitY - 18 * vs, `🏝️ BASE HIT (${base.hp}/${base.maxHp})`, '#facc15');
+      }
+      UI.syncAll();
+      return true;
+    },
+
     resolveImpact(x, y, ownerId, blastR, opts = {}) {
       const vs = shipVisScale();
-      const hitRadius = blastR || 40 * vs;
+      const hitRadius = blastR || 44 * vs;
       addReveal(x, y, hitRadius * 1.45, 1.9);
       let anyHit = false;
+
+      // 0. Enemy Player Island Bases (can be bombarded and destroyed!)
+      for (const b of State.bases) {
+        if (b.destroyed) continue;
+        if (ownerId >= 0 && b.ownerId === ownerId && !opts.isMineChain) continue;
+        if (dist(b.x, b.y, x, y) <= b.r + hitRadius * 0.65) {
+          if (this.damageBase(b, ownerId, x, y, opts.pierceArmour ? 2 : 1)) anyHit = true;
+        }
+      }
 
       // 1. Supply Crates
       for (const cr of State.crates) {
         if (cr.alive && dist(cr.x, cr.y, x, y) <= cr.r + hitRadius * 0.75) {
           cr.alive = false;
           AudioFX.flare();
-          Particles.burst(cr.x, cr.y, '#facc15', 18, 155 * vs, 0, 4 * vs);
-          Particles.ring(cr.x, cr.y, '#facc15', 180, 0.52, 8);
-          const pl = State.players[ownerId];
-          if (pl) {
+          Particles.burst(cr.x, cr.y, '#facc15', 16, 150 * vs, 0, 4 * vs);
+          Particles.ring(cr.x, cr.y, '#facc15', 180 * vs, 0.5, 10 * vs);
+          const attacker = ownerId >= 0 ? State.players[ownerId] : null;
+          if (attacker) {
             const pKey = pick(POWERUP_KEYS);
-            if (pl.powerups.length < 3) pl.powerups.push(pKey);
-            else pl.powerups[0] = pKey;
+            if (attacker.powerups.length < 3) attacker.powerups.push(pKey);
             const sp = POWERUP_SPECS[pKey];
-            addFloat(cr.x, cr.y, `${sp.icon} ${sp.label}!`, '#facc15');
-            showBanner(`${pl.name} COLLECTED CRATE: ${sp.icon} ${sp.label}!`, 2.4, '#facc15');
+            addFloat(cr.x, cr.y - 16 * vs, `${sp.icon} ${sp.label}!`, '#facc15');
+            showBanner(`📦 ${attacker.name} CLAIMED ${sp.icon} ${sp.label}!`, 2.2, '#facc15');
           }
+          anyHit = true;
         }
       }
 
@@ -2260,19 +2632,22 @@
 
       for (const s of State.ships) if (s.specCd > 0) s.specCd--;
       for (let i = State.flares.length - 1; i >= 0; i--) {
-        if (--State.flares[i].roundsLeft <= 0) State.flares.splice(i, 1);
+        if (--State.flares[i].roundsLeft <= 0) {
+          State.flares.splice(i, 1);
+          Gfx.fogDirty = true;
+        }
       }
-      for (let i = State.buoys.length - 1; i >= 0; i--) {
-        if (--State.buoys[i].roundsLeft <= 0) State.buoys.splice(i, 1);
-      }
-
-      // Charge all Player Island Bases (+24% per round; +40% during Chaos Mode!)
+      // Charge intact Player Island Bases (+24% per round; +40% during Chaos Mode!) & boost rebuilds
       const chargeAmt = State.chaosTimer > 0 ? 40 : 24;
       for (const b of State.bases) {
+        if (b.destroyed) {
+          b.rebuildT = Math.max(0.2, b.rebuildT - 3.5);
+          continue;
+        }
         const wasReady = b.charge >= 100;
         b.charge = Math.min(100, b.charge + chargeAmt);
         if (!wasReady && b.charge >= 100) {
-          Particles.ring(b.x, b.y, b.color, 200, 0.6, 12);
+          Particles.ring(b.x, b.y, b.color, 200 * State.vs, 0.6, 12 * State.vs);
         }
       }
 
@@ -2327,15 +2702,30 @@
 
     triggerStormSurge() {
       const ang = Math.random() * Math.PI * 2;
-      const push = 95 * shipVisScale();
+      const vs = State.vs;
+      const push = 95 * vs;
       State.stormAnim = 1.6;
       AudioFX.storm();
       State.shake = Math.max(State.shake, 9);
       for (const s of State.ships) {
         if (!s.alive) continue;
-        const nx = clamp(s.x + Math.cos(ang) * push, 45, State.worldW - 45);
-        const ny = clamp(s.y + Math.sin(ang) * push, 45, State.worldH - 45);
-        if (!State.islands.some(isl => dist(nx, ny, isl.x, isl.y) < isl.r + 32)) {
+        const hr = getVesselRadius(s);
+        const nx = clamp(s.x + Math.cos(ang) * push, hr + 12 * vs, State.worldW - hr - 12 * vs);
+        const ny = clamp(s.y + Math.sin(ang) * push, hr + 12 * vs, State.worldH - hr - 12 * vs);
+        let blocked = false;
+        for (let i = 0; i < State.islands.length; i++) {
+          const isl = State.islands[i];
+          const minD = isl.r + hr + 10 * vs;
+          if (distSq(nx, ny, isl.x, isl.y) < minD * minD) { blocked = true; break; }
+        }
+        if (!blocked) {
+          for (let i = 0; i < State.bases.length; i++) {
+            const b = State.bases[i];
+            const minD = b.r + hr + 10 * vs;
+            if (distSq(nx, ny, b.x, b.y) < minD * minD) { blocked = true; break; }
+          }
+        }
+        if (!blocked) {
           s.x = nx; s.y = ny;
         }
         s.ang += randRange(-0.55, 0.55);
@@ -2350,18 +2740,19 @@
       const pl = State.players[State.turnIdx];
       if (!pl || !pl.isAI || State.phase !== 'SELECT') return;
 
+      const vs = shipVisScale();
       const myShips = this.getAlivePlayerShips(pl.id);
       if (!myShips.length) { this.advanceTurn(); return; }
 
       const ship = myShips.find(s => s.specCd <= 0 && !pl.empLocked) || pick(myShips);
-      State.selectedShipId = ship.uid;
-      const vs = shipVisScale();
-
-      // Gather public target clues (burning smoke trails, flared ships, sonar zones, crates, bosses)
+      // Gather public target clues (burning smoke trails, flared ships, enemy intact bases, sonar zones, crates, bosses)
       const hot = [];
       for (const s of State.ships) {
         if (!s.alive || s.ownerId === pl.id) continue;
         if (s.hitsTaken > 0 || isShipVisible(s)) hot.push({ x: s.x, y: s.y, p: 12 });
+      }
+      for (const b of State.bases) {
+        if (!b.destroyed && b.ownerId !== pl.id && b.charge >= 65) hot.push({ x: b.x, y: b.y, p: 10 });
       }
       for (const b of State.bosses) {
         if (b.alive && b.revealT > 0) hot.push({ x: b.x, y: b.y, p: 8 });
@@ -2384,9 +2775,9 @@
         ty = randRange(80 * vs, State.worldH - 80 * vs);
       }
 
-      // Use charged Island Base when ready!
+      // Use charged intact Island Base when ready!
       const myBase = this.getPlayerBase(pl.id);
-      if (myBase && myBase.charge >= 100 && !pl.empLocked) {
+      if (myBase && !myBase.destroyed && myBase.charge >= 100 && !pl.empLocked) {
         State.fireMode = 'BASE_CLUSTER';
       } else if (pl.powerups.length > 0 && Math.random() < 0.40) {
         State.fireMode = pl.powerups[0];
@@ -2401,7 +2792,8 @@
 
     triggerVictory(winner) {
       State.mode = 'VICTORY';
-      document.getElementById('app').classList.remove('chaos-active');
+      State.chaosTimer = 0;
+      if (UI.dom.chaosPill) UI.dom.chaosPill.style.display = 'none';
       AudioFX.win();
       UI.dom.vicTitle.textContent = winner
         ? `${winner.name} RULES THE OPEN SEAS! 🏆`
@@ -2427,73 +2819,201 @@
      12. CONTINUOUS 60 FPS OPEN-SEA SIMULATION LOOP
      ========================================================================= */
   function steerFreeVessel(v, dt, speedMult, vs, avoidReefs = false) {
+    const hullR = getVesselRadius(v);
+    const fx = Math.cos(v.ang), fy = Math.sin(v.ang);
+
     // Gentle organic meandering curve in any 360° direction
-    v.ang += Math.sin(State.time * 0.55 + v.turnSeed) * 0.34 * dt;
+    const wander = Math.sin(State.time * 0.55 + v.turnSeed) * 0.28;
+    let steerX = fx - fy * wander;
+    let steerY = fy + fx * wander;
 
-    // Soft ocean border steering
-    const margin = 78 * vs;
-    let steerX = Math.cos(v.ang), steerY = Math.sin(v.ang);
-    if (v.x < margin) steerX += (margin - v.x) * 0.04;
-    if (v.x > State.worldW - margin) steerX -= (v.x - (State.worldW - margin)) * 0.04;
-    if (v.y < margin) steerY += (margin - v.y) * 0.04;
-    if (v.y > State.worldH - margin) steerY -= (v.y - (State.worldH - margin)) * 0.04;
+    // Smooth ocean border avoidance with tangential corner turn (no edge pinning or nose clipping)
+    const margin = hullR + 68 * vs;
+    if (v.x < margin) {
+      const f = (margin - v.x) / margin;
+      steerX += 2.6 * f;
+      steerY += (fy >= 0 ? 1 : -1) * 0.85 * f;
+    } else if (v.x > State.worldW - margin) {
+      const f = (v.x - (State.worldW - margin)) / margin;
+      steerX -= 2.6 * f;
+      steerY += (fy >= 0 ? 1 : -1) * 0.85 * f;
+    }
+    if (v.y < margin) {
+      const f = (margin - v.y) / margin;
+      steerY += 2.6 * f;
+      steerX += (fx >= 0 ? 1 : -1) * 0.85 * f;
+    } else if (v.y > State.worldH - margin) {
+      const f = (v.y - (State.worldH - margin)) / margin;
+      steerY -= 2.6 * f;
+      steerX += (fx >= 0 ? 1 : -1) * 0.85 * f;
+    }
 
-    // Smooth Island & Base avoidance
+    // Tangential + radial obstacle steering helper (prevents head-on 180° spinning/oscillation!)
+    const steerAround = (ox, oy, obsR, lookahead, weight) => {
+      const dx = v.x - ox, dy = v.y - oy;
+      const minD = obsR + hullR + lookahead;
+      const d2 = dx * dx + dy * dy;
+      if (d2 >= minD * minD || d2 < 0.01) return;
+      const d = Math.sqrt(d2);
+      const rx = dx / d, ry = dy / d;
+      const t = (minD - d) / minD;
+      // Pick consistent tangent side aligned with current heading so vessels carve smoothly around
+      const cross = fx * ry - fy * rx;
+      const tSign = cross >= 0 ? -1 : 1;
+      const tx = -ry * tSign, ty = rx * tSign;
+      steerX += (rx * 1.45 + tx * 2.1) * t * weight;
+      steerY += (ry * 1.45 + ty * 2.1) * t * weight;
+    };
+
     for (let i = 0; i < State.islands.length; i++) {
       const isl = State.islands[i];
-      const dx = v.x - isl.x, dy = v.y - isl.y;
-      const d = Math.hypot(dx, dy);
-      const minD = isl.r + 58 * vs;
-      if (d < minD && d > 0.1) {
-        const push = ((minD - d) / minD) * 3.8;
-        steerX += (dx / d) * push;
-        steerY += (dy / d) * push;
-      }
+      steerAround(isl.x, isl.y, isl.r, 56 * vs, 2.2);
     }
     for (let i = 0; i < State.bases.length; i++) {
       const b = State.bases[i];
-      const dx = v.x - b.x, dy = v.y - b.y;
-      const d = Math.hypot(dx, dy);
-      const minD = b.r + 54 * vs;
-      if (d < minD && d > 0.1) {
-        const push = ((minD - d) / minD) * 3.8;
-        steerX += (dx / d) * push;
-        steerY += (dy / d) * push;
-      }
+      steerAround(b.x, b.y, b.r, 52 * vs, 2.2);
     }
 
-    // Subtle reef avoidance (so ships can still get pushed/cornered onto reefs!)
+    // Skirting coral reefs smoothly unless pushed by storms or crowded fleet traffic
     if (avoidReefs) {
       for (let i = 0; i < State.reefs.length; i++) {
         const rf = State.reefs[i];
-        const dx = v.x - rf.x, dy = v.y - rf.y;
-        const d = Math.hypot(dx, dy);
-        if (d < rf.r + 22 * vs && d > 0.1) {
-          steerX += (dx / d) * 0.65;
-          steerY += (dy / d) * 0.65;
-        }
+        steerAround(rf.x, rf.y, rf.r, 24 * vs, 0.95);
       }
     }
 
-    const desiredAng = Math.atan2(steerY, steerX);
-    let diff = desiredAng - v.ang;
-    while (diff > Math.PI) diff -= Math.PI * 2;
-    while (diff < -Math.PI) diff += Math.PI * 2;
-    v.ang += diff * Math.min(1, dt * 2.8);
+    // Guard against near-zero cancelled steering vector
+    if (steerX * steerX + steerY * steerY > 0.0004) {
+      const desiredAng = Math.atan2(steerY, steerX);
+      let diff = desiredAng - v.ang;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      const maxTurn = (v.turnRate || 2.3) * dt;
+      v.ang += clamp(diff, -maxTurn, maxTurn);
+    }
 
     const step = v.speed * speedMult * dt;
-    v.x = clamp(v.x + Math.cos(v.ang) * step, 24 * vs, State.worldW - 24 * vs);
-    v.y = clamp(v.y + Math.sin(v.ang) * step, 24 * vs, State.worldH - 24 * vs);
+    const edgePad = hullR * 0.85;
+    v.x = clamp(v.x + Math.cos(v.ang) * step, edgePad, State.worldW - edgePad);
+    v.y = clamp(v.y + Math.sin(v.ang) * step, edgePad, State.worldH - edgePad);
 
-    // Hard safety push outside solid islands
+    // Hard collision pushback against BOTH neutral Islands AND Player Island Bases
+    const resolveHardCircle = (ox, oy, obsR) => {
+      const dx = v.x - ox, dy = v.y - oy;
+      const hardR = obsR + hullR * 0.78;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < hardR * hardR && d2 > 0.0001) {
+        const d = Math.sqrt(d2);
+        const rx = dx / d, ry = dy / d;
+        v.x = clamp(ox + rx * hardR, edgePad, State.worldW - edgePad);
+        v.y = clamp(oy + ry * hardR, edgePad, State.worldH - edgePad);
+        // Gently align heading along shoreline tangent so the vessel glides free cleanly
+        const dot = Math.cos(v.ang) * rx + Math.sin(v.ang) * ry;
+        if (dot < 0) {
+          const cross = Math.cos(v.ang) * ry - Math.sin(v.ang) * rx;
+          const tSign = cross >= 0 ? -1 : 1;
+          v.ang = Math.atan2(rx * tSign, -ry * tSign);
+        }
+      }
+    };
+
     for (let i = 0; i < State.islands.length; i++) {
       const isl = State.islands[i];
-      const dx = v.x - isl.x, dy = v.y - isl.y;
-      const d = Math.hypot(dx, dy);
-      const hardR = isl.r + 24 * vs;
-      if (d < hardR && d > 0.01) {
-        v.x = isl.x + (dx / d) * hardR;
-        v.y = isl.y + (dy / d) * hardR;
+      resolveHardCircle(isl.x, isl.y, isl.r);
+    }
+    for (let i = 0; i < State.bases.length; i++) {
+      const b = State.bases[i];
+      resolveHardCircle(b.x, b.y, b.r);
+    }
+  }
+
+  // Solid Ship-to-Ship Collision Detection (3-circle keel capsules: zero sailing over each other + hull collision damage!)
+  function resolveShipCollisions(dt, vs) {
+    const ships = State.ships;
+    const n = ships.length;
+
+    const resolvePair = (a, b) => {
+      // Quick broadphase circle reject
+      const broadR = a.hullR + b.hullR + 10 * vs;
+      const bdx = b.x - a.x, bdy = b.y - a.y;
+      if (bdx * bdx + bdy * bdy > broadR * broadR) return;
+
+      // Test 3 keel-aligned collision spheres per ship (bow, midship, stern) so elongated hulls never overlap!
+      const ca = Math.cos(a.ang), sa = Math.sin(a.ang);
+      const cb = Math.cos(b.ang), sb = Math.sin(b.ang);
+      const aOff = a.len * 0.28 * vs, aRad = a.beam * 0.48 * vs;
+      const bOff = b.len * 0.28 * vs, bRad = b.beam * 0.48 * vs;
+      const minD = aRad + bRad;
+      const minD2 = minD * minD;
+
+      let deepest = 0, hitNx = 1, hitNy = 0, hitX = (a.x + b.x) * 0.5, hitY = (a.y + b.y) * 0.5;
+      for (let ka = -1; ka <= 1; ka++) {
+        const ax = a.x + ca * aOff * ka, ay = a.y + sa * aOff * ka;
+        for (let kb = -1; kb <= 1; kb++) {
+          const bx = b.x + cb * bOff * kb, by = b.y + sb * bOff * kb;
+          const dx = bx - ax, dy = by - ay;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < minD2) {
+            const d = Math.sqrt(d2) || 0.001;
+            const pen = minD - d;
+            if (pen > deepest) {
+              deepest = pen;
+              hitNx = dx / d; hitNy = dy / d;
+              hitX = (ax + bx) * 0.5; hitY = (ay + by) * 0.5;
+            }
+          }
+        }
+      }
+
+      if (deepest <= 0) return;
+
+      // 1. Hard positional separation (mass-weighted by ship size) so vessels NEVER sail through each other
+      const totalMass = a.size + b.size;
+      const shareA = b.size / totalMass;
+      const shareB = a.size / totalMass;
+      const sep = deepest + 2.5 * vs;
+      a.x = clamp(a.x - hitNx * sep * shareA, a.hullR * 0.85, State.worldW - a.hullR * 0.85);
+      a.y = clamp(a.y - hitNy * sep * shareA, a.hullR * 0.85, State.worldH - a.hullR * 0.85);
+      b.x = clamp(b.x + hitNx * sep * shareB, b.hullR * 0.85, State.worldW - b.hullR * 0.85);
+      b.y = clamp(b.y + hitNy * sep * shareB, b.hullR * 0.85, State.worldH - b.hullR * 0.85);
+
+      // 2. Deflect headings away from collision normal so they veer apart cleanly
+      const awayA = Math.atan2(-hitNy, -hitNx);
+      const awayB = Math.atan2(hitNy, hitNx);
+      const steerAway = (s, tgt) => {
+        let diff = tgt - s.ang;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        s.ang += clamp(diff, -0.95, 0.95);
+      };
+      steerAway(a, awayA);
+      steerAway(b, awayB);
+
+      // 3. Collision Damage & Crash Feedback (respecting 2.4s collision cooldown per ship)
+      if (a.collisionCd <= 0 || b.collisionCd <= 0) {
+        AudioFX.rockHit();
+        Particles.burst(hitX, hitY, '#facc15', 14, 145 * vs, 0, 4 * vs);
+        Particles.ring(hitX, hitY, '#fb923c', 165 * vs, 0.45, 9 * vs);
+        addFloat(hitX, hitY - 18 * vs, '💥 COLLISION!', '#fb923c');
+
+        if (a.collisionCd <= 0) {
+          a.collisionCd = 2.4;
+          Game.damageShip(a, b.ownerId !== a.ownerId ? b.ownerId : -1, hitX, hitY, {});
+        }
+        if (b.alive && b.collisionCd <= 0) {
+          b.collisionCd = 2.4;
+          Game.damageShip(b, a.ownerId !== b.ownerId ? a.ownerId : -1, hitX, hitY, {});
+        }
+      }
+    };
+
+    for (let i = 0; i < n; i++) {
+      const a = ships[i];
+      if (!a.alive) continue;
+      for (let j = i + 1; j < n; j++) {
+        const b = ships[j];
+        if (!b.alive) continue;
+        resolvePair(a, b);
       }
     }
   }
@@ -2509,77 +3029,120 @@
 
     Particles.update(dt);
 
+    const vs = State.vs;
     for (let i = State.floatTexts.length - 1; i >= 0; i--) {
       const f = State.floatTexts[i];
-      f.y -= 34 * shipVisScale() * dt;
+      f.y -= 34 * vs * dt;
       f.life -= dt;
       if (f.life <= 0) State.floatTexts.splice(i, 1);
     }
 
-    if (State.mode !== 'PLAYING') return;
-    const vs = shipVisScale();
+    // Drift procedural ambient seaFX smoothly across the ocean
+    for (let i = 0; i < State.seaFX.length; i++) {
+      const fx = State.seaFX[i];
+      fx.x += fx.vx * dt;
+      fx.y += fx.vy * dt;
+      if (fx.x > State.worldW + fx.r) fx.x = -fx.r;
+      if (fx.y < -fx.r) fx.y = State.worldH + fx.r;
+      if (fx.y > State.worldH + fx.r) fx.y = -fx.r;
+    }
 
-    // Chaos Mode countdown & rogue scatter splashes
+    if (State.mode !== 'PLAYING') return;
+
+    // Chaos Mode countdown & dirty-checked HUD update (1 DOM write/sec)
     if (State.chaosTimer > 0) {
       State.chaosTimer = Math.max(0, State.chaosTimer - dt);
-      UI.dom.chaosPill.style.display = 'inline-flex';
-      UI.dom.chaosPill.textContent = `🌋 CHAOS ${Math.ceil(State.chaosTimer)}s`;
+      const sec = Math.ceil(State.chaosTimer);
+      if (sec !== State.lastChaosSec) {
+        State.lastChaosSec = sec;
+        if (sec > 0) {
+          UI.dom.chaosPill.style.display = 'inline-flex';
+          UI.dom.chaosPill.textContent = `🌋 CHAOS ${sec}s`;
+        } else {
+          UI.dom.chaosPill.style.display = 'none';
+        }
+      }
       State.chaosScatterCd -= dt;
       if (State.chaosScatterCd <= 0) {
         State.chaosScatterCd = 2.1;
         const rx = randRange(80 * vs, State.worldW - 80 * vs);
         const ry = randRange(80 * vs, State.worldH - 80 * vs);
-        Particles.ring(rx, ry, '#ff2e55', 220, 0.55, 8);
+        Particles.ring(rx, ry, '#ff2e55', 220 * vs, 0.55, 8 * vs);
         Particles.burst(rx, ry, '#fb923c', 12, 140 * vs, 0, 4 * vs);
-        // Rogue chaos geyser can damage any ship caught directly in the blast
         const victim = findShipAtPoint(rx, ry, 28 * vs);
         if (victim) Game.damageShip(victim, -1, rx, ry, {});
       }
-      if (State.chaosTimer <= 0) {
-        document.getElementById('app').classList.remove('chaos-active');
-        UI.dom.chaosPill.style.display = 'none';
-      }
+    } else if (State.lastChaosSec !== 0) {
+      State.lastChaosSec = 0;
+      UI.dom.chaosPill.style.display = 'none';
     }
 
-    // Passive Island Base Charge over time
-    const baseTrickle = State.chaosTimer > 0 ? 3.5 : 1.4;
+    // Passive Island Base Charging & Automatic Rebuilding Over Time
+    const baseTrickle = State.chaosTimer > 0 ? 3.5 : 1.5;
     for (const b of State.bases) {
-      if (b.charge < 100) b.charge = Math.min(100, b.charge + baseTrickle * dt);
+      if (b.destroyed) {
+        b.rebuildT -= dt * (State.chaosTimer > 0 ? 1.45 : 1.0);
+        b.smokeAcc -= dt;
+        if (b.smokeAcc <= 0) {
+          b.smokeAcc = 0.35;
+          Particles.smokePlume(b.x, b.y, 0.85 * vs);
+        }
+        if (b.rebuildT <= 0) {
+          b.destroyed = false;
+          b.hp = b.maxHp;
+          b.rebuildT = 0;
+          b.charge = 25;
+          AudioFX.repair();
+          Particles.ring(b.x, b.y, '#34d399', 260 * vs, 0.65, 14 * vs);
+          Particles.burst(b.x, b.y, '#34d399', 18, 150 * vs, 2, 4 * vs);
+          addFloat(b.x, b.y - b.r, `🏝️ P${b.ownerId + 1} BASE REBUILT!`, '#34d399');
+          showBanner(`🏝️ P${b.ownerId + 1} ISLAND BASE REBUILT & BACK ONLINE!`, 2.2, '#34d399');
+          UI.syncAll();
+        }
+      } else if (b.charge < 100) {
+        b.charge = Math.min(100, b.charge + baseTrickle * dt);
+      }
     }
 
     // Decay temporary visibility reveals
     for (let i = State.reveals.length - 1; i >= 0; i--) {
       State.reveals[i].life -= dt;
-      if (State.reveals[i].life <= 0) State.reveals.splice(i, 1);
+      if (State.reveals[i].life <= 0) {
+        State.reveals.splice(i, 1);
+        Gfx.fogDirty = true;
+      }
     }
 
-    // 1. CONTINUOUS 360° SHIP MOVEMENT, REEF DAMAGE & PERSISTENT BURNING SMOKE
-    const speedMult = (State.chaosTimer > 0 ? 1.78 : 1.0) * Math.max(1.0, vs * 0.85);
+    // 1. CONTINUOUS 360° SHIP MOVEMENT, COLLISIONS, REEF DAMAGE & PERSISTENT BURNING SMOKE
+    const speedMult = (State.chaosTimer > 0 ? 1.68 : 1.0) * Math.max(1.15, vs * 0.92);
     for (let i = 0; i < State.ships.length; i++) {
       const s = State.ships[i];
       if (!s.alive) continue;
       if (s.revealT > 0) s.revealT = Math.max(0, s.revealT - dt);
       if (s.reefCd > 0) s.reefCd = Math.max(0, s.reefCd - dt);
+      if (s.collisionCd > 0) s.collisionCd = Math.max(0, s.collisionCd - dt);
 
       steerFreeVessel(s, dt, speedMult, vs, true);
 
-      // Gentle water wake behind moving ship (visible only when revealed/fog off)
+      // Gentle water wake behind moving ship (only spawned when visible)
       s.wakeAcc -= dt;
       if (s.wakeAcc <= 0) {
-        s.wakeAcc = 0.14;
-        const bx = s.x - Math.cos(s.ang) * s.len * 0.45 * vs;
-        const by = s.y - Math.sin(s.ang) * s.len * 0.45 * vs;
-        Particles.add(bx, by, 0, 0, 4.5 * vs, 0.55, 4, 'rgba(186,230,253,0.42)');
+        s.wakeAcc = 0.16;
+        if (!Settings.fogOfWar || isShipVisible(s)) {
+          const bx = s.x - Math.cos(s.ang) * s.len * 0.45 * vs;
+          const by = s.y - Math.sin(s.ang) * s.len * 0.45 * vs;
+          Particles.add(bx, by, 0, 0, 4.5 * vs, 0.55, 4, 'rgba(186,230,253,0.42)');
+        }
       }
 
       // Reef Damage Check: Ships sailing over coral reefs take hull/armour scraping damage!
       if (s.reefCd <= 0 && !s.isDecoy) {
         for (let ri = 0; ri < State.reefs.length; ri++) {
           const rf = State.reefs[ri];
-          if (dist(s.x, s.y, rf.x, rf.y) <= rf.r) {
-            s.reefCd = 2.8;
+          if (distSq(s.x, s.y, rf.x, rf.y) <= rf.r * rf.r) {
+            s.reefCd = 4.2;
             AudioFX.rockHit();
-            Particles.burst(s.x, s.y, '#5eead4', 12, 110 * vs, 0, 3.6 * vs);
+            Particles.burst(s.x, s.y, '#5eead4', 10, 105 * vs, 0, 3.6 * vs);
             addFloat(s.x, s.y - 22 * vs, '🪸 REEF SCRAPE!', '#5eead4');
             Game.damageShip(s, -1, s.x, s.y, {});
             break;
@@ -2591,17 +3154,20 @@
       if (s.hitsTaken > 0) {
         s.smokeAcc -= dt;
         if (s.smokeAcc <= 0) {
-          s.smokeAcc = 0.12 + Math.random() * 0.08;
+          s.smokeAcc = 0.16 + Math.random() * 0.08;
           Particles.smokePlume(s.x, s.y, vs);
         }
       }
     }
 
+    // Solid Ship-to-Ship Collisions + Hull Damage
+    resolveShipCollisions(dt, vs);
+
     // 2. Continuous Roaming Ocean Bosses
     for (const b of State.bosses) {
       if (!b.alive) continue;
       if (b.revealT > 0) b.revealT = Math.max(0, b.revealT - dt);
-      steerFreeVessel(b, dt, State.chaosTimer > 0 ? 1.5 : 1.0, vs, false);
+      steerFreeVessel(b, dt, State.chaosTimer > 0 ? 1.45 : 1.0, vs, false);
     }
 
     // 3. Sinking Wrecks
@@ -2612,17 +3178,16 @@
       if (w.life <= 0) State.sinkingWrecks.splice(i, 1);
     }
 
-    // 4. Projectiles & Rail Gun Lasers (Islands Block Shots!)
+    // 4. Projectiles & Rail Gun Lasers (High-Altitude Base Missiles fly OVER islands!)
     for (let i = State.projectiles.length - 1; i >= 0; i--) {
       const p = State.projectiles[i];
       if (p.delay > 0) { p.delay -= dt; continue; }
 
       if (p.kind === 'railbeam') {
         p.t += dt;
-        if (!p.resolved && p.t >= 0.07) {
+        if (!p.resolved && p.t >= p.travelDur * 0.8) {
           p.resolved = true;
           const beamW = 28 * vs;
-          // Hit every ship & boss along the Rail Laser ray!
           for (const s of State.ships) {
             if (!s.alive || s === p.ship) continue;
             if (pointToSegDist(s.x, s.y, p.sx, p.sy, p.tx, p.ty) <= s.beam * 0.7 * vs + beamW * 0.5) {
@@ -2632,21 +3197,23 @@
           for (const b of State.bosses) {
             if (!b.alive) continue;
             if (pointToSegDist(b.x, b.y, p.sx, p.sy, p.tx, p.ty) <= b.r + beamW * 0.5) {
-              Game.resolveImpact(b.x, b.y, p.ownerId, 36 * vs, { pierceArmour: true });
+              Game.resolveImpact(b.x, b.y, p.ownerId, 38 * vs, { pierceArmour: true });
             }
           }
           for (const cr of State.crates) {
             if (cr.alive && pointToSegDist(cr.x, cr.y, p.sx, p.sy, p.tx, p.ty) <= cr.r + beamW * 0.5) {
-              Game.resolveImpact(cr.x, cr.y, p.ownerId, 28 * vs, {});
+              Game.resolveImpact(cr.x, cr.y, p.ownerId, 30 * vs, {});
             }
           }
-          // LV4 Rail-Cluster bursts cluster bombs at target point!
+          if (p.hitBase && !p.hitBase.destroyed) {
+            Game.damageBase(p.hitBase, p.ownerId, p.tx, p.ty, 2);
+          }
           if (p.withClusterEnd) {
             for (let k = 0; k < 4; k++) {
               const a = (Math.PI * 2 * k) / 4;
-              const cx = clamp(p.clusterX + Math.cos(a) * 58 * vs, 20, State.worldW - 20);
-              const cy = clamp(p.clusterY + Math.sin(a) * 58 * vs, 20, State.worldH - 20);
-              Game.resolveImpact(cx, cy, p.ownerId, 44 * vs, {});
+              const cx = clamp(p.clusterX + Math.cos(a) * 68 * vs, 20, State.worldW - 20);
+              const cy = clamp(p.clusterY + Math.sin(a) * 68 * vs, 20, State.worldH - 20);
+              Game.resolveImpact(cx, cy, p.ownerId, 48 * vs, {});
             }
           }
         }
@@ -2661,27 +3228,40 @@
 
       // Weapon trails (visible above fog!)
       if (p.kind === 'missile' || p.kind === 'mega') {
-        if (Math.random() < 0.7) Particles.add(p.x, p.y, 0, -12 * vs, 4.5 * vs, 0.34, 1, '#94a3b8');
+        if (Math.random() < 0.7) {
+          const arcLift = p.highAltitude
+            ? Math.sin(u * Math.PI) * Math.min(230 * vs, dist(p.sx, p.sy, p.tx, p.ty) * 0.34)
+            : Math.sin(u * Math.PI) * Math.min(95 * vs, dist(p.sx, p.sy, p.tx, p.ty) * 0.18);
+          Particles.add(p.x, p.y - arcLift, 0, -10 * vs, 4.5 * vs, 0.34, 1, '#94a3b8');
+        }
       } else if (p.kind === 'torpedo' || p.kind === 'edgetorp') {
         if (Math.random() < 0.8) Particles.add(p.x, p.y, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16, 4 * vs, 0.38, 4, '#bae6fd');
       }
 
-      // ISLAND BLOCKING CHECK along flight path!
-      if (u > 0.05) {
+      // ISLAND & BASE BLOCKING CHECK (High-Altitude Base & Overcharge Missiles fly OVER islands!)
+      if (!p.highAltitude && u > 0.05) {
         let hitRock = false;
         for (const isl of State.islands) {
           if (dist(p.x, p.y, isl.x, isl.y) <= isl.r * 0.90) { hitRock = true; break; }
         }
-        if (!hitRock) {
-          for (const b of State.bases) {
-            if (b.ownerId !== p.fromBaseId && dist(p.x, p.y, b.x, b.y) <= b.r * 0.82) { hitRock = true; break; }
-          }
-        }
         if (hitRock) {
           AudioFX.rockHit();
           Particles.burst(p.x, p.y, '#cbd5e1', 14, 140 * vs, 0, 4 * vs);
-          Particles.ring(p.x, p.y, '#fde68a', 130, 0.4, 8);
+          Particles.ring(p.x, p.y, '#fde68a', 130 * vs, 0.4, 8 * vs);
           addFloat(p.x, p.y - 16 * vs, '🏝️ BLOCKED!', '#fde68a');
+          State.projectiles.splice(i, 1);
+          continue;
+        }
+        // Low-altitude projectiles hitting an intact enemy Player Island Base damage that base!
+        let hitEnemyBase = null;
+        for (const b of State.bases) {
+          if (!b.destroyed && b.ownerId !== p.fromBaseId && b.ownerId !== p.ownerId && dist(p.x, p.y, b.x, b.y) <= b.r * 0.92) {
+            hitEnemyBase = b;
+            break;
+          }
+        }
+        if (hitEnemyBase) {
+          Game.damageBase(hitEnemyBase, p.ownerId, p.x, p.y, 1);
           State.projectiles.splice(i, 1);
           continue;
         }
@@ -2755,7 +3335,7 @@
       if (State.aiDelay <= 0) Game.runAITurn();
     }
 
-    Gfx.updateFogCanvas();
+    Gfx.updateFogCanvas(dt, false);
   }
 
   /* =========================================================================
@@ -2779,6 +3359,7 @@
     camScale = Math.min((viewW - 12) / State.worldW, (viewH - 12) / State.worldH);
     offX = Math.floor((viewW - State.worldW * camScale) * 0.5);
     offY = Math.floor((viewH - State.worldH * camScale) * 0.5);
+    State.needsIdleRender = true;
   }
 
   function screenToWorld(sx, sy) {
@@ -2803,89 +3384,151 @@
   }
 
   function render() {
-    ctx.fillStyle = '#020712';
+    const vs = State.vs;
+    ctx.fillStyle = '#020812';
     ctx.fillRect(0, 0, viewW, viewH);
 
-    const sx = State.shake > 0 ? Math.sin(State.time * 62) * State.shake : 0;
-    const sy = State.shake > 0 ? Math.cos(State.time * 53) * State.shake : 0;
-    const vs = shipVisScale();
+    const shakeX = State.shake > 0 ? Math.sin(State.time * 58) * State.shake : 0;
+    const shakeY = State.shake > 0 ? Math.cos(State.time * 49) * State.shake : 0;
 
     ctx.save();
-    ctx.translate(Math.round(offX + sx), Math.round(offY + sy));
+    ctx.translate(Math.round(offX + shakeX), Math.round(offY + shakeY));
     ctx.scale(camScale, camScale);
 
-    // 1. Pre-Baked Ocean, Coral Reefs & Shot-Blocking Islands (1 drawImage!)
+    // 1. Pre-Baked Procedural Ocean, Bathymetry, Reefs & Fractal Islands (1 drawImage!)
     ctx.drawImage(Gfx.oceanCanvas, 0, 0, State.worldW, State.worldH);
 
-    // Subtle sweeping sonar shimmer
-    const sweepX = ((State.time * 240 * vs) % (State.worldW + 260 * vs)) - 130 * vs;
-    ctx.save();
-    ctx.beginPath(); ctx.rect(0, 0, State.worldW, State.worldH); ctx.clip();
-    ctx.fillStyle = 'rgba(0, 240, 255, 0.045)';
-    ctx.fillRect(sweepX - 75 * vs, 0, 85 * vs, State.worldH);
-    ctx.restore();
-
-    // 2. Underwater Wakes & Splashes
-    for (let i = 0; i < Particles.count; i++) {
-      if (Particles.kind[i] !== 4) continue;
-      const a = clamp(Particles.life[i] / Particles.maxLife[i], 0, 1);
-      ctx.globalAlpha = a;
-      ctx.fillStyle = Particles.col[i];
-      ctx.beginPath(); ctx.arc(Particles.x[i], Particles.y[i], Particles.r[i], 0, Math.PI * 2); ctx.fill();
+    // Subtle procedural sea-scene drifters (sun glints, whitecaps, bioluminescent ripples, volcanic haze)
+    ctx.fillStyle = State.scene.ambientCol;
+    for (let i = 0; i < State.seaFX.length; i++) {
+      const fx = State.seaFX[i];
+      const pulse = 0.35 + 0.65 * Math.sin(State.time * 1.4 + fx.phase);
+      ctx.globalAlpha = 0.25 * pulse;
+      ctx.beginPath();
+      ctx.ellipse(fx.x, fx.y, fx.r, fx.r * 0.32, 0.15, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.globalAlpha = 1;
 
-    // 3. Exposed Mines & Floating Supply Crates
-    const propSz = 34 * vs;
-    for (const cr of State.crates) {
-      if (!cr.alive) continue;
-      const cy = cr.y + Math.sin(State.time * 3.5 + cr.bob) * 4 * vs;
-      ctx.drawImage(Gfx.crateSprite, cr.x - propSz * 0.5, cy - propSz * 0.5, propSz, propSz);
-    }
-    for (const mn of State.mines) {
-      if (mn.blown || !isPointVisible(mn.x, mn.y)) continue;
-      ctx.drawImage(Gfx.mineSprite, mn.x - propSz * 0.5, mn.y - propSz * 0.5, propSz, propSz);
+    // Subtle sweeping sonar shimmer (mathematically clamped — zero ctx.clip() overhead!)
+    const sweepW = 85 * vs;
+    const sweepX = ((State.time * 150 * vs) % (State.worldW + sweepW * 2)) - sweepW;
+    const sx0 = Math.max(0, sweepX), sx1 = Math.min(State.worldW, sweepX + sweepW);
+    if (sx1 > sx0) {
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.045)';
+      ctx.fillRect(sx0, 0, sx1 - sx0, State.worldH);
     }
 
-    // 4. Sinking Wrecks & Visible Warships (Launching ship stays hidden!)
-    for (const w of State.sinkingWrecks) {
+    // 2. Underwater Wakes & Splashes (Particles kind === 4)
+    for (let i = 0; i < Particles.count; i++) {
+      if (Particles.kind[i] !== 4) continue;
+      const a = clamp(Particles.life[i] / Particles.maxLife[i], 0, 1);
+      const pr = Particles.r[i];
+      ctx.globalAlpha = a * 0.6;
+      ctx.fillStyle = Particles.col[i];
+      ctx.beginPath(); ctx.arc(Particles.x[i], Particles.y[i], pr, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 3. Floating Supply Crates & Visible Sea Mines
+    const propSz = 38 * vs;
+    for (let i = 0; i < State.crates.length; i++) {
+      const cr = State.crates[i];
+      if (!cr.alive) continue;
+      const bob = Math.sin(State.time * 3.4 + cr.bob) * 3.5 * vs;
+      ctx.drawImage(Gfx.crateSprite, cr.x - propSz * 0.5, cr.y - propSz * 0.5 + bob, propSz, propSz);
+    }
+    for (let i = 0; i < State.mines.length; i++) {
+      const mn = State.mines[i];
+      if (mn.blown || !isPointVisible(mn.x, mn.y)) continue;
+      ctx.drawImage(Gfx.mineSprite, mn.x - propSz * 0.45, mn.y - propSz * 0.45, propSz * 0.9, propSz * 0.9);
+    }
+
+    // 4. Sinking Wrecks & Visible Warships (hidden ships stay cloaked under Fog of War!)
+    for (let i = 0; i < State.sinkingWrecks.length; i++) {
+      const w = State.sinkingWrecks[i];
       const u = clamp(w.life / w.maxLife, 0, 1);
-      drawShipSpriteWorld(w.ship, w.x, w.y, w.ang, u * 0.85, 0.72 + u * 0.28);
+      drawShipSpriteWorld(w.ship, w.x, w.y, w.ang, u * 0.85, 0.65 + u * 0.35);
     }
     for (let i = 0; i < State.ships.length; i++) {
       const s = State.ships[i];
       if (!s.alive || !isShipVisible(s)) continue;
       drawShipSpriteWorld(s, s.x, s.y, s.ang, 1, 1);
+      if (s.hitsTaken > 0 && !s.isDecoy) {
+        const bw = s.len * 0.65 * vs, bh = 5 * vs;
+        ctx.fillStyle = '#040a14';
+        ctx.fillRect(s.x - bw * 0.5 - 1, s.y - s.beam * 0.8 * vs - 10 * vs, bw + 2, bh + 2);
+        ctx.fillStyle = '#ff2e55';
+        ctx.fillRect(s.x - bw * 0.5, s.y - s.beam * 0.8 * vs - 9 * vs, bw * clamp((s.size - s.hitsTaken) / s.size, 0, 1), bh);
+      }
     }
 
-    // 5. Roaming Water Bosses (Kraken & Ghost Dreadnought)
-    for (const b of State.bosses) {
+    // 5. Roaming Ocean Bosses (Kraken & Ghost Dreadnought)
+    for (let i = 0; i < State.bosses.length; i++) {
+      const b = State.bosses[i];
       if (!b.alive) continue;
       if (Settings.fogOfWar && b.revealT <= 0 && !isPointVisible(b.x, b.y)) continue;
       ctx.save();
       ctx.translate(b.x, b.y);
-      ctx.rotate(b.kind === 'kraken' ? Math.sin(State.time * 2.5) * 0.3 : b.ang);
-      const spr = b.kind === 'kraken' ? Gfx.krakenSprite : Gfx.ghostBossSprite;
-      const bw = spr.width * vs, bh = spr.height * vs;
-      ctx.drawImage(spr, -bw * 0.5, -bh * 0.5, bw, bh);
+      ctx.rotate(b.kind === 'kraken' ? State.time * 0.7 : b.ang);
+      if (b.kind === 'kraken') {
+        const ks = b.r * 2.25;
+        ctx.drawImage(Gfx.krakenSprite, -ks * 0.5, -ks * 0.5, ks, ks);
+      } else {
+        const gsW = Gfx.ghostBossSprite.width * vs;
+        const gsH = Gfx.ghostBossSprite.height * vs;
+        ctx.drawImage(Gfx.ghostBossSprite, -gsW * 0.5, -gsH * 0.5, gsW, gsH);
+      }
       ctx.restore();
+      const bw = b.r * 1.8, bh = 6 * vs;
+      ctx.fillStyle = '#040a14';
+      ctx.fillRect(b.x - bw * 0.5 - 1, b.y - b.r - 12 * vs, bw + 2, bh + 2);
+      ctx.fillStyle = b.kind === 'kraken' ? '#c084fc' : '#34d399';
+      ctx.fillRect(b.x - bw * 0.5, b.y - b.r - 11 * vs, bw * clamp(b.hp / b.maxHp, 0, 1), bh);
     }
 
-    // 6. Velvety Blind-Fleet Fog of War Overlay
+    // 6. Smooth Velvety Fog of War Overlay
     if (Settings.fogOfWar) {
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(Gfx.fogCanvas, 0, 0, State.worldW, State.worldH);
     }
 
-    // 7. Interactive Fortified Player Island Bases (Rendered ABOVE Fog so players can always tap their base!)
+    // 7. Interactive Destructible Player Island Bases (Rendered ABOVE Fog!)
     const curPl = State.players[State.turnIdx];
     for (const b of State.bases) {
-      Gfx.drawIslandShape(ctx, b, true);
+      Gfx.drawIslandShape(ctx, b, true, State.scene);
+
       ctx.save();
       ctx.translate(b.x, b.y);
+      const rRing = b.r * 1.14;
 
-      // Charge Progress Ring around Base
-      const rRing = b.r * 1.12;
+      if (b.destroyed) {
+        // Smoking ruins + Rebuilding progress ring
+        const prog = clamp(1 - b.rebuildT / b.rebuildMax, 0, 1);
+        ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+        ctx.lineWidth = 4 * vs;
+        ctx.beginPath(); ctx.arc(0, 0, rRing, 0, Math.PI * 2); ctx.stroke();
+
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 5 * vs;
+        ctx.setLineDash([8 * vs, 5 * vs]);
+        ctx.beginPath();
+        ctx.arc(0, 0, rRing, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * prog);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Ruined crater mark
+        ctx.fillStyle = '#090d16';
+        ctx.beginPath(); ctx.arc(0, 0, b.r * 0.34, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        ctx.font = `bold ${Math.round(12 * vs)}px monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#34d399';
+        ctx.fillText(`🔧 P${b.ownerId + 1} REBUILD ${Math.floor(prog * 100)}%`, b.x, b.y + b.r + 16 * vs);
+        continue;
+      }
+
+      // Charge Progress Ring around Intact Base
       ctx.strokeStyle = 'rgba(255,255,255,0.16)';
       ctx.lineWidth = 4 * vs;
       ctx.beginPath(); ctx.arc(0, 0, rRing, 0, Math.PI * 2); ctx.stroke();
@@ -2906,12 +3549,19 @@
       ctx.fillRect(4 * vs,  2 * vs, b.r * 0.45, 4 * vs);
       ctx.restore();
 
+      // Base Hull HP Bar above Fortress
+      const bw = b.r * 1.4, bh = 6 * vs;
+      ctx.fillStyle = '#040a14';
+      ctx.fillRect(b.x - bw * 0.5 - 1, b.y - b.r - 14 * vs - 1, bw + 2, bh + 2);
+      ctx.fillStyle = b.hp > 2 ? '#34d399' : (b.hp === 2 ? '#facc15' : '#ff2e55');
+      ctx.fillRect(b.x - bw * 0.5, b.y - b.r - 14 * vs, bw * (b.hp / b.maxHp), bh);
+
       // Base label & interactive TAP READY badge for active player
       const isActiveBase = curPl && curPl.id === b.ownerId && !curPl.isAI && State.phase === 'SELECT';
       ctx.font = `bold ${Math.round(12 * vs)}px monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = ready ? '#facc15' : b.color;
-      const lbl = ready && isActiveBase ? `🏝️ TAP BASE!` : `P${b.ownerId + 1} ${Math.floor(b.charge)}%`;
-      ctx.fillText(lbl, b.x, b.y + b.r + 14 * vs);
+      const lbl = ready && isActiveBase ? '🏝️ TAP BASE!' : `P${b.ownerId + 1} ${Math.floor(b.charge)}%`;
+      ctx.fillText(lbl, b.x, b.y + b.r + 16 * vs);
     }
 
     // 8. Public Flares & Sonar Buoys ABOVE Fog
@@ -2927,50 +3577,76 @@
       ctx.drawImage(Gfx.buoySprite, b.x - propSz * 0.45 * pulse, b.y - propSz * 0.45 * pulse, propSz * 0.9 * pulse, propSz * 0.9 * pulse);
       ctx.fillStyle = '#040a14'; ctx.fillRect(b.x - 16 * vs, b.y - 26 * vs, 32 * vs, 18 * vs);
       ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5 * vs; ctx.strokeRect(b.x - 16 * vs, b.y - 26 * vs, 32 * vs, 18 * vs);
-      ctx.fillStyle = '#7dd3fc'; ctx.font = `bold ${Math.round(13 * vs)}px monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#38bdf8'; ctx.font = `bold ${Math.round(12 * vs)}px monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(String(b.count), b.x, b.y - 17 * vs);
     }
 
-    // 9. Persistent Burning Smoke, Fire Embers, Debris & Shockwave Rings ABOVE Fog!
+    // 9. Persistent Burning Smoke (pre-baked sprite), Fire Embers, Debris & Shockwave Rings ABOVE Fog!
     for (let i = 0; i < Particles.count; i++) {
       const k = Particles.kind[i];
       if (k === 4) continue;
       const a = clamp(Particles.life[i] / Particles.maxLife[i], 0, 1);
-      ctx.globalAlpha = k === 1 ? a * 0.68 : a;
-      if (k === 3) {
+      const pr = Particles.r[i];
+      if (k === 1) {
+        ctx.globalAlpha = a * 0.85;
+        ctx.drawImage(Gfx.smokeSprite, Particles.x[i] - pr * 1.4, Particles.y[i] - pr * 1.4, pr * 2.8, pr * 2.8);
+      } else if (k === 3) {
+        ctx.globalAlpha = a;
         ctx.strokeStyle = Particles.col[i]; ctx.lineWidth = 3.2 * vs * a;
-        ctx.beginPath(); ctx.arc(Particles.x[i], Particles.y[i], Particles.r[i], 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(Particles.x[i], Particles.y[i], pr, 0, Math.PI * 2); ctx.stroke();
       } else {
+        ctx.globalAlpha = a;
         ctx.fillStyle = Particles.col[i];
-        ctx.beginPath(); ctx.arc(Particles.x[i], Particles.y[i], Particles.r[i], 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(Particles.x[i] - pr, Particles.y[i] - pr, pr * 2, pr * 2);
       }
     }
     ctx.globalAlpha = 1;
 
-    // 10. Active Weapons, Rail Gun Lasers & Carrier Hunter Jets (ABOVE Fog!)
+    // 10. Active Weapons, Animated-Origin Rail Gun Lasers & Carrier Hunter Jets (ABOVE Fog!)
     for (const p of State.projectiles) {
       if (p.delay > 0) continue;
       if (p.kind === 'railbeam') {
+        const headU = clamp(p.t / (p.travelDur || 0.14), 0, 1);
+        const curX = p.sx + (p.tx - p.sx) * headU;
+        const curY = p.sy + (p.ty - p.sy) * headU;
         const a = clamp(1 - p.t / p.dur, 0, 1);
-        ctx.save(); ctx.lineCap = 'round';
+
+        // Bright directional Rail Cannon Muzzle Origin Flash so players see the exact launch point!
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.drawImage(Gfx.glows.cyan, p.sx - 34 * vs, p.sy - 34 * vs, 68 * vs, 68 * vs);
+        ctx.strokeStyle = p.color; ctx.lineWidth = 3 * vs;
+        ctx.beginPath(); ctx.arc(p.sx, p.sy, (10 + (1 - a) * 16) * vs, 0, Math.PI * 2); ctx.stroke();
+
+        ctx.lineCap = 'round';
         ctx.globalAlpha = a * 0.45;
         ctx.strokeStyle = p.color; ctx.lineWidth = 26 * vs * a;
-        ctx.beginPath(); ctx.moveTo(p.sx, p.sy); ctx.lineTo(p.tx, p.ty); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(p.sx, p.sy); ctx.lineTo(curX, curY); ctx.stroke();
         ctx.globalAlpha = a;
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 8 * vs * a;
-        ctx.beginPath(); ctx.moveTo(p.sx, p.sy); ctx.lineTo(p.tx, p.ty); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(p.sx, p.sy); ctx.lineTo(curX, curY); ctx.stroke();
         ctx.restore();
         continue;
       }
 
       const u = clamp(p.t / p.dur, 0, 1);
-      const arcLift = (p.kind === 'missile' || p.kind === 'mega' || p.kind === 'boss')
-        ? Math.sin(u * Math.PI) * Math.min(110 * vs, dist(p.sx, p.sy, p.tx, p.ty) * 0.22)
-        : 0;
+      const arcLift = p.highAltitude
+        ? Math.sin(u * Math.PI) * Math.min(230 * vs, dist(p.sx, p.sy, p.tx, p.ty) * 0.34)
+        : ((p.kind === 'missile' || p.kind === 'mega' || p.kind === 'boss')
+          ? Math.sin(u * Math.PI) * Math.min(95 * vs, dist(p.sx, p.sy, p.tx, p.ty) * 0.18)
+          : 0);
+
+      // High-altitude shadow on the water below so players see base missiles soaring OVER islands!
+      if (arcLift > 14 * vs) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+        ctx.beginPath(); ctx.ellipse(p.x, p.y, 10 * vs, 5 * vs, 0, 0, Math.PI * 2); ctx.fill();
+      }
+
       const px = p.x, py = p.y - arcLift;
       const ang = Math.atan2(p.ty - p.sy, p.tx - p.sx);
+      const scaleM = p.highAltitude ? (1 + Math.sin(u * Math.PI) * 0.45) : 1;
 
-      ctx.save(); ctx.translate(px, py); ctx.rotate(ang);
+      ctx.save(); ctx.translate(px, py); ctx.rotate(ang); ctx.scale(scaleM, scaleM);
       if (p.kind === 'gun') {
         ctx.fillStyle = '#fef08a'; ctx.fillRect(-10 * vs, -3 * vs, 20 * vs, 6 * vs);
       } else if (p.kind === 'torpedo' || p.kind === 'edgetorp') {
@@ -3023,26 +3699,40 @@
         ctx.stroke();
 
         const wepTier = getWeaponTier(curPl.hitsLanded);
-        const lbl = State.fireMode === 'BASE_CLUSTER' ? '🏝️ BASE CLUSTER ×8'
+        const lbl = State.fireMode === 'BASE_CLUSTER' ? '🏝️ HIGH-ARC CLUSTER ×8'
           : curPl.overcharged ? '⚡ OVERCHARGE STORM'
           : POWERUP_SPECS[State.fireMode] ? POWERUP_SPECS[State.fireMode].label
           : State.fireMode === 'SPECIAL' ? ship.specName
           : (wepTier.lv >= 3 ? wepTier.name : Game.getAutoWeaponType(ship, x, y));
 
         ctx.font = `bold ${Math.round(13 * vs)}px monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        const tw = ctx.measureText(lbl).width + 18 * vs;
+        if (lbl !== State.lastRetLbl) {
+          State.lastRetLbl = lbl;
+          State.lastRetW = ctx.measureText(lbl).width + 18 * vs;
+        }
+        const tw = State.lastRetW;
         const bx = clamp(x - tw * 0.5, 8, State.worldW - tw - 8);
         const by = Math.max(10, y - retR - 24 * vs);
-        ctx.fillStyle = 'rgba(4, 10, 20, 0.92)'; ctx.fillRect(bx, by, tw, 22 * vs);
-        ctx.strokeStyle = curPl.color; ctx.lineWidth = 1.6 * vs; ctx.strokeRect(bx, by, tw, 22 * vs);
-        ctx.fillStyle = '#fff'; ctx.fillText(lbl, bx + tw * 0.5, by + 11 * vs);
+        ctx.fillStyle = 'rgba(4, 10, 20, 0.90)';
+        ctx.fillRect(bx, by, tw, 20 * vs);
+        ctx.strokeStyle = (curPl.overcharged || State.fireMode === 'BASE_CLUSTER') ? '#facc15' : curPl.color;
+        ctx.lineWidth = 1.8 * vs;
+        ctx.strokeRect(bx, by, tw, 20 * vs);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(lbl, bx + tw * 0.5, by + 10.5 * vs);
       }
     }
 
-    // 12. Storm Visual Flash & Floating Callouts
+    // 12. Storm Flash, Lightweight Chaos Frame & Floating Callouts
     if (State.stormAnim > 0) {
       ctx.fillStyle = `rgba(56, 189, 248, ${(State.stormAnim * 0.14).toFixed(2)})`;
       ctx.fillRect(0, 0, State.worldW, State.worldH);
+    }
+    if (State.chaosTimer > 0) {
+      const pulse = 0.55 + 0.45 * Math.sin(State.time * 12);
+      ctx.strokeStyle = `rgba(255, 46, 85, ${(0.75 * pulse).toFixed(2)})`;
+      ctx.lineWidth = 10 * vs;
+      ctx.strokeRect(5 * vs, 5 * vs, State.worldW - 10 * vs, State.worldH - 10 * vs);
     }
 
     ctx.font = `bold ${Math.round(14 * vs)}px monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -3068,6 +3758,7 @@
         round: document.getElementById('hud-round'),
         storm: document.getElementById('hud-storm'),
         chaosPill: document.getElementById('hud-chaos'),
+        scene: document.getElementById('hud-scene'),
         size: document.getElementById('hud-size'),
         fps: document.getElementById('hud-fps'),
         playersStrip: document.getElementById('players-strip'),
@@ -3108,6 +3799,8 @@
       });
       bindSeg('seg-arena', (v) => { Settings.arena = v; this.syncSettingsUI(); });
       bindSeg('pseg-arena', (v) => { Settings.arena = v; this.syncSettingsUI(); });
+      bindSeg('seg-scene', (v) => { Settings.scene = v; this.syncSettingsUI(); });
+      bindSeg('pseg-scene', (v) => { Settings.scene = v; this.syncSettingsUI(); });
       bindSeg('seg-streak', (v) => { Settings.streakCap = Number(v); });
 
       const bindTog = (ids, key) => {
@@ -3117,7 +3810,7 @@
           el.addEventListener('click', () => {
             Settings[key] = !Settings[key];
             this.syncSettingsUI();
-            if (key === 'fogOfWar') Gfx.updateFogCanvas();
+            if (key === 'fogOfWar') { Gfx.fogDirty = true; Gfx.updateFogCanvas(0, true); State.needsIdleRender = true; }
             if (key === 'aiEnabled') this.applyLiveAIToggle();
           });
         });
@@ -3139,12 +3832,13 @@
         document.querySelectorAll('.overlay').forEach(o => o.classList.remove('active'));
         this.dom.ovSetup.classList.add('active');
         State.mode = 'SETUP';
+        State.needsIdleRender = true;
       };
       document.getElementById('btn-to-setup').addEventListener('click', openSetup);
       document.getElementById('btn-vic-menu').addEventListener('click', openSetup);
 
       document.getElementById('btn-pause').addEventListener('click', () => {
-        if (State.mode === 'PLAYING') { State.mode = 'PAUSED'; this.syncSettingsUI(); this.dom.ovPause.classList.add('active'); }
+        if (State.mode === 'PLAYING') { State.mode = 'PAUSED'; this.syncSettingsUI(); this.dom.ovPause.classList.add('active'); State.needsIdleRender = true; }
         else if (State.mode === 'PAUSED') { this.dom.ovPause.classList.remove('active'); State.mode = 'PLAYING'; }
       });
       document.getElementById('btn-resume').addEventListener('click', () => {
@@ -3162,7 +3856,9 @@
       this.dom.btnFog.addEventListener('click', () => {
         Settings.fogOfWar = !Settings.fogOfWar;
         this.syncSettingsUI();
-        Gfx.updateFogCanvas();
+        Gfx.fogDirty = true;
+        Gfx.updateFogCanvas(0, true);
+        State.needsIdleRender = true;
         showBanner(Settings.fogOfWar ? 'BLIND FOG OF WAR: ON' : 'FOG OF WAR: OFF (FULL FLEET VIEW)', 1.7, '#38bdf8');
       });
 
@@ -3240,6 +3936,8 @@
       setSeg('seg-total', Settings.totalPlayers);
       setSeg('seg-arena', Settings.arena);
       setSeg('pseg-arena', Settings.arena);
+      setSeg('seg-scene', Settings.scene);
+      setSeg('pseg-scene', Settings.scene);
       setSeg('seg-streak', Settings.streakCap);
 
       const setTog = (ids, val) => {
@@ -3278,6 +3976,7 @@
       this.dom.round.textContent = `R${State.round}`;
       const stormIn = 5 - ((State.round - 1) % 5);
       this.dom.storm.textContent = Settings.stormShift ? `STORM: ${stormIn}R` : 'CALM';
+      if (this.dom.scene) this.dom.scene.textContent = State.scene.short;
       this.dom.size.textContent = `${Settings.arena}`;
 
       this.dom.playersStrip.innerHTML = State.players.map((p, idx) => {
@@ -3287,6 +3986,9 @@
         const base = Game.getPlayerBase(p.id);
         const isAct = idx === State.turnIdx;
         const border = isAct ? `border-color:${p.color};box-shadow:0 0 12px ${p.glow}` : '';
+        const baseBadge = !base ? ''
+          : base.destroyed ? '<span class="mini-flag flag-emp">🔧BASE</span>'
+          : (base.charge >= 100 ? '<span class="mini-flag flag-base">🏝️RDY</span>' : '');
         return `<div class="p-card ${isAct ? 'active' : ''} ${!p.alive ? 'eliminated' : ''}" style="${border}">
           <div class="p-meta">
             <span class="p-tag" style="background:${p.color}">${p.isAI ? 'AI' + (p.id + 1) : p.tag}</span>
@@ -3295,7 +3997,7 @@
           </div>
           <div class="p-badges">
             <span class="mini-flag flag-wep">W${p.weaponLv}</span>
-            ${base && base.charge >= 100 ? '<span class="mini-flag flag-base">🏝️RDY</span>' : ''}
+            ${baseBadge}
             ${p.overcharged ? '<span class="mini-flag flag-bounty">🎯</span>' : ''}
             ${p.empLocked ? '<span class="mini-flag flag-emp">⚡</span>' : ''}
           </div>
@@ -3383,9 +4085,12 @@
         }
 
         if (myBase) {
-          const bRdy = myBase.charge >= 100 && !pl.empLocked;
+          const bRdy = !myBase.destroyed && myBase.charge >= 100 && !pl.empLocked;
+          const bLbl = myBase.destroyed
+            ? `🔧 REBUILD ${Math.floor(clamp(1 - myBase.rebuildT / myBase.rebuildMax, 0, 1) * 100)}%`
+            : (bRdy ? '🏝️ HIGH-ARC ×8!' : `🏝️ BASE ${Math.floor(myBase.charge)}% (${myBase.hp}HP)`);
           addActBtn(
-            bRdy ? '🏝️ BASE CLUSTER ×8!' : `🏝️ BASE ${Math.floor(myBase.charge)}%`,
+            bLbl,
             bRdy ? 'base-rdy' : '',
             State.fireMode === 'BASE_CLUSTER',
             !bRdy,
@@ -3425,6 +4130,15 @@
     requestAnimationFrame(loop);
     const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000 || 0.016));
     lastTs = ts;
+
+    // Skip continuous 60 FPS redraws behind blurred Setup/Pause overlays to save GPU/battery
+    if (State.mode === 'SETUP' || State.mode === 'PAUSED') {
+      if (State.needsIdleRender) {
+        State.needsIdleRender = false;
+        render();
+      }
+      return;
+    }
 
     fpsFrames++;
     fpsAccum += dt;
