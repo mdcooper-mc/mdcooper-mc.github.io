@@ -23,7 +23,7 @@
     --mono: 'SF Mono', 'Fira Code', 'Consolas', 'Courier New', monospace;
     --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
-  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh;
     background: var(--bg); color: var(--text);
@@ -78,43 +78,104 @@
   canvas {
     display: block; width: 100%; height: 100%;
     image-rendering: pixelated; image-rendering: crisp-edges;
+    touch-action: none;
   }
 
-  /* Compact Hero Party Status Strip (Bottom-Left) */
-  #party-strip {
-    position: absolute; left: 8px; bottom: 8px; z-index: 10;
+  /* Dedicated 1–4P Tabletop Corner Controller Pods */
+  .corner-pod {
+    position: absolute; z-index: 14;
     contain: layout style;
-    display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none;
-    max-width: calc(100% - 260px);
+    display: none; flex-direction: column; gap: 5px;
+    padding: 6px 8px; border-radius: 12px;
+    background: rgba(10, 14, 24, 0.84);
+    border: 1.5px solid rgba(148, 178, 224, 0.40);
+    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.72);
+    font-family: var(--mono);
+    pointer-events: auto;
   }
-  .hero-pod {
-    display: flex; align-items: center; gap: 6px;
-    padding: 4px 8px; border-radius: 8px;
-    background: rgba(10, 14, 24, 0.88);
-    border: 1.5px solid rgba(148, 178, 224, 0.35);
-    font-family: var(--mono); font-size: 10px; font-weight: 800;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+  .corner-pod.show { display: flex; }
+  .corner-pod.ai-only {
+    padding: 4px 8px; pointer-events: none; opacity: 0.90;
   }
-  .hero-pod.dead { opacity: 0.45; filter: grayscale(0.8); }
+  .corner-pod.ai-only .pod-controls { display: none; }
+  .corner-pod.dead { opacity: 0.50; filter: grayscale(0.75); }
+
+  #pod-0 { left: max(8px, env(safe-area-inset-left)); bottom: max(8px, env(safe-area-inset-bottom)); border-color: rgba(0, 240, 255, 0.78); }
+  #pod-1 { right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); transform: rotate(180deg); border-color: rgba(57, 255, 20, 0.78); }
+  #pod-2 { left: max(8px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top)); transform: rotate(180deg); border-color: rgba(192, 132, 252, 0.78); }
+  #pod-3 { right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); border-color: rgba(255, 184, 0, 0.78); }
+
+  .pod-head {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 9.5px; font-weight: 900; white-space: nowrap;
+  }
   .pod-tag {
-    padding: 1px 5px; border-radius: 4px; color: #050811; font-weight: 900; font-size: 9px;
+    padding: 1.5px 5px; border-radius: 4px; color: #050811; font-weight: 900; font-size: 9px;
   }
-  .pod-hp-wrap { width: 46px; height: 6px; background: #1e293b; border-radius: 99px; overflow: hidden; }
+  .pod-hp-wrap {
+    flex: 1; min-width: 44px; height: 6px; background: #1e293b; border-radius: 99px; overflow: hidden;
+  }
   .pod-hp-fill { height: 100%; width: 100%; transition: width 0.1s linear; }
+  .pod-hp-txt { font-size: 8.5px; color: #cbd5e1; min-width: 24px; text-align: right; }
+
+  .pod-controls {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .stick-zone {
+    width: 66px; height: 66px;
+    display: flex; align-items: center; justify-content: center;
+    touch-action: none; cursor: pointer;
+  }
+  .stick-base {
+    width: 58px; height: 58px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.12) 0%, rgba(6,10,20,0.92) 78%);
+    border: 2px solid currentColor;
+    display: flex; align-items: center; justify-content: center;
+    position: relative; box-shadow: inset 0 0 10px rgba(0,0,0,0.75);
+  }
+  .stick-knob {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: radial-gradient(circle at 32% 32%, #ffffff 0%, currentColor 65%);
+    box-shadow: 0 0 10px currentColor;
+    pointer-events: none;
+    transform: translate3d(0px, 0px, 0);
+  }
+
+  .pod-actions {
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .pod-btn {
+    cursor: pointer; touch-action: none;
+    min-width: 60px; height: 30px; padding: 0 7px;
+    border-radius: 7px; border: 1.5px solid rgba(255,255,255,0.30);
+    font-family: var(--mono); font-size: 9.5px; font-weight: 900; letter-spacing: 0.4px;
+    color: #fff; text-shadow: 1px 1px 0 #000;
+    display: flex; align-items: center; justify-content: center; gap: 3px;
+    box-shadow: 0 2px 0 rgba(0,0,0,0.65); transition: transform 0.06s, filter 0.1s;
+  }
+  .pod-btn:active, .pod-btn.pressed { transform: translateY(1px) scale(0.94); filter: brightness(1.3); }
+  .pod-btn.atk { border-color: #facc15; background: linear-gradient(180deg, #d97706, #92400e); }
+  .pod-btn.nova { border-color: #a855f7; background: linear-gradient(180deg, #6b21a8, #3b0764); opacity: 0.72; }
+  .pod-btn.nova.ready {
+    opacity: 1; border-color: #fef08a;
+    background: linear-gradient(180deg, #a855f7, #ec4899);
+    box-shadow: 0 0 12px rgba(192, 132, 252, 0.75);
+  }
 
   /* Boss Bar */
   #boss-bar-wrap {
     position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-    width: min(440px, 86%); z-index: 11; display: none;
+    width: min(360px, 54%); z-index: 11; display: none;
     background: rgba(14, 10, 22, 0.94); border: 2px solid var(--ruby);
-    border-radius: 8px; padding: 6px 10px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.78);
+    border-radius: 8px; padding: 5px 10px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.78);
   }
   #boss-bar-title {
-    display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px;
-    font-weight: 900; color: #fda4af; letter-spacing: 1px; margin-bottom: 4px;
+    display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10.5px;
+    font-weight: 900; color: #fda4af; letter-spacing: 0.8px; margin-bottom: 4px;
   }
   #boss-bar-track {
-    width: 100%; height: 10px; background: #22101c; border-radius: 4px; overflow: hidden;
+    width: 100%; height: 9px; background: #22101c; border-radius: 4px; overflow: hidden;
   }
   #boss-bar-fill {
     height: 100%; width: 100%;
@@ -125,34 +186,14 @@
   /* Toast Banner */
   #toast {
     position: absolute; top: 54px; left: 50%; transform: translateX(-50%);
-    z-index: 13; pointer-events: none; opacity: 0; transition: opacity 0.2s;
+    z-index: 15; pointer-events: none; opacity: 0; transition: opacity 0.2s;
     background: rgba(12, 10, 24, 0.95); border: 2px solid var(--gold);
     color: #fef08a; padding: 5px 14px; border-radius: 6px;
-    font-family: var(--mono); font-weight: 900; font-size: 12px; letter-spacing: 0.7px;
+    font-family: var(--mono); font-weight: 900; font-size: 11.5px; letter-spacing: 0.6px;
     text-align: center; white-space: nowrap;
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.75);
   }
   #toast.show { opacity: 1; }
-
-  /* Bottom-Right Arcade Action Buttons */
-  #action-bar {
-    position: absolute; bottom: 8px; right: 8px;
-    z-index: 11; display: flex; gap: 6px; align-items: center;
-    background: rgba(10, 14, 24, 0.86); padding: 5px 7px;
-    border-radius: 10px; border: 1.5px solid rgba(148, 178, 224, 0.3);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
-  }
-  .act-btn {
-    cursor: pointer; border: 2px solid rgba(255,255,255,0.28);
-    border-radius: 8px; padding: 8px 11px; font-family: var(--mono);
-    font-weight: 900; font-size: 11px; letter-spacing: 0.5px;
-    color: #fff; text-shadow: 1px 1px 0 #000;
-    box-shadow: 0 3px 0 rgba(0,0,0,0.65); transition: transform 0.08s;
-  }
-  .act-btn:active { transform: translateY(2px); }
-  .act-btn.atk { border-color: #facc15; background: linear-gradient(180deg, #d97706, #92400e); }
-  .act-btn.nova { border-color: #c084fc; background: linear-gradient(180deg, #9333ea, #581c87); }
-  .act-btn.radar { border-color: #38bdf8; background: linear-gradient(180deg, #0284c7, #0c4a6e); }
 
   /* Arcade Overlays */
   .overlay {
@@ -160,11 +201,11 @@
     display: none; align-items: center; justify-content: center;
     background: rgba(5, 7, 14, 0.78);
     backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
-    padding: 12px; overflow-y: auto;
+    padding: 12px; overflow-y: auto; touch-action: pan-y;
   }
   .overlay.active { display: flex; }
   .card {
-    width: min(560px, 100%); max-height: 94vh; overflow-y: auto;
+    width: min(560px, 100%); max-height: 94vh; overflow-y: auto; touch-action: pan-y;
     background: rgba(12, 16, 28, 0.96); border: 2.5px solid var(--gold);
     border-radius: 16px; padding: 16px 18px;
     box-shadow: 0 18px 50px rgba(0,0,0,0.85), 0 0 28px rgba(250,204,21,0.16);
@@ -230,9 +271,13 @@
     font-family: var(--mono); font-size: 10px; color: var(--muted); line-height: 1.48;
   }
   .controls-hint b { color: #f8fafc; }
-  @media (max-width: 640px) {
-    #party-strip { display: none; }
-    .act-btn { padding: 7px 9px; font-size: 10px; }
+  @media (max-width: 680px) {
+    .corner-pod { padding: 4px 6px; gap: 4px; }
+    .stick-zone { width: 54px; height: 54px; }
+    .stick-base { width: 48px; height: 48px; }
+    .stick-knob { width: 20px; height: 20px; }
+    .pod-btn { min-width: 50px; height: 26px; font-size: 8.5px; padding: 0 5px; }
+    .pod-hp-wrap { min-width: 32px; }
   }
 </style>
 </head>
@@ -264,6 +309,7 @@
     <div class="hud-group">
       <button class="hud-btn" id="btn-cam" title="Toggle Full-Map / Zoom Follow (M)">MAP</button>
       <button class="hud-btn" id="btn-fog-hud" title="Toggle Fog of War (F)">FOG:ON</button>
+      <button class="hud-btn" id="btn-ai-hud" title="Toggle AI Party (B)">AI:ON</button>
       <button class="hud-btn" id="btn-radar-hud" title="Sound Radar (R)">RADAR</button>
       <button class="hud-btn" id="btn-mute" title="Toggle Audio">SFX</button>
       <button class="hud-btn" id="btn-pause" title="Pause & Settings (P / Esc)">MENU</button>
@@ -283,22 +329,80 @@
     </div>
 
     <div id="toast"></div>
-    <div id="party-strip"></div>
 
-    <div id="action-bar">
-      <button class="act-btn atk" id="btn-act-atk">⚔ ATK</button>
-      <button class="act-btn nova" id="btn-act-nova">✦ NOVA <span id="nova-pct">0%</span></button>
-      <button class="act-btn radar" id="btn-act-radar">📡 RADAR</button>
+    <!-- 1–4P Dedicated Corner Controllers (P1 BL, P2 TR 180°, P3 TL 180°, P4 BR) -->
+    <div id="pod-0" class="corner-pod" style="color:var(--p1)">
+      <div class="pod-head">
+        <span class="pod-tag" id="ptag-0" style="background:var(--p1)">P1</span>
+        <span id="pnm-0" style="color:var(--p1)">KNIGHT L1</span>
+        <div class="pod-hp-wrap"><div class="pod-hp-fill" id="php-0" style="background:var(--p1)"></div></div>
+        <span class="pod-hp-txt" id="phpt-0">130</span>
+      </div>
+      <div class="pod-controls">
+        <div class="stick-zone" id="stick-zone-0"><div class="stick-base" id="stick-base-0"><div class="stick-knob" id="stick-knob-0"></div></div></div>
+        <div class="pod-actions">
+          <button type="button" class="pod-btn atk" id="patk-0">⚔ ATK</button>
+          <button type="button" class="pod-btn nova" id="pnov-0">✦ <span id="pnp-0">40%</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div id="pod-1" class="corner-pod" style="color:var(--p2)">
+      <div class="pod-head">
+        <span class="pod-tag" id="ptag-1" style="background:var(--p2)">P2</span>
+        <span id="pnm-1" style="color:var(--p2)">RANGER L1</span>
+        <div class="pod-hp-wrap"><div class="pod-hp-fill" id="php-1" style="background:var(--p2)"></div></div>
+        <span class="pod-hp-txt" id="phpt-1">100</span>
+      </div>
+      <div class="pod-controls">
+        <div class="stick-zone" id="stick-zone-1"><div class="stick-base" id="stick-base-1"><div class="stick-knob" id="stick-knob-1"></div></div></div>
+        <div class="pod-actions">
+          <button type="button" class="pod-btn atk" id="patk-1">⚔ ATK</button>
+          <button type="button" class="pod-btn nova" id="pnov-1">✦ <span id="pnp-1">40%</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div id="pod-2" class="corner-pod" style="color:var(--p3)">
+      <div class="pod-head">
+        <span class="pod-tag" id="ptag-2" style="background:var(--p3)">P3</span>
+        <span id="pnm-2" style="color:var(--p3)">MAGE L1</span>
+        <div class="pod-hp-wrap"><div class="pod-hp-fill" id="php-2" style="background:var(--p3)"></div></div>
+        <span class="pod-hp-txt" id="phpt-2">95</span>
+      </div>
+      <div class="pod-controls">
+        <div class="stick-zone" id="stick-zone-2"><div class="stick-base" id="stick-base-2"><div class="stick-knob" id="stick-knob-2"></div></div></div>
+        <div class="pod-actions">
+          <button type="button" class="pod-btn atk" id="patk-2">⚔ ATK</button>
+          <button type="button" class="pod-btn nova" id="pnov-2">✦ <span id="pnp-2">40%</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div id="pod-3" class="corner-pod" style="color:var(--p4)">
+      <div class="pod-head">
+        <span class="pod-tag" id="ptag-3" style="background:var(--p4)">P4</span>
+        <span id="pnm-3" style="color:var(--p4)">VALKYRIE L1</span>
+        <div class="pod-hp-wrap"><div class="pod-hp-fill" id="php-3" style="background:var(--p4)"></div></div>
+        <span class="pod-hp-txt" id="phpt-3">115</span>
+      </div>
+      <div class="pod-controls">
+        <div class="stick-zone" id="stick-zone-3"><div class="stick-base" id="stick-base-3"><div class="stick-knob" id="stick-knob-3"></div></div></div>
+        <div class="pod-actions">
+          <button type="button" class="pod-btn atk" id="patk-3">⚔ ATK</button>
+          <button type="button" class="pod-btn nova" id="pnov-3">✦ <span id="pnp-3">40%</span></button>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- Setup Overlay -->
+  <!-- Title / Setup Overlay -->
   <div class="overlay active" id="overlay-setup">
     <div class="card">
       <h1 class="title-main">LABYRINTH CLASH // GAUNTLET</h1>
-      <p class="subtitle">16-BIT 1–4P DUNGEON CRAWLER • PUZZLES • BOSSES</p>
+      <p class="subtitle">1–4P Local Multiplayer Dungeon-Crawler • Procedural Puzzles &amp; Biome Bosses</p>
 
-      <div class="sec-label"><span>Party Size</span><span>1–4 Heroes</span></div>
+      <div class="sec-label"><span>Human Players</span></div>
       <div class="seg-row" id="seg-players">
         <button class="seg-btn active" data-val="1">1P</button>
         <button class="seg-btn" data-val="2">2P</button>
@@ -306,13 +410,13 @@
         <button class="seg-btn" data-val="4">4P</button>
       </div>
 
-      <div class="sec-label"><span>AI Companions</span><span>Fog-Bound Allies</span></div>
+      <div class="sec-label"><span>Blind Fog-of-War AI Party</span></div>
       <button class="toggle-btn on" id="btn-ai-fill">
-        <span>Fill Empty Slots with Fog-of-War AI Party</span>
+        <span>Fill Empty Hero Slots with AI Companions</span>
         <strong id="ai-fill-state">ON</strong>
       </button>
 
-      <div class="sec-label"><span>Arena Scale / Map Size</span><span>Synced</span></div>
+      <div class="sec-label"><span>Arena Scale / Map Size</span></div>
       <div class="seg-row" id="seg-size">
         <button class="seg-btn active" data-val="FULL SCREEN">FULL SCREEN</button>
         <button class="seg-btn" data-val="EPIC">EPIC</button>
@@ -320,13 +424,13 @@
         <button class="seg-btn" data-val="TITAN">TITAN</button>
       </div>
 
-      <div class="sec-label"><span>Fog of War</span><span>Toggle Anytime (F)</span></div>
+      <div class="sec-label"><span>Fog of War (Live Toggle)</span></div>
       <button class="toggle-btn on" id="btn-fog-toggle">
         <span>Velvety Exploration Fog of War</span>
         <strong id="fog-state">ON</strong>
       </button>
 
-      <div class="sec-label"><span>Game Type / Maze Archetype</span><span>Synced</span></div>
+      <div class="sec-label"><span>Game Type / Maze Archetype</span></div>
       <div class="seg-row" id="seg-rule">
         <button class="seg-btn active" data-val="RANDOM">RANDOM</button>
         <button class="seg-btn" data-val="DYNAMIC">DYNAMIC</button>
@@ -335,7 +439,7 @@
         <button class="seg-btn" data-val="LOGIC">LOGIC</button>
       </div>
 
-      <div class="sec-label"><span>Starting Realm / Biome</span><span>Synced</span></div>
+      <div class="sec-label"><span>Starting Realm / Biome</span></div>
       <div class="seg-row" id="seg-biome">
         <button class="seg-btn active" data-val="RAND">RAND</button>
         <button class="seg-btn" data-val="CRYPT">CRYPT</button>
@@ -345,7 +449,7 @@
         <button class="seg-btn" data-val="SANCTUM">SANCTUM</button>
       </div>
 
-      <div class="sec-label"><span>Start Location</span><span>Synced</span></div>
+      <div class="sec-label"><span>Start Location</span></div>
       <div class="seg-row" id="seg-spawn">
         <button class="seg-btn active" data-val="CORNER (BL)">CORNER (BL)</button>
         <button class="seg-btn" data-val="RANDOM EDGE">RANDOM EDGE</button>
@@ -355,9 +459,9 @@
       <button class="primary-btn" id="btn-start">ENTER THE LABYRINTH</button>
 
       <div class="controls-hint">
-        <b>Touch / Mouse:</b> Drag to finger-tow steer • Tap mirrors/levers/enemies or hit ⚔ ATK • Swipe Witch Cobwebs to wipe.<br>
-        <b>Keyboard:</b> P1 <b>WASD</b> + <b>Space</b> (Atk) + <b>E</b> (Nova) • P2 <b>Arrows</b> + <b>Enter</b> + <b>Shift</b> • <b>M</b> Map/Zoom • <b>F</b> Fog • <b>R</b> Radar • <b>P/Esc</b> Menu.<br>
-        <b>World Features:</b> Step on glowing <b>LOOP WRAP</b> edge tiles to warp across • Smash Chests, use Shrines (100G), charge Arcane Seals &amp; slay 2P+ Team Golems and Biome Bosses!
+        <b>Corner Controllers (1–4P Touch):</b> Each human player gets a dedicated corner thumbstick, hold-to-attack ⚔ <b>ATK</b> &amp; ✦ <b>NOVA</b> pod (P2 &amp; P3 rotated 180° for face-to-face play) • Tap mirrors/levers directly or swipe cobwebs to wipe.<br>
+        <b>Keyboard:</b> P1 <b>WASD</b> + <b>Space</b>/<b>E</b> • P2 <b>Arrows</b> + <b>Enter</b>/<b>RShift</b> • P3 <b>IJKL</b> + <b>U</b>/<b>O</b> • P4 <b>TFGH</b> + <b>R</b>/<b>Y</b> • <b>M</b> Map/Zoom • <b>F</b> Fog • <b>R</b> Radar • <b>P/Esc</b> Menu.<br>
+        <b>Co-op &amp; World:</b> Stand next to a downed ally to revive • Step on glowing <b>LOOP WRAP</b> edge tiles to warp across • Smash Chests, use Shrines (100G) &amp; slay 2P+ Team Golems and Biome Bosses!
       </div>
     </div>
   </div>
@@ -367,6 +471,20 @@
     <div class="card">
       <h2 class="title-main">PAUSED // SETTINGS</h2>
       <p class="subtitle">Synced with Title Screen. Apply to rebuild this floor.</p>
+
+      <div class="sec-label"><span>Human Players</span></div>
+      <div class="seg-row" id="pseg-players">
+        <button class="seg-btn active" data-val="1">1P</button>
+        <button class="seg-btn" data-val="2">2P</button>
+        <button class="seg-btn" data-val="3">3P</button>
+        <button class="seg-btn" data-val="4">4P</button>
+      </div>
+
+      <div class="sec-label"><span>Blind Fog-of-War AI Party</span></div>
+      <button class="toggle-btn on" id="pbtn-ai-fill">
+        <span>Fill Empty Hero Slots with AI Companions</span>
+        <strong id="pai-fill-state">ON</strong>
+      </button>
 
       <div class="sec-label"><span>Arena Scale / Map Size</span></div>
       <div class="seg-row" id="pseg-size">
@@ -410,9 +528,7 @@
 
       <div class="btn-row">
         <button class="primary-btn" id="btn-resume" style="margin-top:0;flex:1">RESUME</button>
-      </div>
-      <div class="btn-row">
-        <button class="sec-btn" id="btn-apply-restart">APPLY &amp; RESTART FLOOR</button>
+        <button class="sec-btn" id="btn-apply-restart">APPLY &amp; REBUILD</button>
         <button class="sec-btn" id="btn-back-title">BACK TO TITLE</button>
       </div>
     </div>
@@ -1342,7 +1458,8 @@
     boss: null,
 
     camX: (GRID_W * TILE) / 2,
-    camY: (GRID_H * TILE) / 2
+    camY: (GRID_H * TILE) / 2,
+    camScale: 1
   };
 
   /* =========================================================================
@@ -2207,15 +2324,17 @@
         State.enemies.push(this.makeEnemy(i % 2 === 0 ? 'necro' : 'juggernaut', p.x, p.y));
       }
 
-      if (State.heroes[0]) {
-        State.camX = State.heroes[0].x;
-        State.camY = State.heroes[0].y;
-      }
+      // Initialise camera directly to the full bounding box of all human players
+      if (viewW < 64 || viewH < 64) resizeCanvas();
+      const camInit = computeCameraTarget();
+      State.camX = camInit.x;
+      State.camY = camInit.y;
+      State.camScale = camInit.scale;
 
       Gfx.bakeTerrain();
       Gfx.updateFogTexture(true);
       this.recomputeBeam();
-      UI.rebuildPartyStrip();
+      UI.rebuildCornerPods();
       UI.syncHUD();
       showToast(`FLOOR ${State.floor} • ${Settings.size} • ${State.activeBiome.name} (${State.activeRule})`, 2.8);
     },
@@ -2251,6 +2370,7 @@
           portalCd: 0,
           wrapCd: 0,
           hurtTimer: 0,
+          reviveProg: 0,
           alive: true,
           aiGoal: null,
           aiStep: null,
@@ -2664,13 +2784,34 @@
     let anyAlive = false;
     for (let i = 0; i < State.heroes.length; i++) {
       const h = State.heroes[i];
-      if (!h.alive) continue;
+      if (!h.alive) {
+        // Co-op teammate revive when a living ally stands beside a downed hero
+        const helper = State.heroes.find(o => o !== h && o.alive && dist(o.x, o.y, h.x, h.y) < 36);
+        if (helper) {
+          h.reviveProg = Math.min(1, h.reviveProg + dt * 0.85);
+          if (h.reviveProg >= 1) {
+            h.alive = true;
+            h.reviveProg = 0;
+            h.hp = Math.round(h.maxHp * 0.55);
+            h.hurtTimer = 1.6;
+            AudioFX.puzzle();
+            Particles.spawnRing(h.x, h.y, '#39ff14', 150);
+            addFloatText(h.x, h.y - 18, 'REVIVED!', '#39ff14');
+          }
+        } else if (h.reviveProg > 0) {
+          h.reviveProg = Math.max(0, h.reviveProg - dt * 0.4);
+        }
+        continue;
+      }
       anyAlive = true;
       if (h.atkTimer > 0) h.atkTimer -= dt;
       if (h.swingTimer > 0) h.swingTimer -= dt;
       if (h.portalCd > 0) h.portalCd -= dt;
       if (h.wrapCd > 0) h.wrapCd -= dt;
       if (h.hurtTimer > 0) h.hurtTimer -= dt;
+
+      // Support continuous hold-to-attack from corner pods or keyboard
+      if (!h.isAI && Input.isAttackHeld(h.id)) heroAttack(h);
 
       // Compute movement vector (Human Input or Fog-Bound Corridor AI)
       let vx = 0, vy = 0;
@@ -2728,7 +2869,10 @@
             for (const [pid, t] of Input.tethers.entries()) {
               if (t.heroId === h.id) Input.tethers.delete(pid);
             }
-            if (h.id === 0) { State.camX = h.x; State.camY = h.y; }
+            const livingHumans = State.heroes.filter(p => !p.isAI && p.alive);
+            if (livingHumans.length <= 1 && h.id === 0) {
+              State.camX = h.x; State.camY = h.y;
+            }
             Particles.spawnRing(dest.x, dest.y, '#00f0ff', 150);
             AudioFX.portal();
             addFloatText(dest.x, dest.y - 16, 'WARP!', '#00f0ff');
@@ -2844,28 +2988,24 @@
       return;
     }
 
+    // Multi-player dynamic bounding-box camera: keeps ALL human players framed on both axes
+    const camTgt = computeCameraTarget();
+    const camLerp = Math.min(1, dt * 8.0);
+    State.camX += (camTgt.x - State.camX) * camLerp;
+    State.camY += (camTgt.y - State.camY) * camLerp;
+    // Zoom out quickly when players separate, zoom back in smoothly when they reunite
+    const zoomRate = camTgt.scale < State.camScale ? 11.0 : 4.2;
+    State.camScale += (camTgt.scale - State.camScale) * Math.min(1, dt * zoomRate);
+    if (State.camScale > camTgt.maxSafeScale) State.camScale = camTgt.maxSafeScale;
+
     Gfx.updateFogTexture(false);
-    UI.syncPartyStrip();
-
-    const p1 = State.heroes[0];
-    if (p1) {
-      const pct = Math.floor(p1.nova);
-      if (pct !== UI.lastNovaPct) {
-        UI.lastNovaPct = pct;
-        UI.dom.novaPct.textContent = `${pct}%`;
-      }
-      if (p1.alive) {
-        State.camX += (p1.x - State.camX) * Math.min(1, dt * 7);
-        State.camY += (p1.y - State.camY) * Math.min(1, dt * 7);
-      }
-    }
-
     updatePuzzles(dt);
     updateSeals(dt);
     updateEnemies(dt);
     updateBoss(dt);
     updateProjectiles(dt);
     updateFX(dt);
+    UI.syncCornerPods();
   }
 
   function computeAIMove(h, dt) {
@@ -3329,9 +3469,13 @@
 
   function resizeCanvas() {
     const box = document.getElementById('canvas-box');
+    if (!box) return;
+    const w = box.clientWidth;
+    const h = box.clientHeight;
+    if (w < 10 || h < 10) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    viewW = box.clientWidth;
-    viewH = box.clientHeight;
+    viewW = w;
+    viewH = h;
     canvas.width = Math.floor(viewW * dpr);
     canvas.height = Math.floor(viewH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -3339,6 +3483,71 @@
 
   function screenToWorld(sx, sy) {
     return { x: (sx - offX) / scale, y: (sy - offY) / scale };
+  }
+
+  /**
+   * Computes the bounding box of all active characters (all 1-4 players) plus a
+   * generous world and screen margin, returning the zoom scale and bounds needed
+   * to keep every character comfortably inside the viewport.
+   */
+  function computeCameraTarget() {
+    const worldW = GRID_W * TILE, worldH = GRID_H * TILE;
+    const fullFitScale = Math.min((viewW - 12) / worldW, (viewH - 12) / worldH);
+
+    // Always frame the full party (all active characters: human and AI)
+    const camGroup = State.heroes.length ? State.heroes : [];
+    if (!camGroup.length) {
+      return {
+        x: worldW * 0.5, y: worldH * 0.5, scale: fullFitScale, maxSafeScale: fullFitScale,
+        minScale: fullFitScale, padX: 16, padY: 16,
+        boxMinX: 0, boxMaxX: worldW, boxMinY: 0, boxMaxY: worldH
+      };
+    }
+
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (let i = 0; i < camGroup.length; i++) {
+      const h = camGroup[i];
+      if (h.x < minX) minX = h.x;
+      if (h.x > maxX) maxX = h.x;
+      if (h.y < minY) minY = h.y;
+      if (h.y > maxY) maxY = h.y;
+    }
+
+    const multi = camGroup.length > 1;
+    // World-space margin around the outermost characters (clamped to map bounds)
+    const worldPad = TILE * 2.2;
+    const boxMinX = Math.max(0, minX - worldPad);
+    const boxMaxX = Math.min(worldW, maxX + worldPad);
+    const boxMinY = Math.max(0, minY - worldPad);
+    const boxMaxY = Math.min(worldH, maxY + worldPad);
+
+    const cx = (boxMinX + boxMaxX) * 0.5;
+    const cy = (boxMinY + boxMaxY) * 0.5;
+    const rawBoxW = Math.max(TILE * 2, boxMaxX - boxMinX);
+    const rawBoxH = Math.max(TILE * 2, boxMaxY - boxMinY);
+
+    // Reserve screen margins so outer characters stay clear of corner controller pods
+    const padX = multi ? Math.min(viewW * 0.14, 112) : Math.min(viewW * 0.10, 68);
+    const padY = multi ? Math.min(viewH * 0.15, 92)  : Math.min(viewH * 0.10, 58);
+    const safeW = Math.max(120, viewW - padX * 2);
+    const safeH = Math.max(120, viewH - padY * 2);
+
+    // Allow zooming out far enough to fit the entire map inside the safe inner viewport
+    const safeFitScale = Math.min(safeW / worldW, safeH / worldH);
+    const minScale = multi ? Math.min(fullFitScale, safeFitScale) : fullFitScale;
+
+    // Comfortable minimum framing span when characters stand close together
+    const desiredW = Math.max(TILE * 9.0, rawBoxW);
+    const desiredH = Math.max(TILE * 7.0, rawBoxH);
+    const targetScale = clamp(Math.min(safeW / desiredW, safeH / desiredH), minScale, 1.35);
+
+    // Hard ceiling guaranteeing the padded bounding box never exceeds the safe viewport
+    const maxSafeScale = clamp(Math.min(safeW / rawBoxW, safeH / rawBoxH), minScale, 1.35);
+
+    return {
+      x: cx, y: cy, scale: targetScale, maxSafeScale, minScale,
+      padX, padY, boxMinX, boxMaxX, boxMinY, boxMaxY
+    };
   }
 
   function drawHero(h) {
@@ -3488,18 +3697,50 @@
   }
 
   function render() {
+    // Keep canvas buffer synced if the preview pane or HUD wrapped dynamically
+    const box = document.getElementById('canvas-box');
+    if (box && (box.clientWidth !== viewW || box.clientHeight !== viewH) && box.clientWidth >= 10 && box.clientHeight >= 10) {
+      resizeCanvas();
+    }
+
     ctx.fillStyle = State.activeBiome.fog;
     ctx.fillRect(0, 0, viewW, viewH);
 
     const worldW = GRID_W * TILE, worldH = GRID_H * TILE;
+    const fitScale = Math.min((viewW - 12) / worldW, (viewH - 12) / worldH);
     if (State.camMode === 'FULL') {
-      scale = Math.min((viewW - 12) / worldW, (viewH - 12) / worldH);
+      scale = fitScale;
       offX = (viewW - worldW * scale) / 2;
       offY = (viewH - worldH * scale) / 2;
     } else {
-      scale = Math.max(1.2, Math.min(viewW, viewH) / 420);
-      offX = viewW / 2 - State.camX * scale;
-      offY = viewH / 2 - State.camY * scale;
+      const camTgt = computeCameraTarget();
+      const liveScale = State.camScale || camTgt.scale;
+      scale = clamp(Math.min(liveScale, camTgt.maxSafeScale), camTgt.minScale, 1.38);
+      const scaledW = worldW * scale;
+      const scaledH = worldH * scale;
+
+      // Start centred on tracked camera target, gently clamped to maze bounds
+      if (scaledW <= viewW) {
+        offX = (viewW - scaledW) * 0.5;
+      } else {
+        offX = clamp(viewW * 0.5 - State.camX * scale, viewW - scaledW - 6, 6);
+      }
+      if (scaledH <= viewH) {
+        offY = (viewH - scaledH) * 0.5;
+      } else {
+        offY = clamp(viewH * 0.5 - State.camY * scale, viewH - scaledH - 6, 6);
+      }
+
+      // Guarantee maze-edge clamping never pushes the padded player bounding box off-screen
+      const minAllowX = camTgt.padX - camTgt.boxMinX * scale;
+      const maxAllowX = (viewW - camTgt.padX) - camTgt.boxMaxX * scale;
+      if (minAllowX <= maxAllowX) offX = clamp(offX, minAllowX, maxAllowX);
+      else offX = (minAllowX + maxAllowX) * 0.5;
+
+      const minAllowY = camTgt.padY - camTgt.boxMinY * scale;
+      const maxAllowY = (viewH - camTgt.padY) - camTgt.boxMaxY * scale;
+      if (minAllowY <= maxAllowY) offY = clamp(offY, minAllowY, maxAllowY);
+      else offY = (minAllowY + maxAllowY) * 0.5;
     }
 
     // Smooth deterministic shake + pixel-snapped camera offset to completely eliminate texture shimmer/flicker
@@ -3828,7 +4069,25 @@
     }
     if (State.boss) drawBoss(State.boss);
     for (let i = 0; i < State.heroes.length; i++) {
-      if (State.heroes[i].alive) drawHero(State.heroes[i]);
+      const h = State.heroes[i];
+      if (h.alive) {
+        drawHero(h);
+      } else {
+        // Pulsing revive beacon for downed co-op teammates
+        ctx.save();
+        ctx.strokeStyle = '#39ff14';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(h.x, h.y, 16 + Math.sin(State.time * 6) * 2, 0, Math.PI * 2); ctx.stroke();
+        if (h.reviveProg > 0) {
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(h.x, h.y, 20, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * h.reviveProg); ctx.stroke();
+        }
+        ctx.fillStyle = '#39ff14';
+        ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+        ctx.fillText(`REVIVE P${h.id + 1}`, h.x, h.y - 22);
+        ctx.restore();
+      }
     }
 
     // 8. Crisp Pixel Projectiles & SoA Particle Pool
@@ -3947,6 +4206,35 @@
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(Gfx.vignetteCanvas, 0, 0, viewW, viewH);
 
+    // 14b. Off-screen Human Player Edge Beacons (visible during fast warps or transitions)
+    if (State.camMode === 'FOLLOW' && State.mode === 'PLAYING') {
+      for (let i = 0; i < State.heroes.length; i++) {
+        const h = State.heroes[i];
+        if (!h.alive || h.isAI) continue;
+        const sx = drawOffX + h.x * scale;
+        const sy = drawOffY + h.y * scale;
+        if (sx >= 14 && sx <= viewW - 14 && sy >= 14 && sy <= viewH - 14) continue;
+        const bx = clamp(sx, 22, viewW - 22);
+        const by = clamp(sy, 22, viewH - 22);
+        const ang = Math.atan2(sy - by, sx - bx);
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.fillStyle = h.color;
+        ctx.strokeStyle = '#070911';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.rotate(ang);
+        ctx.moveTo(11, 0); ctx.lineTo(-7, -7); ctx.lineTo(-4, 0); ctx.lineTo(-7, 7);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.rotate(-ang);
+        ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fff';
+        ctx.fillText(`P${h.id + 1}`, 0, -14);
+        ctx.restore();
+      }
+    }
+
     // 15. Live Minimap in Zoom Follow Mode
     if (State.camMode === 'FOLLOW' && State.mode === 'PLAYING') drawMinimap();
 
@@ -3968,8 +4256,9 @@
   }
 
   function drawMinimap() {
-    const mw = 152, mh = Math.round((GRID_H / GRID_W) * mw);
-    const mx = viewW - mw - 10, my = 10;
+    const mw = 136, mh = Math.round((GRID_H / GRID_W) * mw);
+    const mx = Math.round((viewW - mw) / 2);
+    const my = State.boss ? 62 : 10;
     ctx.fillStyle = 'rgba(8,10,18,0.9)';
     ctx.fillRect(mx - 3, my - 3, mw + 6, mh + 6);
     ctx.drawImage(Gfx.terrainCanvas, mx, my, mw, mh);
@@ -3985,39 +4274,149 @@
   }
 
   /* =========================================================================
-     11. INPUT (KEYBOARD + MULTI-TOUCH ELASTIC TOW + DIRECT WORLD TAPS)
+     11. INPUT (1–4P CORNER THUMBSTICKS, ACTION BUTTONS, KEYBOARD & WORLD TAPS)
      ========================================================================= */
   const Input = {
-    keys: new Set(),
+    codes: new Set(),
     tethers: new Map(),
+    sticks: [
+      { id: null, x: 0, y: 0, cx: 0, cy: 0, rot180: false },
+      { id: null, x: 0, y: 0, cx: 0, cy: 0, rot180: true  },
+      { id: null, x: 0, y: 0, cx: 0, cy: 0, rot180: true  },
+      { id: null, x: 0, y: 0, cx: 0, cy: 0, rot180: false }
+    ],
+    atkHeld: [false, false, false, false],
+
+    resetAll() {
+      this.codes.clear();
+      this.tethers.clear();
+      for (let i = 0; i < 4; i++) {
+        this.sticks[i].id = null;
+        this.sticks[i].x = 0;
+        this.sticks[i].y = 0;
+        this.atkHeld[i] = false;
+        const knob = document.getElementById(`stick-knob-${i}`);
+        if (knob) knob.style.transform = 'translate3d(0px, 0px, 0)';
+        const atkEl = document.getElementById(`patk-${i}`);
+        if (atkEl) atkEl.classList.remove('pressed');
+      }
+    },
 
     init() {
+      // Bind 1–4P corner virtual thumbsticks & per-player ATK / NOVA buttons
+      for (let idx = 0; idx < 4; idx++) {
+        const zone = document.getElementById(`stick-zone-${idx}`);
+        const base = document.getElementById(`stick-base-${idx}`);
+        const knob = document.getElementById(`stick-knob-${idx}`);
+        const st = this.sticks[idx];
+
+        if (zone && base && knob) {
+          const updateStick = (clientX, clientY) => {
+            const maxR = Math.max(16, (base.clientWidth || 56) * 0.36);
+            let dx = clientX - st.cx;
+            let dy = clientY - st.cy;
+            const d = Math.hypot(dx, dy);
+            if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+            st.x = dx / maxR;
+            st.y = dy / maxR;
+            // Invert visual knob translation inside 180°-rotated top pods so the knob tracks the finger 1-to-1
+            const vx = st.rot180 ? -dx : dx;
+            const vy = st.rot180 ? -dy : dy;
+            knob.style.transform = `translate3d(${vx.toFixed(1)}px, ${vy.toFixed(1)}px, 0)`;
+          };
+
+          zone.addEventListener('pointerdown', (e) => {
+            e.preventDefault(); e.stopPropagation(); AudioFX.unlock();
+            if (State.mode !== 'PLAYING') return;
+            if (zone.setPointerCapture) zone.setPointerCapture(e.pointerId);
+            const rect = base.getBoundingClientRect();
+            st.id = e.pointerId;
+            st.cx = rect.left + rect.width * 0.5;
+            st.cy = rect.top + rect.height * 0.5;
+            updateStick(e.clientX, e.clientY);
+          });
+          zone.addEventListener('pointermove', (e) => {
+            if (st.id === e.pointerId) updateStick(e.clientX, e.clientY);
+          });
+          const endStick = (e) => {
+            if (st.id !== e.pointerId) return;
+            st.id = null; st.x = 0; st.y = 0;
+            knob.style.transform = 'translate3d(0px, 0px, 0)';
+          };
+          zone.addEventListener('pointerup', endStick);
+          zone.addEventListener('pointercancel', endStick);
+        }
+
+        const atkBtn = document.getElementById(`patk-${idx}`);
+        if (atkBtn) {
+          atkBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault(); e.stopPropagation(); AudioFX.unlock();
+            if (State.mode !== 'PLAYING') return;
+            if (atkBtn.setPointerCapture) atkBtn.setPointerCapture(e.pointerId);
+            this.atkHeld[idx] = true;
+            atkBtn.classList.add('pressed');
+            if (State.heroes[idx]) heroAttack(State.heroes[idx]);
+          });
+          const endAtk = () => { this.atkHeld[idx] = false; atkBtn.classList.remove('pressed'); };
+          atkBtn.addEventListener('pointerup', endAtk);
+          atkBtn.addEventListener('pointercancel', endAtk);
+        }
+
+        const novBtn = document.getElementById(`pnov-${idx}`);
+        if (novBtn) {
+          novBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault(); e.stopPropagation(); AudioFX.unlock();
+            if (State.mode !== 'PLAYING') return;
+            novBtn.classList.add('pressed');
+            if (State.heroes[idx]) heroNova(State.heroes[idx]);
+          });
+          const endNov = () => novBtn.classList.remove('pressed');
+          novBtn.addEventListener('pointerup', endNov);
+          novBtn.addEventListener('pointercancel', endNov);
+        }
+      }
+
+      // Full 1–4P Desktop Keyboard Support
       window.addEventListener('keydown', (e) => {
         AudioFX.unlock();
-        const k = e.key.toLowerCase();
-        this.keys.add(k);
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+        this.codes.add(e.code);
 
-        if (k === 'escape' || k === 'p') {
+        if (e.code === 'Escape' || e.code === 'KeyP') {
           if (State.mode === 'PLAYING') UI.openPause();
           else if (State.mode === 'PAUSED') UI.closePause();
         }
         if (State.mode !== 'PLAYING') return;
 
-        if (k === 'm') UI.toggleCam();
-        if (k === 'f') UI.toggleFog();
-        if (k === 'r') triggerRadar(State.heroes[0]);
-        if (k === ' ') {
-          e.preventDefault();
+        if (e.code === 'KeyM') UI.toggleCam();
+        if (e.code === 'KeyF') UI.toggleFog();
+        if (e.code === 'KeyB') UI.toggleAI();
+        if (e.code === 'KeyR' && Settings.players < 4) triggerRadar(State.heroes.find(h => !h.isAI && h.alive) || State.heroes[0]);
+
+        // P1 Actions
+        if (e.code === 'Space') {
           if (State.cobwebs.length) this.scrubAll(0.35);
           if (State.heroes[0]) heroAttack(State.heroes[0]);
         }
-        if (k === 'e' || k === 'q') { if (State.heroes[0]) heroNova(State.heroes[0]); }
-        if (k === 'enter') { if (State.heroes[1] && !State.heroes[1].isAI) heroAttack(State.heroes[1]); }
-        if (k === 'shift') { if (State.heroes[1] && !State.heroes[1].isAI) heroNova(State.heroes[1]); }
+        if (e.code === 'KeyE' || e.code === 'KeyQ') { if (State.heroes[0]) heroNova(State.heroes[0]); }
+
+        // P2 Actions
+        if (e.code === 'Enter') { if (State.heroes[1] && !State.heroes[1].isAI) heroAttack(State.heroes[1]); }
+        if (e.code === 'ShiftRight') { if (State.heroes[1] && !State.heroes[1].isAI) heroNova(State.heroes[1]); }
+
+        // P3 Actions
+        if (e.code === 'KeyU') { if (State.heroes[2] && !State.heroes[2].isAI) heroAttack(State.heroes[2]); }
+        if (e.code === 'KeyO') { if (State.heroes[2] && !State.heroes[2].isAI) heroNova(State.heroes[2]); }
+
+        // P4 Actions
+        if ((e.code === 'KeyR' && Settings.players >= 4) || e.code === 'Numpad0') { if (State.heroes[3] && !State.heroes[3].isAI) heroAttack(State.heroes[3]); }
+        if (e.code === 'KeyY' || e.code === 'NumpadDecimal') { if (State.heroes[3] && !State.heroes[3].isAI) heroNova(State.heroes[3]); }
       });
 
-      window.addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
+      window.addEventListener('keyup', (e) => this.codes.delete(e.code));
+      window.addEventListener('blur', () => this.resetAll());
 
+      // Direct Canvas World Taps (Mirrors, Levers, Rune Pads, Cobweb Scrubbing & Unclaimed Finger-Tow)
       canvas.addEventListener('pointerdown', (e) => {
         AudioFX.unlock();
         if (State.mode !== 'PLAYING') return;
@@ -4027,7 +4426,6 @@
 
         const w = screenToWorld(sx, sy);
 
-        // Direct tap on Mirror, Lever, or Rune Pad
         for (const m of State.puzzles.beam.mirrors) {
           const mp = tileCenter(m.gx, m.gy);
           if (dist(w.x, w.y, mp.x, mp.y) < 32) { rotateMirror(m); return; }
@@ -4046,17 +4444,24 @@
           }
         }
 
-        let bestId = 0, bestD = 99999;
+        // Only assign finger-tow to a living human hero not already claimed by another tether or corner stick
+        const claimed = new Set();
+        for (const t of this.tethers.values()) claimed.add(t.heroId);
+        for (let i = 0; i < 4; i++) if (this.sticks[i].id !== null) claimed.add(i);
+
+        let bestId = -1, bestD = 99999;
         for (const h of State.heroes) {
-          if (!h.isAI && h.alive) {
+          if (!h.isAI && h.alive && !claimed.has(h.id)) {
             const d = dist(h.x, h.y, w.x, w.y);
             if (d < bestD) { bestD = d; bestId = h.id; }
           }
         }
-        this.tethers.set(e.pointerId, { heroId: bestId, wx: w.x, wy: w.y, startTime: performance.now() });
+        if (bestId !== -1) {
+          this.tethers.set(e.pointerId, { heroId: bestId, wx: w.x, wy: w.y, startTime: performance.now() });
+        }
       });
 
-      canvas.addEventListener('pointermove', (e) => {
+      window.addEventListener('pointermove', (e) => {
         if (State.mode !== 'PLAYING') return;
         const rect = canvas.getBoundingClientRect();
         const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
@@ -4076,8 +4481,8 @@
         }
         this.tethers.delete(e.pointerId);
       };
-      canvas.addEventListener('pointerup', endPtr);
-      canvas.addEventListener('pointercancel', endPtr);
+      window.addEventListener('pointerup', endPtr);
+      window.addEventListener('pointercancel', endPtr);
     },
 
     scrubAt(sx, sy) {
@@ -4098,31 +4503,63 @@
       }
     },
 
+    isAttackHeld(heroId) {
+      if (this.atkHeld[heroId]) return true;
+      if (heroId === 0) return this.codes.has('Space');
+      if (heroId === 1) return this.codes.has('Enter');
+      if (heroId === 2) return this.codes.has('KeyU');
+      if (heroId === 3) return (Settings.players >= 4 && this.codes.has('KeyR')) || this.codes.has('Numpad0');
+      return false;
+    },
+
     getHeroVector(heroId) {
       let x = 0, y = 0;
+
+      // 1. Dedicated corner virtual thumbstick
+      const st = this.sticks[heroId];
+      if (st && st.id !== null && Math.hypot(st.x, st.y) > 0.14) {
+        x += st.x;
+        y += st.y;
+      }
+
+      // 2. Per-player keyboard controls (P1–P4)
       if (heroId === 0) {
-        if (this.keys.has('w')) y -= 1;
-        if (this.keys.has('s')) y += 1;
-        if (this.keys.has('a')) x -= 1;
-        if (this.keys.has('d')) x += 1;
+        if (this.codes.has('KeyW')) y -= 1;
+        if (this.codes.has('KeyS')) y += 1;
+        if (this.codes.has('KeyA')) x -= 1;
+        if (this.codes.has('KeyD')) x += 1;
         if (Settings.players === 1) {
-          if (this.keys.has('arrowup')) y -= 1;
-          if (this.keys.has('arrowdown')) y += 1;
-          if (this.keys.has('arrowleft')) x -= 1;
-          if (this.keys.has('arrowright')) x += 1;
+          if (this.codes.has('ArrowUp')) y -= 1;
+          if (this.codes.has('ArrowDown')) y += 1;
+          if (this.codes.has('ArrowLeft')) x -= 1;
+          if (this.codes.has('ArrowRight')) x += 1;
         }
       } else if (heroId === 1) {
-        if (this.keys.has('arrowup')) y -= 1;
-        if (this.keys.has('arrowdown')) y += 1;
-        if (this.keys.has('arrowleft')) x -= 1;
-        if (this.keys.has('arrowright')) x += 1;
+        if (this.codes.has('ArrowUp')) y -= 1;
+        if (this.codes.has('ArrowDown')) y += 1;
+        if (this.codes.has('ArrowLeft')) x -= 1;
+        if (this.codes.has('ArrowRight')) x += 1;
+      } else if (heroId === 2) {
+        if (this.codes.has('KeyI')) y -= 1;
+        if (this.codes.has('KeyK')) y += 1;
+        if (this.codes.has('KeyJ')) x -= 1;
+        if (this.codes.has('KeyL')) x += 1;
+      } else if (heroId === 3) {
+        if (this.codes.has('KeyT') || this.codes.has('Numpad8')) y -= 1;
+        if (this.codes.has('KeyG') || this.codes.has('Numpad5')) y += 1;
+        if (this.codes.has('KeyF') || this.codes.has('Numpad4')) x -= 1;
+        if (this.codes.has('KeyH') || this.codes.has('Numpad6')) x += 1;
       }
-      for (const t of this.tethers.values()) {
-        if (t.heroId === heroId) {
-          const h = State.heroes[heroId];
-          if (h) {
-            const dx = t.wx - h.x, dy = t.wy - h.y;
-            if (Math.hypot(dx, dy) > 12) { x += dx; y += dy; }
+
+      // 3. Optional canvas finger-tow (only if corner stick is idle)
+      if (x === 0 && y === 0) {
+        for (const t of this.tethers.values()) {
+          if (t.heroId === heroId) {
+            const h = State.heroes[heroId];
+            if (h) {
+              const dx = t.wx - h.x, dy = t.wy - h.y;
+              if (Math.hypot(dx, dy) > 12) { x += dx; y += dy; }
+            }
           }
         }
       }
@@ -4136,7 +4573,6 @@
   const UI = {
     dom: {},
     podRefs: [],
-    lastNovaPct: -1,
     lastBossPct: -1,
 
     init() {
@@ -4152,8 +4588,6 @@
         puzPlates: document.getElementById('puz-plates'),
         puzBeam: document.getElementById('puz-beam'),
         puzRunes: document.getElementById('puz-runes'),
-        novaPct: document.getElementById('nova-pct'),
-        partyStrip: document.getElementById('party-strip'),
         bossWrap: document.getElementById('boss-bar-wrap'),
         bossName: document.getElementById('boss-name-txt'),
         bossFill: document.getElementById('boss-bar-fill'),
@@ -4167,14 +4601,33 @@
         goSummary: document.getElementById('gameover-summary'),
         btnCam: document.getElementById('btn-cam'),
         btnFogHud: document.getElementById('btn-fog-hud'),
+        btnAiHud: document.getElementById('btn-ai-hud'),
         btnFogSetup: document.getElementById('btn-fog-toggle'),
         btnFogPause: document.getElementById('pbtn-fog-toggle'),
         fogState: document.getElementById('fog-state'),
         pfogState: document.getElementById('pfog-state'),
+        btnAiSetup: document.getElementById('btn-ai-fill'),
+        btnAiPause: document.getElementById('pbtn-ai-fill'),
+        aiState: document.getElementById('ai-fill-state'),
+        paiState: document.getElementById('pai-fill-state'),
         btnMute: document.getElementById('btn-mute')
       };
 
+      this.podRefs = [0, 1, 2, 3].map(i => ({
+        pod: document.getElementById(`pod-${i}`),
+        tag: document.getElementById(`ptag-${i}`),
+        nm: document.getElementById(`pnm-${i}`),
+        fill: document.getElementById(`php-${i}`),
+        hpt: document.getElementById(`phpt-${i}`),
+        novBtn: document.getElementById(`pnov-${i}`),
+        novPct: document.getElementById(`pnp-${i}`),
+        lastHp: -1, lastLv: -1, lastNova: -1, lastAlive: true
+      }));
+
       this.wireSeg('seg-players', (v) => { Settings.players = Number(v); });
+      this.wireSeg('seg-size', (v) => { Settings.size = v; this.syncAllSettingsUI(); });
+      this.wireSeg('seg-players', (v) => { Settings.players = Number(v); this.syncAllSettingsUI(); });
+      this.wireSeg('pseg-players', (v) => { Settings.players = Number(v); this.syncAllSettingsUI(); });
       this.wireSeg('seg-size', (v) => { Settings.size = v; this.syncAllSettingsUI(); });
       this.wireSeg('pseg-size', (v) => { Settings.size = v; this.syncAllSettingsUI(); });
       this.wireSeg('seg-rule', (v) => { Settings.rule = v; this.syncAllSettingsUI(); });
@@ -4188,15 +4641,9 @@
       this.dom.btnFogPause.addEventListener('click', () => this.toggleFog());
       this.dom.btnFogHud.addEventListener('click', () => this.toggleFog());
 
-      const btnAi = document.getElementById('btn-ai-fill');
-      const aiStateEl = document.getElementById('ai-fill-state');
-      if (btnAi) {
-        btnAi.addEventListener('click', () => {
-          Settings.aiFill = !Settings.aiFill;
-          btnAi.classList.toggle('on', Settings.aiFill);
-          if (aiStateEl) aiStateEl.textContent = Settings.aiFill ? 'ON' : 'OFF';
-        });
-      }
+      if (this.dom.btnAiSetup) this.dom.btnAiSetup.addEventListener('click', () => this.toggleAI());
+      if (this.dom.btnAiPause) this.dom.btnAiPause.addEventListener('click', () => this.toggleAI());
+      if (this.dom.btnAiHud) this.dom.btnAiHud.addEventListener('click', () => this.toggleAI());
 
       document.getElementById('btn-start').addEventListener('click', () => {
         AudioFX.unlock();
@@ -4220,6 +4667,7 @@
         document.querySelectorAll('.overlay').forEach(o => o.classList.remove('active'));
         this.dom.ovSetup.classList.add('active');
         this.dom.bossWrap.style.display = 'none';
+        Input.resetAll();
         State.mode = 'SETUP';
       };
       document.getElementById('btn-back-title').addEventListener('click', backToTitle);
@@ -4237,48 +4685,58 @@
       });
 
       this.dom.btnCam.addEventListener('click', () => this.toggleCam());
-      document.getElementById('btn-radar-hud').addEventListener('click', () => triggerRadar(State.heroes[0]));
-      document.getElementById('btn-act-radar').addEventListener('click', () => triggerRadar(State.heroes[0]));
-      document.getElementById('btn-act-atk').addEventListener('click', () => { if (State.heroes[0]) heroAttack(State.heroes[0]); });
-      document.getElementById('btn-act-nova').addEventListener('click', () => { if (State.heroes[0]) heroNova(State.heroes[0]); });
+      document.getElementById('btn-radar-hud').addEventListener('click', () => {
+        triggerRadar(State.heroes.find(h => !h.isAI && h.alive) || State.heroes[0]);
+      });
       this.dom.btnMute.addEventListener('click', () => {
         AudioFX.muted = !AudioFX.muted;
         this.dom.btnMute.textContent = AudioFX.muted ? 'MUTE' : 'SFX';
       });
     },
 
-    rebuildPartyStrip() {
-      const strip = this.dom.partyStrip;
-      strip.innerHTML = '';
-      this.podRefs = [];
-      for (const h of State.heroes) {
-        const pod = document.createElement('div');
-        pod.className = 'hero-pod';
-        pod.style.borderColor = h.color;
-        pod.innerHTML =
-          `<span class="pod-tag" style="background:${h.color}">${h.isAI ? 'AI' : 'P' + (h.id + 1)}</span>` +
-          `<span class="pod-nm">${h.name.toUpperCase()} L${h.wepLv}</span>` +
-          `<div class="pod-hp-wrap"><div class="pod-hp-fill" style="background:${h.color}"></div></div>`;
-        strip.appendChild(pod);
-        this.podRefs.push({ pod, nm: pod.querySelector('.pod-nm'), fill: pod.querySelector('.pod-hp-fill'), lastHp: -1, lastLv: 1, lastAlive: true });
+    rebuildCornerPods() {
+      for (let i = 0; i < 4; i++) {
+        const ref = this.podRefs[i];
+        const h = State.heroes[i];
+        if (!ref || !ref.pod) continue;
+        if (!h) {
+          ref.pod.classList.remove('show');
+          continue;
+        }
+        ref.pod.classList.add('show');
+        ref.pod.classList.toggle('ai-only', h.isAI);
+        ref.tag.textContent = h.isAI ? `AI${i + 1}` : `P${i + 1}`;
+        ref.lastHp = -1;
+        ref.lastLv = -1;
+        ref.lastNova = -1;
+        ref.lastAlive = true;
       }
+      this.syncCornerPods();
     },
 
-    syncPartyStrip() {
+    syncCornerPods() {
       for (let i = 0; i < State.heroes.length && i < this.podRefs.length; i++) {
         const h = State.heroes[i], r = this.podRefs[i];
         const hpInt = Math.ceil(h.hp);
         if (hpInt !== r.lastHp) {
           r.lastHp = hpInt;
           r.fill.style.width = `${clamp((h.hp / h.maxHp) * 100, 0, 100)}%`;
+          r.hpt.textContent = h.alive ? String(hpInt) : 'SOS';
         }
         if (h.wepLv !== r.lastLv) {
           r.lastLv = h.wepLv;
           r.nm.textContent = `${h.name.toUpperCase()} L${h.wepLv}`;
         }
+        const nPct = Math.floor(h.nova);
+        if (nPct !== r.lastNova) {
+          r.lastNova = nPct;
+          r.novPct.textContent = nPct >= 100 ? 'NOVA!' : `${nPct}%`;
+          r.novBtn.classList.toggle('ready', nPct >= 100);
+        }
         if (h.alive !== r.lastAlive) {
           r.lastAlive = h.alive;
           r.pod.classList.toggle('dead', !h.alive);
+          r.hpt.textContent = h.alive ? String(hpInt) : 'SOS';
         }
       }
     },
@@ -4299,8 +4757,10 @@
       const setActive = (id, val) => {
         const el = document.getElementById(id);
         if (!el) return;
-        el.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.val === val));
+        el.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.val === String(val)));
       };
+      setActive('seg-players', Settings.players);
+      setActive('pseg-players', Settings.players);
       setActive('seg-size', Settings.size);
       setActive('pseg-size', Settings.size);
       setActive('seg-rule', Settings.rule);
@@ -4309,12 +4769,43 @@
       setActive('pseg-biome', Settings.biome);
       setActive('seg-spawn', Settings.spawn);
       setActive('pseg-spawn', Settings.spawn);
+      if (this.dom.btnAiSetup) this.dom.btnAiSetup.classList.toggle('on', Settings.aiFill);
+      if (this.dom.btnAiPause) this.dom.btnAiPause.classList.toggle('on', Settings.aiFill);
+      if (this.dom.aiState) this.dom.aiState.textContent = Settings.aiFill ? 'ON' : 'OFF';
+      if (this.dom.paiState) this.dom.paiState.textContent = Settings.aiFill ? 'ON' : 'OFF';
+      if (this.dom.btnAiHud) this.dom.btnAiHud.textContent = Settings.aiFill ? 'AI:ON' : 'AI:OFF';
       const on = Settings.fogOfWar;
       if (this.dom.btnFogSetup) this.dom.btnFogSetup.classList.toggle('on', on);
       if (this.dom.btnFogPause) this.dom.btnFogPause.classList.toggle('on', on);
       if (this.dom.fogState) this.dom.fogState.textContent = on ? 'ON' : 'OFF';
       if (this.dom.pfogState) this.dom.pfogState.textContent = on ? 'ON' : 'OFF';
       if (this.dom.btnFogHud) this.dom.btnFogHud.textContent = on ? 'FOG:ON' : 'FOG:OFF';
+    },
+
+    toggleAI() {
+      Settings.aiFill = !Settings.aiFill;
+      if (State.mode === 'PLAYING' || State.mode === 'PAUSED') {
+        if (!Settings.aiFill) {
+          State.heroes = State.heroes.filter(h => !h.isAI);
+        } else {
+          const anchor = State.heroes.find(h => h.alive) || State.heroes[0] || { x: TILE * 1.5, y: (GRID_H - 2.5) * TILE };
+          for (let i = State.heroes.length; i < 4; i++) {
+            const cls = HERO_CLASSES[i];
+            State.heroes.push({
+              id: i, isAI: true, ...cls,
+              x: anchor.x, y: anchor.y,
+              facing: 0, faceLeft: false, walkPhase: 0, moving: false,
+              hp: cls.maxHp, wepLv: 1, nova: 40,
+              atkTimer: 0, swingTimer: 0, portalCd: 0, wrapCd: 0, hurtTimer: 0,
+              reviveProg: 0, alive: true, aiGoal: null, aiStep: null, aiRetarget: 0
+            });
+          }
+        }
+        Gfx.updateFogTexture(true);
+        this.rebuildCornerPods();
+      }
+      this.syncAllSettingsUI();
+      showToast(Settings.aiFill ? 'AI PARTY: ON' : 'AI PARTY: OFF', 1.6);
     },
 
     toggleFog() {
@@ -4327,14 +4818,15 @@
     startFloor() {
       document.querySelectorAll('.overlay').forEach(o => o.classList.remove('active'));
       this.dom.bossWrap.style.display = 'none';
-      this.lastNovaPct = -1;
       this.lastBossPct = -1;
+      Input.resetAll();
       Maze.generate();
       State.mode = 'PLAYING';
     },
 
     openPause() {
       State.mode = 'PAUSED';
+      Input.resetAll();
       this.syncAllSettingsUI();
       this.dom.ovPause.classList.add('active');
     },
@@ -4347,6 +4839,12 @@
     toggleCam() {
       State.camMode = State.camMode === 'FULL' ? 'FOLLOW' : 'FULL';
       this.dom.btnCam.textContent = State.camMode === 'FULL' ? 'MAP' : 'ZOOM';
+      if (State.camMode === 'FOLLOW') {
+        const camTgt = computeCameraTarget();
+        State.camX = camTgt.x;
+        State.camY = camTgt.y;
+        State.camScale = camTgt.scale;
+      }
     },
 
     syncHUD() {
@@ -4387,6 +4885,10 @@
   window.addEventListener('resize', resizeCanvas);
   window.onload = () => {
     resizeCanvas();
+    const box = document.getElementById('canvas-box');
+    if (box && typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => resizeCanvas()).observe(box);
+    }
     initSprites();
     Gfx.init();
     UI.init();
