@@ -109,7 +109,6 @@
       display: none !important;
     }
 
-    /* Compact 4-Corner Pod Geometry for 3P / 4P Mode */
     body.quad-mode .deck-band {
       width: calc(50% - 3px);
       max-width: 268px;
@@ -315,7 +314,6 @@
       pointer-events: none;
     }
 
-    /* Virtual Vector Thumbstick */
     .stick-zone {
       width: 74px;
       height: 66px;
@@ -436,7 +434,7 @@
       position: fixed;
       left: 50%;
       z-index: 20;
-      width: min(290px, 72vw);
+      width: min(310px, 76vw);
       padding: 3px 8px;
       border-radius: 99px;
       background: rgba(8, 12, 24, 0.92);
@@ -453,11 +451,14 @@
 
     .boss-lbl {
       font-family: var(--mono);
-      font-size: 8.5px;
+      font-size: 8.2px;
       font-weight: 900;
       color: #fecaca;
       white-space: nowrap;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 155px;
     }
 
     .boss-track {
@@ -574,7 +575,7 @@
       font-family: var(--mono);
       font-size: 9px;
       font-weight: 900;
-      letter-spacing: 1.6px;
+      letter-spacing: 1.5px;
       color: var(--gold);
     }
 
@@ -857,16 +858,16 @@
   </div>
 
   <!-- Dual-Oriented Banners -->
-  <div id="banner-p2" class="banner">MOTHERSHIP DETECTED!</div>
-  <div id="banner-p1" class="banner">MOTHERSHIP DETECTED!</div>
+  <div id="banner-p2" class="banner">BOSS DETECTED!</div>
+  <div id="banner-p1" class="banner">BOSS DETECTED!</div>
 
   <!-- Translucent Start Overlay -->
   <div id="start-overlay" class="overlay">
     <div class="card">
-      <div class="card-kicker">TOROIDAL WRAP-AROUND • 5 SHIP HULLS • SWARM BUDDIES • MEGA LASERS</div>
+      <div class="card-kicker">STRONG GRAVITY • WARP PORTALS • 7 MISSILE MODS • 6 BOSS CLASSES</div>
       <div class="card-title">ASTRO CLASH // OVERDRIVE</div>
       <div class="card-sub">
-        Fly off any edge to wrap across space • Tap <strong>BST</strong> for an evasive phase-boost dash through bullets • Evolve your ship from <strong>MK-I to MK-V Dreadnought</strong> • Stack 360° <strong>Swarm Buddies</strong>, <strong>Across-Screen Mega Lasers</strong>, <strong>Cluster/Nova/EMP Missiles</strong> &amp; chain-exploding shrapnel!
+        Slingshot around high-gravity planets &amp; black holes • Dive into drifting <strong>Warp Portals</strong> to ambush foes • Evolve your hull from <strong>MK-I to MK-V</strong> • Chain 360° <strong>Attached Trailing Orbs</strong>, <strong>7 Missile Mods</strong> &amp; battle <strong>Tentacle &amp; Brood Bosses</strong> of varied sizes!
       </div>
       <div class="opt-lbl">PLAYERS &amp; BATTLE MODE</div>
       <div class="row-flex">
@@ -895,7 +896,7 @@
         <button type="button" id="tog-inf" class="tog-btn on" style="grid-column: span 2;">♾️ RESPAWN: ON</button>
       </div>
       <button type="button" id="btn-start" class="primary-btn">LAUNCH MISSION</button>
-      <button type="button" id="btn-start-legend" class="sec-btn">NEW POWER-UPS, SHIP HULLS &amp; CONTROLS</button>
+      <button type="button" id="btn-start-legend" class="sec-btn">BOSS TYPES, ORBS, MISSILE MODS &amp; CONTROLS</button>
     </div>
   </div>
 
@@ -934,19 +935,19 @@
     </div>
   </div>
 
-  <!-- Expanded Arsenal, Ship Hulls & Controls Legend -->
+  <!-- Expanded Arsenal, Boss Types & Controls Legend -->
   <div id="legend-overlay" class="overlay hidden">
     <div class="card" style="width:min(460px, 96vw)">
-      <div class="card-kicker">SHIP HULLS, SWARM BUDDIES, MISSILE MODS &amp; CHAIN BLASTS</div>
+      <div class="card-kicker">BOSS ARCHETYPES, TENTACLES, BROOD SPAWNERS &amp; ARSENAL</div>
       <div class="legend-grid">
-        <div class="leg-item"><span class="leg-ic">🛸</span><div><strong>SHIP HULL (MK1–MK5)</strong><br>Evolves wireframe hull: Interceptor → Twin-Fang → Valkyrie → Phantom → Dreadnought!</div></div>
-        <div class="leg-item"><span class="leg-ic">🐝</span><div><strong>SWARM BUDDIES (×4)</strong><br>Trailing mini-ships that aim 360° &amp; shoot backwards independently!</div></div>
-        <div class="leg-item"><span class="leg-ic">☄️</span><div><strong>MEGA LASER</strong><br>Screen-spanning rail laser slices across the entire arena!</div></div>
-        <div class="leg-item"><span class="leg-ic">💥</span><div><strong>MISSILE MODS</strong><br><strong>CLUST</strong> (splits into 4 micro-missiles), <strong>NUKE</strong> (blast wave), <strong>EMP-M</strong> (chain zap), <strong>MSL+</strong> (salvos)!</div></div>
-        <div class="leg-item"><span class="leg-ic">⚙️</span><div><strong>ORBITAL SAWS &amp; TESLA</strong><br><strong>SAW</strong> shreds nearby rocks &amp; bullets; <strong>TESLA</strong> chains arcs; <strong>REAR</strong> adds a tail cannon!</div></div>
+        <div class="leg-item"><span class="leg-ic">🐙</span><div><strong>TENTACLE &amp; BROOD BOSSES</strong><br><strong>Hydra</strong> &amp; <strong>Leviathan</strong> lash whipping tentacles; <strong>Brood Carrier</strong> &amp; <strong>Hydra</strong> spawn live enemy ships!</div></div>
+        <div class="leg-item"><span class="leg-ic">👾</span><div><strong>VARIED BOSS SIZES &amp; HULLS</strong><br><strong>Reaper</strong> (swift blade-wing), <strong>Titan</strong> (octa-core), <strong>Behemoth</strong> (colossus ring) &amp; <strong>Carrier</strong> (twin-bay)!</div></div>
+        <div class="leg-item"><span class="leg-ic">🟢</span><div><strong>TRAILING ORBS (×4)</strong><br>Physically tethered glowing orbs that trail behind your stern &amp; fire 360° independently!</div></div>
+        <div class="leg-item"><span class="leg-ic">🌀</span><div><strong>WARP PORTALS &amp; GRAVITY</strong><br>Drifting paired portals teleport ships, orbs &amp; shots; intense planets &amp; black holes bend trajectories!</div></div>
+        <div class="leg-item"><span class="leg-ic">🚀</span><div><strong>7 MISSILE MODS</strong><br><strong>MSL+</strong> (×4 Salvo), <strong>CLUST</strong>, <strong>NUKE</strong>, <strong>EMP-M</strong>, <strong>DRILL</strong> (pierces 3), <strong>VORTX</strong> (gravity well), <strong>MICRO</strong> (auto-swarm)!</div></div>
+        <div class="leg-item"><span class="leg-ic">🛸</span><div><strong>SHIP HULL (MK1–MK5)</strong><br>Evolves hull &amp; built-in perks: MK2 Twin/Wave → MK3 Turbo → MK4 Rear Auto-Gun → MK5 Wing Guns!</div></div>
         <div class="leg-item"><span class="leg-ic">💣</span><div><strong>EXPLOSIVE CHAIN KILLS</strong><br>Bomb ships &amp; magma rocks blast damaging shrapnel; EMP rocks zap foes; crystal rocks burst loot!</div></div>
-        <div class="leg-item"><span class="leg-ic">⏱️</span><div><strong>CHRONO &amp; NOVA</strong><br><strong>SLOW</strong> slows enemies &amp; bullets; <strong>NOVA</strong> clears bullets into score crystals!</div></div>
-        <div class="leg-item"><span class="leg-ic">💨</span><div><strong>PHASE BOOST (BST)</strong><br>Quick evasive dash with brief invulnerability to escape bullet storms!</div></div>
+        <div class="leg-item"><span class="leg-ic">💨</span><div><strong>PHASE BOOST (BST)</strong><br>Quick evasive dash with brief invulnerability to escape tentacles, spawns &amp; bullet storms!</div></div>
       </div>
       <div class="leg-item" style="text-align:left">
         <span class="leg-ic">🎮</span>
@@ -974,27 +975,34 @@
         RESPAWN_TIME: 2.0,
         INVULN_TIME: 2.2,
         BASE_MISSILES: 25,
-        RACK_MAX_MISSILES: 40,
+        RACK_MAX_MISSILES: 45,
         MSL_REGEN: 2.1,
         BOOST_DUR: 0.22,
         BOOST_INVULN: 0.28,
         BOOST_CD: 1.9,
         BOOST_SPEED: 620,
-        GRAV_MAX_ACCEL: 112,
-        GRAV_SWIRL: 40,
+        GRAV_MAX_ACCEL: 260,
+        GRAV_SWIRL: 95,
         MAX_PARTICLES: 280,
         MAX_SHRAPNEL: 140,
         MAX_BULLETS: 220,
         MAX_ENEMY_BULLETS: 160
       });
-      // Five Selectable Full-Bleed Toroidal Arena Scales
+
       const ARENA_SIZES = Object.freeze({
-        large:      { label: 'LARGE',      scale: 1.55, rockBonus: 2,  alienBonus: 1,  bodies: 2, maxUpgrades: 16 },
-        massive:    { label: 'MASSIVE',    scale: 2.25, rockBonus: 6,  alienBonus: 3,  bodies: 3, maxUpgrades: 20 },
-        titan:      { label: 'TITAN',      scale: 3.10, rockBonus: 11, alienBonus: 5,  bodies: 4, maxUpgrades: 26 },
-        ridiculous: { label: 'RIDICULOUS', scale: 4.25, rockBonus: 18, alienBonus: 9,  bodies: 6, maxUpgrades: 32 },
-        ludicrous:  { label: 'LUDICROUS',  scale: 8.50, rockBonus: 32, alienBonus: 16, bodies: 8, maxUpgrades: 40 }
+        large:      { label: 'LARGE',      scale: 1.55, rockBonus: 2,  alienBonus: 1,  bodies: 2, portalPairs: 2, maxUpgrades: 5  },
+        massive:    { label: 'MASSIVE',    scale: 2.25, rockBonus: 6,  alienBonus: 3,  bodies: 3, portalPairs: 2, maxUpgrades: 6  },
+        titan:      { label: 'TITAN',      scale: 3.10, rockBonus: 11, alienBonus: 5,  bodies: 4, portalPairs: 3, maxUpgrades: 8  },
+        ridiculous: { label: 'RIDICULOUS', scale: 4.25, rockBonus: 18, alienBonus: 9,  bodies: 6, portalPairs: 3, maxUpgrades: 10 },
+        ludicrous:  { label: 'LUDICROUS',  scale: 8.50, rockBonus: 32, alienBonus: 16, bodies: 8, portalPairs: 4, maxUpgrades: 12 }
       });
+
+      const PORTAL_THEMES = Object.freeze([
+        { colA: '#00f0ff', colB: '#facc15', glyph: 'I'   },
+        { colA: '#a855f7', colB: '#ff2e93', glyph: 'II'  },
+        { colA: '#34d399', colB: '#39ff14', glyph: 'III' },
+        { colA: '#ffb800', colB: '#fb7185', glyph: 'IV'  }
+      ]);
 
       const PLAYER_DEFS = [
         { id: 0, tag: 'P1', name: 'P1 CYAN',  col: '#00f0ff', rot: false },
@@ -1003,40 +1011,32 @@
         { id: 3, tag: 'P4', name: 'P4 AMBER', col: '#ffb800', rot: false }
       ];
 
-      // 5 Distinct Upgradeable Wireframe Ship Classes (MK-I to MK-V)
       const SHIP_HULLS = [
-        { tier: 1, code: 'MK1', name: 'INTERCEPTOR', fireMult: 1.00, spdMult: 1.00, boostCd: 1.9, bonusDmg: 0, rearAuto: false, wingGuns: false },
-        { tier: 2, code: 'MK2', name: 'TWIN-FANG',   fireMult: 0.90, spdMult: 1.05, boostCd: 1.7, bonusDmg: 0, rearAuto: false, wingGuns: false },
-        { tier: 3, code: 'MK3', name: 'VALKYRIE',    fireMult: 0.84, spdMult: 1.12, boostCd: 1.5, bonusDmg: 0.5, rearAuto: false, wingGuns: false },
-        { tier: 4, code: 'MK4', name: 'PHANTOM',     fireMult: 0.78, spdMult: 1.18, boostCd: 1.3, bonusDmg: 1, rearAuto: true,  wingGuns: false },
-        { tier: 5, code: 'MK5', name: 'DREADNOUGHT', fireMult: 0.72, spdMult: 1.15, boostCd: 1.2, bonusDmg: 1.5, rearAuto: true,  wingGuns: true  }
+        { tier: 1, code: 'MK1', name: 'INTERCEPTOR', fireMult: 1.00, spdMult: 1.00, boostCd: 1.9,  bonusDmg: 0,   waveBeam: false, rearAuto: false, wingGuns: false },
+        { tier: 2, code: 'MK2', name: 'TWIN-FANG',   fireMult: 0.90, spdMult: 1.08, boostCd: 1.7,  bonusDmg: 0.4, waveBeam: true,  rearAuto: false, wingGuns: false },
+        { tier: 3, code: 'MK3', name: 'VALKYRIE',    fireMult: 0.82, spdMult: 1.22, boostCd: 1.45, bonusDmg: 0.8, waveBeam: true,  rearAuto: false, wingGuns: false },
+        { tier: 4, code: 'MK4', name: 'PHANTOM',     fireMult: 0.76, spdMult: 1.28, boostCd: 1.25, bonusDmg: 1.2, waveBeam: true,  rearAuto: true,  wingGuns: false },
+        { tier: 5, code: 'MK5', name: 'DREADNOUGHT', fireMult: 0.70, spdMult: 1.24, boostCd: 1.15, bonusDmg: 1.8, waveBeam: true,  rearAuto: true,  wingGuns: true  }
       ];
 
-      // Rich Pool of Primary, Missile, Companion, Hull & Utility Power-Ups
       const UPGRADE_TYPES = [
-        // Ship & Companions
-        { type: 'SHIP+',  label: 'HULL EVOLUTION',   col: '#38bdf8', big: true,  w: 11 },
-        { type: 'SWARM',  label: '+SWARM BUDDY',     col: '#39ff14', big: true,  w: 12 },
-        { type: 'FORCE',  label: 'FORCE POD',        col: '#60a5fa', big: true,  w: 8  },
-        { type: 'BITS',   label: 'BIT DRONES',       col: '#a855f7', big: true,  w: 8  },
-        // Primary & Screen-Wide Weapons
-        { type: 'OMEGA',  label: 'MEGA RAIL LASER',  col: '#ff2e93', big: true,  w: 10 },
-        { type: 'TESLA',  label: 'CHAIN LIGHTNING',  col: '#67e8f9', big: true,  w: 9  },
-        { type: 'SPREAD', label: 'SPREAD CANNON',    col: '#facc15', big: true,  w: 9  },
-        { type: 'BEAM',   label: 'WAVE BEAM',        col: '#00f0ff', big: false, w: 7  },
-        { type: 'REAR',   label: 'TAIL GUNNER',      col: '#fde047', big: false, w: 8  },
-        { type: 'SAW',    label: 'ORBITAL SAWS',     col: '#fb923c', big: true,  w: 9  },
-        // Missile Power-Ups!
-        { type: 'MSL+',   label: 'SALVO RACK',       col: '#fb923c', big: true,  w: 9  },
-        { type: 'CLUST',  label: 'CLUSTER MISSILES', col: '#f97316', big: true,  w: 10 },
-        { type: 'NUKE',   label: 'NOVA MISSILES',    col: '#ff2a55', big: true,  w: 9  },
-        { type: 'EMP-M',  label: 'SHOCK MISSILES',   col: '#c084fc', big: false, w: 9  },
-        // Tactical & Survival
-        { type: 'SHIELD', label: 'AEGIS SHIELD',     col: '#34d399', big: false, w: 8  },
-        { type: 'TURBO',  label: 'TURBO THRUSTERS',  col: '#f472b6', big: false, w: 6  },
-        { type: 'NOVA',   label: 'EMP BURST',        col: '#e879f9', big: false, w: 6  },
-        { type: 'SLOW',   label: 'CHRONO FIELD',     col: '#7dd3fc', big: false, w: 6  },
-        { type: '1UP',    label: 'EXTRA LIFE',       col: '#4ade80', big: false, w: 3  }
+        { type: 'SHIP+',  label: 'HULL EVOLUTION',    col: '#38bdf8', big: true,  w: 11 },
+        { type: 'ORBS',   label: '+TRAILING ORB',     col: '#39ff14', big: true,  w: 12 },
+        { type: 'OMEGA',  label: 'MEGA RAIL LASER',   col: '#ff2e93', big: true,  w: 9  },
+        { type: 'TESLA',  label: 'CHAIN LIGHTNING',   col: '#67e8f9', big: true,  w: 8  },
+        { type: 'SPREAD', label: 'SPREAD CANNON',     col: '#facc15', big: true,  w: 8  },
+        { type: 'SAW',    label: 'ORBITAL SAWS',      col: '#fb923c', big: true,  w: 8  },
+        { type: 'MSL+',   label: 'SALVO RACK',        col: '#fb923c', big: true,  w: 9  },
+        { type: 'CLUST',  label: 'CLUSTER MISSILES',  col: '#f97316', big: true,  w: 9  },
+        { type: 'NUKE',   label: 'NOVA MISSILES',     col: '#ff2a55', big: true,  w: 9  },
+        { type: 'EMP-M',  label: 'SHOCK MISSILES',    col: '#c084fc', big: false, w: 8  },
+        { type: 'DRILL',  label: 'PIERCE DRILL MSL',  col: '#f59e0b', big: true,  w: 9  },
+        { type: 'VORTX',  label: 'SINGULARITY MSL',   col: '#818cf8', big: true,  w: 9  },
+        { type: 'MICRO',  label: 'AUTO-SWARM PODS',   col: '#2dd4bf', big: true,  w: 9  },
+        { type: 'SHIELD', label: 'AEGIS SHIELD',      col: '#34d399', big: false, w: 7  },
+        { type: 'NOVA',   label: 'EMP BURST',         col: '#e879f9', big: false, w: 5  },
+        { type: 'SLOW',   label: 'CHRONO FIELD',      col: '#7dd3fc', big: false, w: 5  },
+        { type: '1UP',    label: 'EXTRA LIFE',        col: '#4ade80', big: false, w: 3  }
       ];
 
       /* ============================================================
@@ -1063,7 +1063,6 @@
         return dx;
       }
 
-      // Reusable scratch vector & O(1) removal helper to prevent V8 nursery churn
       const _td = { dx: 0, dy: 0 };
 
       function torusDelta(ax, ay, bx, by) {
@@ -1181,6 +1180,12 @@
         klaxon() { this.tone(180, 130, 0.28, 'sawtooth', 0.15); setTimeout(() => this.tone(180, 130, 0.28, 'sawtooth', 0.15), 320); },
         respawn() { this.tone(280, 960, 0.26, 'sine', 0.11); },
         warp() { if (this.ok('wp', 90)) this.tone(420, 760, 0.06, 'sine', 0.045); },
+        portalWarp() {
+          if (this.ok('pw', 110)) {
+            this.tone(220, 1240, 0.22, 'sine', 0.12);
+            this.tone(880, 310, 0.20, 'triangle', 0.08);
+          }
+        },
         regen() { if (this.ok('rg', 120)) this.tone(740, 1180, 0.07, 'sine', 0.06); }
       };
 
@@ -1242,13 +1247,11 @@
             const preset = this.getPreset();
             this.scale = preset.scale;
             this.entScale = Math.pow(this.scale, 0.36);
-            // Guarantee crisp, unmistakable ship visibility even at Ridiculous & Ludicrous scales
             this.shipScale = Math.max(this.entScale, this.scale * 0.56);
             this.capScale = Math.max(this.entScale, Math.min(this.scale * 0.64, this.scale * 0.46 + 0.75));
             this.speedMult = Math.pow(this.scale, 0.70);
             this.strokeScale = Math.max(1.0, this.scale * 0.56);
 
-            // Full-bleed toroidal space covering the entire viewport with zero squishing
             this.w = Math.round(vw * this.scale);
             this.h = Math.round(vh * this.scale);
             this.playTop = 0;
@@ -1272,14 +1275,16 @@
               scaleList(Game.asteroids);
               scaleList(Game.aliens);
               scaleList(Game.bodies);
+              scaleList(Game.portals);
+              scaleList(Game.vortices);
               scaleList(Game.bullets);
               scaleList(Game.enemyBullets);
               scaleList(Game.missiles);
               scaleList(Game.shrapnel);
               scaleList(Game.upgrades);
               scaleList(Game.crystals);
+              scaleList(Game.bosses);
               if (Game.mothership) { Game.mothership.x *= rx; Game.mothership.y *= ry; }
-              if (Game.boss) { Game.boss.x *= rx; Game.boss.y *= ry; }
             }
 
             Game.initStars();
@@ -1312,7 +1317,6 @@
           g.fillStyle = g2;
           g.fillRect(0, 0, bw, bh);
 
-          // Pre-baked screen-space tactical grid (zero per-frame line strokes)
           g.strokeStyle = 'rgba(148, 184, 232, 0.05)';
           g.lineWidth = 1;
           const step = Math.max(36, Math.round((110 * this.speedMult) / this.scale));
@@ -1343,7 +1347,7 @@
          5. GAME ENGINE
       ============================================================ */
       const Game = {
-        mode: 'menu', // 'menu' | 'playing' | 'paused' | 'gameover'
+        mode: 'menu',
         settings: {
           playerCount: 2,
           gameMode: 'coop',
@@ -1367,15 +1371,17 @@
         asteroids: [],
         aliens: [],
         mothership: null,
-        boss: null,
+        bosses: [],
         bodies: [],
+        portals: [],
+        vortices: [],
         bullets: [],
         enemyBullets: [],
         missiles: [],
-        shrapnel: [],       // Explosive fragments that damage everything around!
-        laserBeams: [],     // Across-screen Mega Rail Lasers!
-        lightningArcs: [],  // Tesla & EMP chain arcs
-        ghosts: [],         // Boost afterimage ghosts
+        shrapnel: [],
+        laserBeams: [],
+        lightningArcs: [],
+        ghosts: [],
         upgrades: [],
         crystals: [],
         tractorBeams: [],
@@ -1407,7 +1413,9 @@
           this.asteroids = [];
           this.aliens = [];
           this.mothership = null;
-          this.boss = null;
+          this.bosses = [];
+          this.portals = [];
+          this.vortices = [];
           this.bullets = [];
           this.enemyBullets = [];
           this.missiles = [];
@@ -1443,6 +1451,7 @@
           }
 
           this.spawnCosmicBodies();
+          this.spawnPortals();
           if (keepMenu) {
             this.mode = 'menu';
             this.spawnWaveEntities(true);
@@ -1483,38 +1492,32 @@
             alive: true,
             respawnT: 0,
             invuln: 2.2,
+            warpCD: 0,
             lives: this.settings.infRespawn ? 99 : 4,
             score: 0,
             fireCD: 0,
             megaCD: 0,
-            rearCD: 0,
             boostT: 0,
             boostCD: 0,
             boostAng: ang,
             missiles: CFG.BASE_MISSILES,
             maxMissiles: CFG.BASE_MISSILES,
             mslRegenT: CFG.MSL_REGEN,
-            // Ship Hull Tier (1..5)
             hullTier: 1,
-            // Permanent R-Type & Overdrive Upgrades
-            forceLevel: 0,
-            bits: false,
             spread: 1,
-            beam: false,
-            megaLaser: 0,    // 0..2 across-screen rail laser tier
-            tesla: 0,        // 0..2 chain lightning tier
-            rearGun: false,  // Independent rear-firing tail cannon
-            saws: 0,         // 0..3 spinning orbital saw blades
+            megaLaser: 0,
+            tesla: 0,
+            saws: 0,
             shieldHp: 0,
-            turbo: 0,
-            // Missile Power-Ups
-            mslSalvo: 1,     // 1..3 missiles per launch
+            mslSalvo: 1,
             mslCluster: false,
             mslNuke: false,
             mslEmp: false,
-            // Trailing Swarm Buddies (autonomous 360° ships that shoot backwards & cover blind spots!)
-            buddies: [],     // [{ x, y, ang, fireCD }]
-            trailHist: []    // [{ x, y }] breadcrumb ring for smooth trailing formation
+            mslDrill: false,
+            mslVortex: false,
+            mslMicro: false,
+            buddies: [],
+            trailHist: []
           };
         },
 
@@ -1548,11 +1551,44 @@
               vx: Math.cos(angle + 1.2) * spd,
               vy: Math.sin(angle + 1.2) * spd,
               r: (isBH ? 22 : 27) * es,
-              gravR: (isBH ? 155 : 138) * es,
-              pull: (isBH ? 92 : 66) * sm,
+              gravR: (isBH ? 240 : 195) * es,
+              pull: (isBH ? 235 : 150) * sm,
               spin: Math.random() * 6.28,
               ...(isBH ? {} : st)
             });
+          }
+        },
+
+        spawnPortals() {
+          this.portals = [];
+          const preset = View.getPreset();
+          const es = View.entScale;
+          const sm = View.speedMult;
+          const pairs = preset.portalPairs || 2;
+          let uid = 0;
+          for (let p = 0; p < pairs; p++) {
+            const theme = PORTAL_THEMES[p % PORTAL_THEMES.length];
+            const baseAng = (Math.PI * 2 * p) / pairs + 0.35;
+            for (let side = 0; side < 2; side++) {
+              const a = baseAng + side * Math.PI + (Math.random() - 0.5) * 0.45;
+              const rx = View.w * (0.26 + Math.random() * 0.16);
+              const ry = View.h * (0.24 + Math.random() * 0.16);
+              const driftAng = Math.random() * Math.PI * 2;
+              const driftSpd = (18 + Math.random() * 14) * sm;
+              this.portals.push({
+                id: uid++,
+                pairId: p,
+                x: Math.max(70 * es, Math.min(View.w - 70 * es, View.w * 0.5 + Math.cos(a) * rx)),
+                y: Math.max(70 * es, Math.min(View.h - 70 * es, View.h * 0.5 + Math.sin(a) * ry)),
+                vx: Math.cos(driftAng) * driftSpd,
+                vy: Math.sin(driftAng) * driftSpd,
+                r: 23 * es,
+                spin: Math.random() * 6.28,
+                colA: theme.colA,
+                colB: theme.colB,
+                glyph: theme.glyph
+              });
+            }
           }
         },
 
@@ -1567,34 +1603,37 @@
 
         spawnWaveEntities(isDemo) {
           const preset = View.getPreset();
-          const bossWave = !isDemo && (this.settings.bossRush || (this.wave % 3 === 0));
           const rockCount = isDemo
             ? 5 + Math.floor(preset.rockBonus * 0.6)
-            : (bossWave ? 4 + Math.floor(preset.rockBonus * 0.5) : Math.min(48, 4 + this.wave + preset.rockBonus));
+            : Math.min(42, 4 + Math.floor(this.wave * 0.85) + Math.floor(preset.rockBonus * 0.85));
           const alienCount = isDemo
             ? 2 + Math.floor(preset.alienBonus * 0.5)
-            : (bossWave ? 2 + Math.floor(preset.alienBonus * 0.4) : Math.min(28, 2 + Math.floor(this.wave * 0.9) + preset.alienBonus));
+            : Math.min(24, 2 + Math.floor(this.wave * 0.75) + Math.floor(preset.alienBonus * 0.75));
 
           for (let i = 0; i < rockCount; i++) this.spawnAsteroid(3, null, null, null);
           for (let i = 0; i < alienCount; i++) this.spawnAlien();
 
-          // Seed starter upgrade capsules on Wave 1 so players can taste new powers straight away
           if (!isDemo && this.wave === 1) {
             this.spawnUpgrade(View.w * 0.5, View.h * 0.5, true);
-            if (View.scale >= 2.2) {
-              this.spawnUpgrade(View.w * 0.34, View.h * 0.5, true);
-              this.spawnUpgrade(View.w * 0.66, View.h * 0.5, true);
-            }
             if (View.scale >= 6.0) {
-              this.spawnUpgrade(View.w * 0.5, View.h * 0.32, true, 'SHIP+');
-              this.spawnUpgrade(View.w * 0.5, View.h * 0.68, true, 'SWARM');
+              this.spawnUpgrade(View.w * 0.5, View.h * 0.34, true, 'ORBS');
             }
           }
 
-          if (bossWave) {
-            this.spawnBoss();
-          } else if (!isDemo) {
-            this.showBanner(`WAVE ${this.wave} • ${preset.label} SPACE — CHAIN DESTROY!`, '#00f0ff', 1700);
+          if (!isDemo) {
+            let bossCount = 1;
+            let isMini = false;
+            if (this.settings.bossRush) {
+              bossCount = this.wave >= 4 ? 3 : 2;
+            } else if (this.wave === 1) {
+              bossCount = 1;
+              isMini = true;
+            } else if (this.wave >= 8) {
+              bossCount = this.wave % 2 === 0 ? 3 : 2;
+            } else if (this.wave >= 4 && this.wave % 2 === 0) {
+              bossCount = 2;
+            }
+            this.spawnBossWave(bossCount, isMini);
           }
         },
 
@@ -1609,7 +1648,6 @@
             ax = side ? (Math.random() < 0.5 ? margin : View.w - margin) : (margin + Math.random() * Math.max(40, View.w - margin * 2));
             ay = side ? (margin + Math.random() * Math.max(40, View.h - margin * 2)) : (View.h * 0.5 + (Math.random() - 0.5) * View.h * 0.45);
           }
-          // Special asteroid variants with distinct destruction events!
           let variant = forcedVariant;
           if (!variant) {
             const roll = Math.random();
@@ -1629,7 +1667,7 @@
           }
           this.asteroids.push({
             x: ax, y: ay, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-            r, size, variant,
+            r, size, variant, warpCD: 0,
             hp: size === 3 ? 3 : (size === 2 ? 2 : 1),
             rot: 0, vr: (Math.random() - 0.5) * 1.9, verts
           });
@@ -1671,34 +1709,103 @@
           this.showBanner('🛸 MOTHERSHIP! DESTROY FOR SHIP & ARSENAL PODS!', '#facc15', 2200);
         },
 
-        spawnBoss() {
+        spawnBossWave(count, isMini) {
           const es = View.entScale;
           const sm = View.speedMult;
-          const idx = this.settings.bossRush ? ((this.wave - 1) % 3) : (Math.floor((this.wave / 3) - 1) % 3);
-          const pScale = 1 + Math.max(0, this.players.length - 2) * 0.28;
-          const defs = [
-            { id: 'titan', name: 'TITAN DREADNOUGHT', hp: Math.round((62 + this.wave * 9) * pScale), col: '#ff2a55' },
-            { id: 'leviathan', name: 'SINGULARITY LEVIATHAN', hp: Math.round((72 + this.wave * 10) * pScale), col: '#a855f7' },
-            { id: 'hydra', name: 'HYPER-HYDRA OVERLORD', hp: Math.round((82 + this.wave * 11) * pScale), col: '#facc15' }
+          const pScale = 1 + Math.max(0, this.players.length - 2) * 0.25;
+          const hpMult = (isMini ? 0.56 : 1.0) * (count >= 3 ? 0.72 : (count === 2 ? 0.82 : 1.0)) * pScale;
+
+          const roster = [
+            {
+              id: 'titan', short: 'TITAN', name: 'TITAN DREADNOUGHT',
+              baseHp: 58, col: '#ff2a55', col2: '#facc15',
+              sizeMult: 1.12, spdBase: 54, tentacles: 0, spawnsShips: false
+            },
+            {
+              id: 'leviathan', short: 'LEVIATHAN', name: 'SINGULARITY LEVIATHAN',
+              baseHp: 64, col: '#a855f7', col2: '#38bdf8',
+              sizeMult: 1.05, spdBase: 62, tentacles: 6, spawnsShips: false
+            },
+            {
+              id: 'hydra', short: 'HYDRA', name: 'TENTACLE HYDRA',
+              baseHp: 68, col: '#facc15', col2: '#fb923c',
+              sizeMult: 1.08, spdBase: 58, tentacles: 8, spawnsShips: true
+            },
+            {
+              id: 'reaper', short: 'REAPER', name: 'VOID REAPER',
+              baseHp: 54, col: '#00f0ff', col2: '#ff2a55',
+              sizeMult: 0.84, spdBase: 86, tentacles: 4, spawnsShips: false
+            },
+            {
+              id: 'behemoth', short: 'BEHEMOTH', name: 'SOLAR BEHEMOTH',
+              baseHp: 78, col: '#fb923c', col2: '#fef08a',
+              sizeMult: 1.28, spdBase: 44, tentacles: 0, spawnsShips: false
+            },
+            {
+              id: 'carrier', short: 'BROOD CARRIER', name: 'BROOD CARRIER',
+              baseHp: 72, col: '#39ff14', col2: '#facc15',
+              sizeMult: 1.22, spdBase: 48, tentacles: 2, spawnsShips: true
+            }
           ];
-          const d = defs[idx];
-          this.boss = {
-            ...d,
-            maxHp: d.hp,
-            x: View.w * 0.5,
-            y: View.h * 0.5,
-            vx: 58 * sm, vy: 34 * sm,
-            r: 40 * es,
-            spin: 0, fireT: 1.3
-          };
+
+          for (let k = 0; k < count; k++) {
+            const idx = (this.wave - 1 + k * 2) % roster.length;
+            const d = roster[idx];
+            const hp = Math.max(24, Math.round((d.baseHp + this.wave * 8) * hpMult));
+            const spreadX = count === 1 ? 0 : (k - (count - 1) * 0.5) * Math.min(View.w * 0.28, 220 * es);
+            const ang = Math.random() * Math.PI * 2;
+            const spd = d.spdBase * sm;
+            const baseR = (isMini ? 32 : 38) * d.sizeMult * es;
+
+            const tentList = [];
+            const segCount = 5;
+            const segLen = baseR * 0.44;
+            for (let t = 0; t < d.tentacles; t++) {
+              const baseAng = (Math.PI * 2 * t) / d.tentacles;
+              const nodes = [];
+              for (let s = 0; s < segCount; s++) {
+                nodes.push({
+                  x: Math.cos(baseAng) * (baseR * 0.8 + s * segLen),
+                  y: Math.sin(baseAng) * (baseR * 0.8 + s * segLen)
+                });
+              }
+              tentList.push({
+                baseAng,
+                segLen,
+                phase: t * 1.15,
+                lashBoost: 0,
+                nodes
+              });
+            }
+
+            this.bosses.push({
+              ...d,
+              name: isMini ? `MINI ${d.short}` : d.name,
+              hp, maxHp: hp,
+              x: Math.max(80 * es, Math.min(View.w - 80 * es, View.w * 0.5 + spreadX)),
+              y: View.h * (0.45 + (k % 2 === 0 ? -0.06 : 0.06)),
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              r: baseR,
+              spin: 0,
+              fireT: 1.2 + k * 0.45,
+              specialT: d.spawnsShips ? 2.6 : 3.6 + k * 0.7,
+              dashT: 0,
+              tentaclesList: tentList
+            });
+          }
+
           Sound.klaxon();
           Sound.vibrate([30, 30, 50]);
-          this.showBanner(`⚠️ BOSS: ${d.name}! USE BOOST & MISSILES!`, '#ff2a55', 2400);
+          const bannerTxt = count > 1
+            ? `⚠️ WAVE ${this.wave}: ${count} BOSSES — ${this.bosses.map((b) => b.short).join(' & ')}!`
+            : `⚠️ WAVE ${this.wave} BOSS: ${this.bosses[0].name}!`;
+          this.showBanner(bannerTxt, '#ff2a55', 2400);
           this.syncBossBars();
         },
 
         /* ============================================================
-           6. BOOST ESCAPE, WEAPONS, ACROSS-SCREEN LASERS & MISSILES
+           6. BOOST ESCAPE, WEAPONS, ACROSS-SCREEN LASERS & 7 MISSILE MODS
         ============================================================ */
         triggerBoost(pIdx) {
           const p = this.players[pIdx];
@@ -1767,8 +1874,11 @@
           if (this.mothership && hitsRay(this.mothership.x, this.mothership.y, this.mothership.r)) {
             this.damageMothership(dmg, p.id);
           }
-          if (this.boss && hitsRay(this.boss.x, this.boss.y, this.boss.r)) {
-            this.damageBoss(dmg, p.id);
+          for (let i = this.bosses.length - 1; i >= 0; i--) {
+            const bs = this.bosses[i];
+            if (hitsRay(bs.x, bs.y, bs.r)) {
+              this.damageBoss(i, dmg, p.id);
+            }
           }
           for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
             const eb = this.enemyBullets[i];
@@ -1784,12 +1894,12 @@
           const hull = this.getHull(p);
           const es = View.entScale;
           const sm = View.speedMult;
-          p.fireCD = Math.max(0.075, (0.185 - p.turbo * 0.03) * hull.fireMult);
-          Sound.laser(p.beam);
+          p.fireCD = Math.max(0.075, 0.185 * hull.fireMult);
+          Sound.laser(hull.waveBeam);
 
           const col = p.col;
-          const spd = (p.beam ? 560 : 465) * sm;
-          const baseDmg = (p.beam ? 2 : 1) + hull.bonusDmg;
+          const spd = (hull.waveBeam ? 560 : 465) * sm;
+          const baseDmg = (hull.waveBeam ? 2 : 1) + hull.bonusDmg;
           const shotLife = 1.25 * Math.pow(View.scale, 0.28);
 
           const addShot = (x, y, ang, dmg, pierce, r, tesla) => {
@@ -1797,7 +1907,7 @@
             this.bullets.push({
               x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
               owner: p.id, col, dmg, pierce: !!pierce, r: (r || 3.5) * es,
-              tesla: tesla || 0, life: shotLife
+              tesla: tesla || 0, warpCD: 0, life: shotLife
             });
           };
 
@@ -1806,38 +1916,24 @@
 
           const effSpread = Math.max(p.spread, hull.tier >= 2 ? 2 : 1);
           if (effSpread === 1) {
-            addShot(nx, ny, p.ang, baseDmg, p.beam, p.beam ? 5 : 3.5, p.tesla);
+            addShot(nx, ny, p.ang, baseDmg, hull.waveBeam, hull.waveBeam ? 5 : 3.5, p.tesla);
           } else if (effSpread === 2) {
-            addShot(nx + px * 6 * es, ny + py * 6 * es, p.ang, baseDmg, p.beam, 3.5, p.tesla);
-            addShot(nx - px * 6 * es, ny - py * 6 * es, p.ang, baseDmg, p.beam, 3.5, p.tesla);
+            addShot(nx + px * 6 * es, ny + py * 6 * es, p.ang, baseDmg, hull.waveBeam, 3.5, p.tesla);
+            addShot(nx - px * 6 * es, ny - py * 6 * es, p.ang, baseDmg, hull.waveBeam, 3.5, p.tesla);
           } else if (effSpread === 3) {
-            for (const a of [-0.18, 0, 0.18]) addShot(nx, ny, p.ang + a, baseDmg, p.beam, 3.5, p.tesla);
+            for (const a of [-0.18, 0, 0.18]) addShot(nx, ny, p.ang + a, baseDmg, hull.waveBeam, 3.5, p.tesla);
           } else {
-            for (const a of [-0.30, -0.15, 0, 0.15, 0.30]) addShot(nx, ny, p.ang + a, baseDmg, p.beam, 3.5, p.tesla);
+            for (const a of [-0.30, -0.15, 0, 0.15, 0.30]) addShot(nx, ny, p.ang + a, baseDmg, hull.waveBeam, 3.5, p.tesla);
           }
 
           if (hull.wingGuns) {
-            addShot(p.x + px * 15 * es, p.y + py * 15 * es, p.ang - 0.06, baseDmg, p.beam, 3.8, p.tesla);
-            addShot(p.x - px * 15 * es, p.y - py * 15 * es, p.ang + 0.06, baseDmg, p.beam, 3.8, p.tesla);
+            addShot(p.x + px * 15 * es, p.y + py * 15 * es, p.ang - 0.06, baseDmg, hull.waveBeam, 3.8, p.tesla);
+            addShot(p.x - px * 15 * es, p.y - py * 15 * es, p.ang + 0.06, baseDmg, hull.waveBeam, 3.8, p.tesla);
           }
 
-          if (p.rearGun || hull.rearAuto) {
+          if (hull.rearAuto) {
             const rearAng = p.ang + Math.PI;
             addShot(p.x + Math.cos(rearAng) * 14 * es, p.y + Math.sin(rearAng) * 14 * es, rearAng, baseDmg, false, 3.2, p.tesla);
-          }
-
-          if (p.forceLevel > 0) {
-            const fx = p.x + Math.cos(p.ang) * 28 * es, fy = p.y + Math.sin(p.ang) * 28 * es;
-            addShot(fx, fy, p.ang, baseDmg + 0.5, true, 4.5, p.tesla);
-            if (p.forceLevel >= 2) {
-              addShot(fx, fy, p.ang - 0.13, baseDmg, false, 3.5, p.tesla);
-              addShot(fx, fy, p.ang + 0.13, baseDmg, false, 3.5, p.tesla);
-            }
-          }
-
-          if (p.bits) {
-            addShot(p.x + px * 25 * es, p.y + py * 25 * es, p.ang, baseDmg, false, 3.2, p.tesla);
-            addShot(p.x - px * 25 * es, p.y - py * 25 * es, p.ang, baseDmg, false, 3.2, p.tesla);
           }
 
           if (p.megaLaser > 0 && p.megaCD <= 0) {
@@ -1866,7 +1962,7 @@
 
           const count = p.mslSalvo;
           for (let k = 0; k < count; k++) {
-            const spread = count === 1 ? 0 : (k - (count - 1) * 0.5) * 0.42;
+            const spread = count === 1 ? 0 : (k - (count - 1) * 0.5) * 0.38;
             const ang = p.ang + spread;
             this.missiles.push({
               x: p.x + Math.cos(ang) * 14 * es,
@@ -1874,28 +1970,58 @@
               vx: Math.cos(ang) * 210 * sm,
               vy: Math.sin(ang) * 210 * sm,
               ang, owner: p.id, target: tgt,
-              dmg: p.mslNuke ? 7 : 5,
+              dmg: p.mslNuke ? 7.5 : (p.mslDrill ? 5.5 : 5),
               cluster: p.mslCluster,
               nuke: p.mslNuke,
               emp: p.mslEmp,
+              drill: p.mslDrill,
+              vortex: p.mslVortex,
+              microBoost: p.mslMicro,
+              pierceLeft: p.mslDrill ? 2 : 0,
+              warpCD: 0,
               mini: false,
               life: 4.8 * Math.pow(View.scale, 0.25), trail: []
             });
           }
+
+          if (p.mslMicro) {
+            for (let m = 0; m < 2; m++) {
+              const ma = p.ang + (m === 0 ? -0.9 : 0.9);
+              const mt = this.findNearestHostile(p.x, p.y);
+              this.missiles.push({
+                x: p.x + Math.cos(ma) * 12 * es,
+                y: p.y + Math.sin(ma) * 12 * es,
+                vx: Math.cos(ma) * 280 * sm,
+                vy: Math.sin(ma) * 280 * sm,
+                ang: ma, owner: p.id, target: mt,
+                dmg: 2.8, cluster: false, nuke: false, emp: false, drill: false, vortex: false,
+                microBoost: true, pierceLeft: 0, warpCD: 0, mini: true,
+                life: 3.1 * Math.pow(View.scale, 0.22), trail: []
+              });
+            }
+          }
+
           this.syncHUD();
           return true;
         },
 
-        detonateMissile(m) {
+        detonateMissile(m, isFinal = true) {
           const p = this.players[m.owner];
           const es = View.entScale;
           const sm = View.speedMult;
           Sound.crunch(true);
-          const blastR = (m.nuke ? 105 : (m.mini ? 30 : 52)) * es;
-          const ringCol = m.nuke ? '#ff2a55' : (m.emp ? '#c084fc' : '#facc15');
+          const blastR = (m.nuke ? 112 : (m.vortex ? 88 : (m.mini ? 30 : 52))) * es;
+          const ringCol = m.nuke ? '#ff2a55'
+            : (m.vortex ? '#818cf8'
+            : (m.drill ? '#f59e0b'
+            : (m.emp ? '#c084fc' : '#facc15')));
           this.rings.push({ x: m.x, y: m.y, r: 6 * es, maxR: blastR, col: ringCol, life: 0.75 });
 
-          if (m.nuke && !m.mini) {
+          if (m.drill && !isFinal) {
+            this.addParticles(m.x, m.y, '#f59e0b', 12, 165 * sm);
+          }
+
+          if (m.nuke && !m.mini && isFinal) {
             this.shake = Math.max(this.shake, 10);
             this.addParticles(m.x, m.y, '#ff2a55', 20, 215 * sm);
             this.applyAreaDamage(m.x, m.y, blastR, 5, m.owner, 1);
@@ -1906,7 +2032,14 @@
             }
           }
 
-          if (m.cluster && !m.mini) {
+          if (m.vortex && !m.mini && isFinal) {
+            this.vortices.push({
+              x: m.x, y: m.y, r: 125 * es, owner: m.owner, life: 2.2, maxLife: 2.2, spin: 0
+            });
+            this.addFloat(m.x, m.y - 18 * es, 'SINGULARITY!', '#818cf8', p ? p.rot : false);
+          }
+
+          if (m.cluster && !m.mini && isFinal) {
             for (let k = 0; k < 4; k++) {
               const a = m.ang + (k * Math.PI * 0.5) + 0.4;
               const nt = this.findNearestHostile(m.x + Math.cos(a) * 45 * es, m.y + Math.sin(a) * 45 * es);
@@ -1916,13 +2049,14 @@
                 vx: Math.cos(a) * 250 * sm,
                 vy: Math.sin(a) * 250 * sm,
                 ang: a, owner: m.owner, target: nt,
-                dmg: 3, cluster: false, nuke: false, emp: false, mini: true,
+                dmg: 3, cluster: false, nuke: false, emp: false, drill: false, vortex: false,
+                microBoost: m.microBoost, pierceLeft: 0, warpCD: 0, mini: true,
                 life: 2.5 * Math.pow(View.scale, 0.22), trail: []
               });
             }
           }
 
-          if (m.emp) {
+          if (m.emp && isFinal) {
             this.triggerChainLightning(m.x, m.y, 3, 3.5, m.owner, '#c084fc');
           }
           if (p) this.syncHUD();
@@ -1988,6 +2122,7 @@
               dmg: 2.5,
               owner: ownerId,
               chain: chainDepth || 1,
+              warpCD: 0,
               life: 0.78 + Math.random() * 0.35
             });
           }
@@ -2011,8 +2146,11 @@
           if (this.mothership && torusDist(x, y, this.mothership.x, this.mothership.y) <= radius + this.mothership.r) {
             this.damageMothership(dmg, ownerId);
           }
-          if (this.boss && torusDist(x, y, this.boss.x, this.boss.y) <= radius + this.boss.r) {
-            this.damageBoss(dmg, ownerId);
+          for (let i = this.bosses.length - 1; i >= 0; i--) {
+            const bs = this.bosses[i];
+            if (torusDist(x, y, bs.x, bs.y) <= radius + bs.r) {
+              this.damageBoss(i, dmg, ownerId);
+            }
           }
         },
 
@@ -2055,7 +2193,7 @@
                 life: 14
               });
             }
-            if (as.size <= 2 || Math.random() < 0.65) this.spawnUpgrade(as.x, as.y, true);
+            if (as.size <= 2 || Math.random() < 0.35) this.spawnUpgrade(as.x, as.y, true);
           } else {
             Sound.crunch(as.size === 3);
             this.rings.push({ x: as.x, y: as.y, r: 4 * es, maxR: as.r * 1.6, col: '#38bdf8', life: 0.65 });
@@ -2067,8 +2205,8 @@
               this.spawnAsteroid(as.size - 1, as.x + (Math.random() - 0.5) * 16 * es, as.y + (Math.random() - 0.5) * 16 * es, as.variant === 'crystal' && k === 0 ? 'normal' : null);
             }
           } else if (as.variant === 'normal') {
-            if (Math.random() < 0.30) this.spawnUpgrade(as.x, as.y, false);
-            else if (Math.random() < 0.45) this.crystals.push({ x: as.x, y: as.y, life: 12 });
+            if (Math.random() < 0.11) this.spawnUpgrade(as.x, as.y, false);
+            else if (Math.random() < 0.38) this.crystals.push({ x: as.x, y: as.y, life: 12 });
           }
           this.syncHUD();
         },
@@ -2092,20 +2230,19 @@
             this.addParticles(al.x, al.y, '#fb923c', 22, 205 * sm);
             this.spawnShrapnelBurst(al.x, al.y, 12, '#ff2a55', ownerId, chainDepth + 1);
             this.applyAreaDamage(al.x, al.y, 74 * es, 3.5, ownerId, chainDepth + 1);
-            if (Math.random() < 0.48) this.spawnUpgrade(al.x, al.y, false);
+            if (Math.random() < 0.22) this.spawnUpgrade(al.x, al.y, false);
           } else if (al.kind === 'carrier') {
             Sound.shrapnelBoom();
             this.shake = Math.max(this.shake, 8);
             this.rings.push({ x: al.x, y: al.y, r: 6 * es, maxR: 72 * es, col: '#facc15', life: 0.8 });
             this.spawnShrapnelBurst(al.x, al.y, 8, '#facc15', ownerId, chainDepth + 1);
-            this.spawnUpgrade(al.x - 18 * es, al.y, true);
-            this.spawnUpgrade(al.x + 18 * es, al.y, false);
+            this.spawnUpgrade(al.x, al.y, true);
           } else {
             Sound.crunch(false);
             this.rings.push({ x: al.x, y: al.y, r: 4 * es, maxR: 38 * es, col: '#ff2e93', life: 0.7 });
             this.addParticles(al.x, al.y, '#ff2e93', 12, 135 * sm);
             this.spawnShrapnelBurst(al.x, al.y, 5, '#ff2e93', ownerId, chainDepth + 1);
-            if (Math.random() < 0.42) this.spawnUpgrade(al.x, al.y, false);
+            if (Math.random() < 0.15) this.spawnUpgrade(al.x, al.y, false);
           }
           this.syncHUD();
         },
@@ -2124,31 +2261,30 @@
             this.rings.push({ x: mx, y: my, r: 8 * es, maxR: 100 * es, col: '#facc15', life: 1 });
             this.spawnShrapnelBurst(mx, my, 14, '#facc15', ownerId, 1);
             if (this.players[ownerId]) this.players[ownerId].score += 900;
-            this.spawnUpgrade(mx - 32 * es, my, true);
-            this.spawnUpgrade(mx, my, true, 'SHIP+');
-            this.spawnUpgrade(mx + 32 * es, my, true);
+            this.spawnUpgrade(mx - 22 * es, my, true, 'SHIP+');
+            this.spawnUpgrade(mx + 22 * es, my, true);
             this.syncHUD();
           }
         },
 
-        damageBoss(dmg, ownerId) {
-          if (!this.boss) return;
+        damageBoss(idx, dmg, ownerId) {
+          const bs = this.bosses[idx];
+          if (!bs) return;
           const es = View.entScale;
           const sm = View.speedMult;
-          this.boss.hp -= dmg;
-          this.addParticles(this.boss.x, this.boss.y, '#ff2a55', 6, 125 * sm);
-          if (this.boss.hp <= 0) {
-            const bx = this.boss.x, by = this.boss.y;
-            this.boss = null;
+          bs.hp -= dmg;
+          this.addParticles(bs.x, bs.y, bs.col, 6, 125 * sm);
+          if (bs.hp <= 0) {
+            const bx = bs.x, by = bs.y, bName = bs.name;
+            this.bosses.splice(idx, 1);
             Sound.shrapnelBoom();
             this.shake = 18;
             this.rings.push({ x: bx, y: by, r: 10 * es, maxR: 135 * es, col: '#facc15', life: 1 });
-            this.spawnShrapnelBurst(bx, by, 18, '#ff2a55', ownerId, 1);
-            if (this.players[ownerId]) this.players[ownerId].score += 2200;
-            this.spawnUpgrade(bx - 36 * es, by, true, 'SHIP+');
-            this.spawnUpgrade(bx, by, true, 'SWARM');
-            this.spawnUpgrade(bx + 36 * es, by, true);
-            this.showBanner('🏆 SECTOR BOSS DESTROYED! +2200 & SHIP UPGRADE!', '#facc15', 2400);
+            this.spawnShrapnelBurst(bx, by, 18, bs.col, ownerId, 1);
+            if (this.players[ownerId]) this.players[ownerId].score += 1800;
+            this.spawnUpgrade(bx - 24 * es, by, true, 'SHIP+');
+            this.spawnUpgrade(bx + 24 * es, by, true);
+            this.showBanner(`🏆 ${bName} DESTROYED! +1800!`, '#facc15', 2000);
           }
           this.syncBossBars();
           this.syncHUD();
@@ -2161,7 +2297,7 @@
             const d = torusDist(x, y, obj.x, obj.y);
             if (d < bestD) { bestD = d; best = obj; }
           };
-          if (this.boss) check(this.boss);
+          for (const bs of this.bosses) check(bs);
           if (this.mothership) check(this.mothership);
           for (const al of this.aliens) check(al);
           for (const as of this.asteroids) check(as);
@@ -2215,12 +2351,19 @@
               p.shieldHp = 3; p.score += 400; msg = 'MAX HULL +400!';
               Sound.upgrade();
             }
-          } else if (up.type === 'SWARM') {
+          } else if (up.type === 'ORBS') {
             if (p.buddies.length < 4) {
-              p.buddies.push({ x: p.x - Math.cos(p.ang) * 26 * es, y: p.y - Math.sin(p.ang) * 26 * es, ang: p.ang + Math.PI, fireCD: 0.3 });
-              msg = `SWARM BUDDY ×${p.buddies.length}!`;
+              const ss = View.shipScale;
+              const prev = p.buddies.length > 0 ? p.buddies[p.buddies.length - 1] : p;
+              p.buddies.push({
+                x: prev.x - Math.cos(p.ang) * 22 * ss,
+                y: prev.y - Math.sin(p.ang) * 22 * ss,
+                ang: p.ang + Math.PI,
+                fireCD: 0.25
+              });
+              msg = `TRAILING ORB ×${p.buddies.length}!`;
             } else {
-              p.score += 300; msg = 'MAX SWARM +300!';
+              p.score += 300; msg = 'MAX ORBS +300!';
             }
             Sound.upgrade();
           } else if (up.type === 'OMEGA') {
@@ -2229,25 +2372,17 @@
             msg = p.megaLaser >= 2 ? 'OMEGA RAIL MK-II!' : 'MEGA RAIL LASER!';
           } else if (up.type === 'TESLA') {
             p.tesla = Math.min(2, p.tesla + 1); Sound.zap();
-          } else if (up.type === 'REAR') {
-            p.rearGun = true; Sound.upgrade();
           } else if (up.type === 'SAW') {
             p.saws = Math.min(3, p.saws + 1);
             msg = `ORBITAL SAWS ×${p.saws}!`; Sound.upgrade();
-          } else if (up.type === 'FORCE') {
-            p.forceLevel = Math.min(2, p.forceLevel + 1); Sound.upgrade();
-          } else if (up.type === 'BITS') {
-            p.bits = true; Sound.upgrade();
           } else if (up.type === 'SPREAD') {
             p.spread = Math.min(4, p.spread + 1); Sound.upgrade();
-          } else if (up.type === 'BEAM') {
-            p.beam = true; Sound.upgrade();
           } else if (up.type === 'SHIELD') {
             p.shieldHp = Math.min(3, p.shieldHp + 2); Sound.upgrade();
           } else if (up.type === 'MSL+') {
             p.maxMissiles = CFG.RACK_MAX_MISSILES;
-            p.missiles = Math.min(p.maxMissiles, p.missiles + 10);
-            p.mslSalvo = Math.min(3, p.mslSalvo + 1);
+            p.missiles = Math.min(p.maxMissiles, p.missiles + 12);
+            p.mslSalvo = Math.min(4, p.mslSalvo + 1);
             msg = `SALVO ×${p.mslSalvo} MISSILES!`; Sound.upgrade();
           } else if (up.type === 'CLUST') {
             p.mslCluster = true;
@@ -2261,8 +2396,18 @@
             p.mslEmp = true;
             p.missiles = Math.min(p.maxMissiles, p.missiles + 6);
             Sound.upgrade();
-          } else if (up.type === 'TURBO') {
-            p.turbo = Math.min(2, p.turbo + 1); Sound.upgrade();
+          } else if (up.type === 'DRILL') {
+            p.mslDrill = true;
+            p.missiles = Math.min(p.maxMissiles, p.missiles + 6);
+            Sound.upgrade();
+          } else if (up.type === 'VORTX') {
+            p.mslVortex = true;
+            p.missiles = Math.min(p.maxMissiles, p.missiles + 5);
+            Sound.upgrade();
+          } else if (up.type === 'MICRO') {
+            p.mslMicro = true;
+            p.missiles = Math.min(p.maxMissiles, p.missiles + 6);
+            Sound.upgrade();
           } else if (up.type === 'NOVA') {
             Sound.nova();
             this.shake = Math.max(this.shake, 11);
@@ -2305,10 +2450,9 @@
 
           p.alive = false;
           p.hullTier = Math.max(1, p.hullTier - 1);
-          p.forceLevel = 0; p.bits = false; p.spread = 1; p.beam = false;
-          p.megaLaser = 0; p.tesla = 0; p.rearGun = false; p.saws = 0;
-          p.shieldHp = 0; p.turbo = 0;
+          p.spread = 1; p.megaLaser = 0; p.tesla = 0; p.saws = 0; p.shieldHp = 0;
           p.mslSalvo = 1; p.mslCluster = false; p.mslNuke = false; p.mslEmp = false;
+          p.mslDrill = false; p.mslVortex = false; p.mslMicro = false;
           p.buddies = []; p.trailHist = [];
 
           Sound.crunch(true);
@@ -2343,15 +2487,63 @@
             const nx = d.dx / dist, ny = d.dy / dist;
             const minSafe = bd.r + 18 * es;
             if (dist < minSafe) {
-              ent.vx += (-nx * 145 - ny * 78) * sm * dt;
-              ent.vy += (-ny * 145 + nx * 78) * sm * dt;
+              ent.vx += (-nx * 240 - ny * 140) * sm * dt;
+              ent.vy += (-ny * 240 + nx * 140) * sm * dt;
             } else {
-              const falloff = 1 - (dist / bd.gravR);
+              const t = 1 - (dist / bd.gravR);
+              const falloff = Math.pow(t, 0.72) * (1 + 0.9 * t);
               const accel = Math.min(CFG.GRAV_MAX_ACCEL * sm, bd.pull * falloff * (weight || 1));
-              ent.vx += (nx * accel - ny * CFG.GRAV_SWIRL * sm * falloff) * dt;
-              ent.vy += (ny * accel + nx * CFG.GRAV_SWIRL * sm * falloff) * dt;
+              const swirl = CFG.GRAV_SWIRL * sm * falloff * (bd.kind === 'blackhole' ? 1.35 : 0.85);
+              ent.vx += (nx * accel - ny * swirl) * dt;
+              ent.vy += (ny * accel + nx * swirl) * dt;
             }
           }
+        },
+
+        tryWarpEntity(ent, entR, isPlayer) {
+          if (ent.warpCD > 0 || this.portals.length < 2) return false;
+          const es = View.entScale;
+          const sm = View.speedMult;
+          for (let i = 0; i < this.portals.length; i++) {
+            const pt = this.portals[i];
+            if (torusDist(ent.x, ent.y, pt.x, pt.y) < pt.r + entR) {
+              const exit = this.portals.find((o) => o.pairId === pt.pairId && o.id !== pt.id);
+              if (!exit) return false;
+              const spd = Math.hypot(ent.vx, ent.vy);
+              const heading = spd > 10 ? Math.atan2(ent.vy, ent.vx) : (ent.ang || 0);
+              const offset = exit.r + entR + 10 * es;
+              ent.x = exit.x + Math.cos(heading) * offset;
+              ent.y = exit.y + Math.sin(heading) * offset;
+              wrapEntity(ent, 0);
+
+              if (isPlayer) {
+                ent.warpCD = 1.15;
+                ent.invuln = Math.max(ent.invuln, 0.45);
+                const boostSpd = Math.max(spd * 1.25, 290 * sm);
+                ent.vx = Math.cos(heading) * boostSpd;
+                ent.vy = Math.sin(heading) * boostSpd;
+                ent.trailHist = [];
+                const ss = View.shipScale;
+                for (let bi = 0; bi < ent.buddies.length; bi++) {
+                  ent.buddies[bi].x = ent.x - Math.cos(heading) * (bi + 1) * 20 * ss;
+                  ent.buddies[bi].y = ent.y - Math.sin(heading) * (bi + 1) * 20 * ss;
+                }
+                Sound.portalWarp();
+                Sound.vibrate(14);
+                this.rings.push({ x: pt.x, y: pt.y, r: 6 * es, maxR: 48 * es, col: pt.colA, life: 0.7 });
+                this.rings.push({ x: exit.x, y: exit.y, r: 6 * es, maxR: 54 * es, col: pt.colB, life: 0.75 });
+                this.addParticles(pt.x, pt.y, pt.colA, 12, 160 * sm);
+                this.addParticles(exit.x, exit.y, pt.colB, 14, 175 * sm);
+                this.addFloat(exit.x, exit.y - 24 * es, 'WARP!', pt.colA, ent.rot);
+              } else {
+                ent.warpCD = 0.55;
+                if (ent.trail) ent.trail = [];
+                this.rings.push({ x: exit.x, y: exit.y, r: 4 * es, maxR: 26 * es, col: pt.colB, life: 0.45 });
+              }
+              return true;
+            }
+          }
+          return false;
         },
 
         /* ============================================================
@@ -2371,14 +2563,55 @@
           }
 
           for (const bd of this.bodies) {
-            bd.spin += eDt * (bd.kind === 'blackhole' ? 2.2 : 0.45);
+            bd.spin += eDt * (bd.kind === 'blackhole' ? 2.6 : 0.55);
             bd.x += bd.vx * eDt;
             bd.y += bd.vy * eDt;
             if (bd.x < bd.r * 2 || bd.x > View.w - bd.r * 2) bd.vx *= -1;
             if (bd.y < bd.r * 2 || bd.y > View.h - bd.r * 2) bd.vy *= -1;
           }
 
-          // 1. Players, Phase Boost, Swarm Buddies & Orbital Saws
+          for (const pt of this.portals) {
+            pt.spin += dt * 2.6;
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            wrapEntity(pt, 0);
+          }
+
+          for (let i = this.vortices.length - 1; i >= 0; i--) {
+            const vx = this.vortices[i];
+            vx.life -= dt;
+            vx.spin += dt * 7;
+            if (vx.life <= 0) { swapPop(this.vortices, i); continue; }
+            for (let k = this.asteroids.length - 1; k >= 0; k--) {
+              const as = this.asteroids[k];
+              const d = torusDelta(as.x, as.y, vx.x, vx.y);
+              const dist = Math.hypot(d.dx, d.dy);
+              if (dist < vx.r && dist > 1) {
+                as.vx += (d.dx / dist) * 340 * sm * dt;
+                as.vy += (d.dy / dist) * 340 * sm * dt;
+                as.hp -= 4.2 * dt;
+                if (as.hp <= 0) this.destroyAsteroid(k, vx.owner, 1);
+              }
+            }
+            for (let k = this.aliens.length - 1; k >= 0; k--) {
+              const al = this.aliens[k];
+              const d = torusDelta(al.x, al.y, vx.x, vx.y);
+              const dist = Math.hypot(d.dx, d.dy);
+              if (dist < vx.r && dist > 1) {
+                al.vx += (d.dx / dist) * 300 * sm * dt;
+                al.vy += (d.dy / dist) * 300 * sm * dt;
+                al.hp -= 4.5 * dt;
+                if (al.hp <= 0) this.destroyAlien(k, vx.owner, 1);
+              }
+            }
+            for (let k = this.enemyBullets.length - 1; k >= 0; k--) {
+              if (torusDist(vx.x, vx.y, this.enemyBullets[k].x, this.enemyBullets[k].y) < vx.r * 0.72) {
+                swapPop(this.enemyBullets, k);
+              }
+            }
+          }
+
+          // 1. Players, Phase Boost, Trailing Orbs & Orbital Saws
           for (let i = 0; i < this.players.length; i++) {
             const p = this.players[i];
             if (!p.alive) {
@@ -2404,12 +2637,13 @@
 
             const hull = this.getHull(p);
             if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
+            if (p.warpCD > 0) p.warpCD = Math.max(0, p.warpCD - dt);
             if (p.fireCD > 0) p.fireCD = Math.max(0, p.fireCD - dt);
             if (p.megaCD > 0) p.megaCD = Math.max(0, p.megaCD - dt);
             if (p.boostCD > 0) p.boostCD = Math.max(0, p.boostCD - dt);
 
             if (p.missiles < p.maxMissiles) {
-              const regenRate = hull.tier >= 4 ? 1.25 : 1.0;
+              const regenRate = (hull.tier >= 4 ? 1.25 : 1.0) * (1 + (p.mslSalvo - 1) * 0.18);
               p.mslRegenT -= dt * regenRate;
               if (p.mslRegenT <= 0) {
                 p.missiles++;
@@ -2431,55 +2665,65 @@
             } else {
               const mv = isAI ? this.getAIMove(p) : Input.getMoveVec(i);
               const mLen = Math.hypot(mv.x, mv.y);
-              const maxSpd = CFG.SHIP_MAX_SPD * sm * hull.spdMult * (1 + p.turbo * 0.16);
+              const maxSpd = CFG.SHIP_MAX_SPD * sm * hull.spdMult;
               if (mLen > 0.12) {
                 const nx = mv.x / Math.max(1, mLen), ny = mv.y / Math.max(1, mLen);
-                p.vx += nx * CFG.SHIP_ACCEL * sm * hull.spdMult * (1 + p.turbo * 0.15) * dt;
-                p.vy += ny * CFG.SHIP_ACCEL * sm * hull.spdMult * (1 + p.turbo * 0.15) * dt;
+                p.vx += nx * CFG.SHIP_ACCEL * sm * hull.spdMult * dt;
+                p.vy += ny * CFG.SHIP_ACCEL * sm * hull.spdMult * dt;
                 p.ang = Math.atan2(ny, nx);
               }
-              this.applyGravity(p, dt, 0.70);
+              this.applyGravity(p, dt, 0.95);
               p.vx *= Math.pow(CFG.SHIP_DAMP, dt * 60);
               p.vy *= Math.pow(CFG.SHIP_DAMP, dt * 60);
               const spd = Math.hypot(p.vx, p.vy);
               if (spd > maxSpd) { p.vx = (p.vx / spd) * maxSpd; p.vy = (p.vy / spd) * maxSpd; }
             }
 
-            // Toroidal World Wrap-Around across the entire viewport!
             p.x += p.vx * dt;
             p.y += p.vy * dt;
             if (wrapEntity(p, 0)) {
               Sound.warp();
               this.rings.push({ x: p.x, y: p.y, r: 6 * es, maxR: 30 * es, col: p.col, life: 0.45 });
             }
+            this.tryWarpEntity(p, shipR, true);
 
-            p.trailHist.unshift({ x: p.x, y: p.y });
-            if (p.trailHist.length > 52) p.trailHist.pop();
-
-            // Trailing Swarm Buddies (aim 360° & shoot backwards / sideways / forwards independently!)
+            // Physically Tethered Trailing Orb Buddies
+            const ss = View.shipScale;
+            const orbSpacing = 22 * ss;
+            let anchorX = p.x - Math.cos(p.ang) * 16 * ss;
+            let anchorY = p.y - Math.sin(p.ang) * 16 * ss;
             for (let bi = 0; bi < p.buddies.length; bi++) {
               const b = p.buddies[bi];
-              const histIdx = Math.min(p.trailHist.length - 1, (bi + 1) * 11);
-              const anchor = p.trailHist[histIdx] || { x: p.x, y: p.y };
-              const td = torusDelta(b.x, b.y, anchor.x, anchor.y);
-              b.x += td.dx * Math.min(1, dt * 11);
-              b.y += td.dy * Math.min(1, dt * 11);
+              const td = torusDelta(anchorX, anchorY, b.x, b.y);
+              const dist = Math.hypot(td.dx, td.dy);
+              let tx = anchorX - Math.cos(p.ang) * orbSpacing;
+              let ty = anchorY - Math.sin(p.ang) * orbSpacing;
+              if (dist > 0.01) {
+                tx = anchorX + (td.dx / dist) * orbSpacing;
+                ty = anchorY + (td.dy / dist) * orbSpacing;
+              }
+              const stepD = torusDelta(b.x, b.y, tx, ty);
+              b.x += stepD.dx * Math.min(1, dt * 16);
+              b.y += stepD.dy * Math.min(1, dt * 16);
               wrapEntity(b, 0);
+              anchorX = b.x;
+              anchorY = b.y;
 
               const tgt = this.findNearestHostile(b.x, b.y);
               if (tgt) {
                 const aimD = torusDelta(b.x, b.y, tgt.x, tgt.y);
                 b.ang = Math.atan2(aimD.dy, aimD.dx);
                 b.fireCD -= dt;
-                if (b.fireCD <= 0 && Math.hypot(aimD.dx, aimD.dy) < 360 * es) {
-                  b.fireCD = 0.42;
+                if (b.fireCD <= 0 && Math.hypot(aimD.dx, aimD.dy) < 380 * es) {
+                  b.fireCD = 0.40;
                   if (this.bullets.length < CFG.MAX_BULLETS) {
                     this.bullets.push({
                       x: b.x + Math.cos(b.ang) * 9 * es,
                       y: b.y + Math.sin(b.ang) * 9 * es,
-                      vx: Math.cos(b.ang) * 450 * sm,
-                      vy: Math.sin(b.ang) * 450 * sm,
-                      owner: p.id, col: '#39ff14', dmg: 1.2, pierce: false, r: 2.8 * es, tesla: 0, life: 1.05 * Math.pow(View.scale, 0.25)
+                      vx: Math.cos(b.ang) * 460 * sm,
+                      vy: Math.sin(b.ang) * 460 * sm,
+                      owner: p.id, col: '#39ff14', dmg: 1.3, pierce: false, r: 2.8 * es,
+                      tesla: 0, warpCD: 0, life: 1.05 * Math.pow(View.scale, 0.25)
                     });
                   }
                 }
@@ -2488,7 +2732,6 @@
               }
             }
 
-            // Spinning Orbital Saw Blades
             if (p.saws > 0) {
               const sawR = 36 * es;
               for (let s = 0; s < p.saws; s++) {
@@ -2537,7 +2780,7 @@
             }
           }
 
-          if (this.mode === 'playing' && !this.mothership && !this.boss) {
+          if (this.mode === 'playing' && !this.mothership && this.bosses.length === 0) {
             this.mothershipTimer -= dt;
             if (this.mothershipTimer <= 0) {
               this.mothershipTimer = 21;
@@ -2563,63 +2806,167 @@
             if ((ms.vx > 0 && ms.x > View.w + 65 * es) || (ms.vx < 0 && ms.x < -65 * es)) this.mothership = null;
           }
 
-          if (this.boss) {
-            const bs = this.boss;
-            bs.spin += eDt * 1.8;
-            bs.x += bs.vx * eDt;
-            bs.y += bs.vy * eDt;
+          // Multi-Boss AI, Articulated Tentacles, Ship Spawning & Unique Attack Behaviours
+          for (let bi = this.bosses.length - 1; bi >= 0; bi--) {
+            const bs = this.bosses[bi];
+            bs.spin += eDt * (bs.id === 'behemoth' ? 1.0 : 1.8);
+            if (bs.dashT > 0) bs.dashT = Math.max(0, bs.dashT - eDt);
+            const spdMult = bs.dashT > 0 ? 2.45 : 1.0;
+            bs.x += bs.vx * spdMult * eDt;
+            bs.y += bs.vy * spdMult * eDt;
             if (bs.x < 65 * es || bs.x > View.w - 65 * es) bs.vx *= -1;
             if (bs.y < 65 * es || bs.y > View.h - 65 * es) bs.vy *= -1;
 
-            bs.fireT -= eDt;
-            if (bs.fireT <= 0 && this.enemyBullets.length < CFG.MAX_ENEMY_BULLETS) {
-              bs.fireT = bs.id === 'leviathan' ? 1.1 : 1.35;
-              if (bs.id === 'leviathan') {
-                for (let k = 0; k < 8; k++) {
-                  const a = bs.spin + (k * Math.PI * 2) / 8;
-                  this.enemyBullets.push({ x: bs.x, y: bs.y, vx: Math.cos(a) * 170 * sm, vy: Math.sin(a) * 170 * sm, r: 4.5 * es, col: '#c084fc', life: 3.8 });
-                }
-              } else {
-                const tgt = this.players[Math.floor(Math.random() * this.players.length)];
-                if (tgt && tgt.alive) {
-                  const td = torusDelta(bs.x, bs.y, tgt.x, tgt.y);
-                  const a = Math.atan2(td.dy, td.dx);
-                  for (const off of [-0.24, 0, 0.24]) {
-                    this.enemyBullets.push({ x: bs.x, y: bs.y, vx: Math.cos(a + off) * 200 * sm, vy: Math.sin(a + off) * 200 * sm, r: 5 * es, col: '#ff2a55', life: 3.8 });
+            if (bs.tentaclesList && bs.tentaclesList.length > 0) {
+              for (let ti = 0; ti < bs.tentaclesList.length; ti++) {
+                const tent = bs.tentaclesList[ti];
+                if (tent.lashBoost > 0) tent.lashBoost = Math.max(0, tent.lashBoost - eDt);
+                const waveAmp = (0.36 + tent.lashBoost * 0.75) * (1 + Math.sin(this.time * 4.5 + tent.phase) * 0.35);
+                const rootAng = bs.spin * 0.45 + tent.baseAng + Math.sin(this.time * 3.2 + tent.phase) * waveAmp;
+                let px = bs.x + Math.cos(rootAng) * (bs.r * 0.72);
+                let py = bs.y + Math.sin(rootAng) * (bs.r * 0.72);
+                let curAng = rootAng;
+
+                for (let s = 0; s < tent.nodes.length; s++) {
+                  const node = tent.nodes[s];
+                  const segFrac = (s + 1) / tent.nodes.length;
+                  const whip = Math.sin(this.time * (6.5 + tent.lashBoost * 8) - s * 0.75 + tent.phase) * (0.28 + tent.lashBoost * 0.55);
+                  curAng += whip * eDt * 14;
+                  const targetX = px + Math.cos(curAng) * tent.segLen;
+                  const targetY = py + Math.sin(curAng) * tent.segLen;
+                  node.x += (targetX - node.x) * Math.min(1, dt * 18);
+                  node.y += (targetY - node.y) * Math.min(1, dt * 18);
+                  px = node.x;
+                  py = node.y;
+
+                  const tipR = (7.5 - segFrac * 3.2) * es;
+                  for (let pi = 0; pi < this.players.length; pi++) {
+                    const p = this.players[pi];
+                    if (p.alive && torusDist(p.x, p.y, node.x, node.y) < tipR + shipR - 2 * es) {
+                      this.damagePlayer(p);
+                    }
                   }
                 }
               }
             }
+
+            bs.fireT -= eDt;
+            bs.specialT -= eDt;
+
+            if (bs.fireT <= 0 && this.enemyBullets.length < CFG.MAX_ENEMY_BULLETS) {
+              const tgt = this.players[Math.floor(Math.random() * this.players.length)];
+              const aimAng = (tgt && tgt.alive)
+                ? Math.atan2(torusDelta(bs.x, bs.y, tgt.x, tgt.y).dy, torusDelta(bs.x, bs.y, tgt.x, tgt.y).dx)
+                : bs.spin;
+
+              if (bs.id === 'leviathan') {
+                bs.fireT = 1.15;
+                for (let k = 0; k < 8; k++) {
+                  const a = bs.spin + (k * Math.PI * 2) / 8;
+                  this.enemyBullets.push({ x: bs.x, y: bs.y, vx: Math.cos(a) * 175 * sm, vy: Math.sin(a) * 175 * sm, r: 4.5 * es, col: '#c084fc', life: 3.8 });
+                }
+              } else if (bs.id === 'behemoth') {
+                bs.fireT = 1.5;
+                for (let k = 0; k < 12; k++) {
+                  const a = bs.spin * 0.5 + (k * Math.PI * 2) / 12;
+                  this.enemyBullets.push({ x: bs.x, y: bs.y, vx: Math.cos(a) * 165 * sm, vy: Math.sin(a) * 165 * sm, r: 5.2 * es, col: '#fb923c', life: 3.6 });
+                }
+              } else if (bs.id === 'hydra') {
+                bs.fireT = 1.25;
+                for (const off of [-0.36, -0.18, 0, 0.18, 0.36]) {
+                  this.enemyBullets.push({ x: bs.x, y: bs.y, vx: Math.cos(aimAng + off) * 195 * sm, vy: Math.sin(aimAng + off) * 195 * sm, r: 4.5 * es, col: '#facc15', life: 3.6 });
+                }
+              } else if (bs.id === 'reaper') {
+                bs.fireT = 1.05;
+                for (const off of [-0.14, 0.14]) {
+                  this.enemyBullets.push({ x: bs.x, y: bs.y, vx: Math.cos(aimAng + off) * 235 * sm, vy: Math.sin(aimAng + off) * 235 * sm, r: 4.2 * es, col: '#00f0ff', life: 3.4 });
+                }
+              } else if (bs.id === 'carrier') {
+                bs.fireT = 1.45;
+                for (const off of [-0.22, 0, 0.22]) {
+                  this.enemyBullets.push({ x: bs.x, y: bs.y, vx: Math.cos(aimAng + off) * 185 * sm, vy: Math.sin(aimAng + off) * 185 * sm, r: 4.8 * es, col: '#39ff14', life: 3.6 });
+                }
+              } else {
+                bs.fireT = 1.3;
+                for (const off of [-0.24, 0, 0.24]) {
+                  this.enemyBullets.push({ x: bs.x, y: bs.y, vx: Math.cos(aimAng + off) * 205 * sm, vy: Math.sin(aimAng + off) * 205 * sm, r: 5 * es, col: '#ff2a55', life: 3.8 });
+                }
+              }
+            }
+
+            if (bs.specialT <= 0) {
+              bs.specialT = bs.spawnsShips ? 3.8 + Math.random() * 1.2 : 4.2 + Math.random() * 1.4;
+              if (bs.id === 'reaper') {
+                bs.dashT = 0.55;
+                if (bs.tentaclesList) bs.tentaclesList.forEach((t) => { t.lashBoost = 1.2; });
+                this.rings.push({ x: bs.x, y: bs.y, r: 8 * es, maxR: 52 * es, col: '#00f0ff', life: 0.5 });
+              } else if (bs.id === 'hydra') {
+                if (bs.tentaclesList) bs.tentaclesList.forEach((t) => { t.lashBoost = 1.4; });
+                if (this.aliens.length < 22) {
+                  for (let s = 0; s < 2 && this.aliens.length < 22; s++) {
+                    const sa = bs.spin + s * Math.PI;
+                    this.aliens.push({
+                      kind: s === 0 ? 'viper' : 'saucer',
+                      x: bs.x + Math.cos(sa) * (bs.r + 14 * es),
+                      y: bs.y + Math.sin(sa) * (bs.r + 14 * es),
+                      vx: Math.cos(sa) * 95 * sm,
+                      vy: Math.sin(sa) * 95 * sm,
+                      r: 13 * es, hp: 2, fireT: 1.5, phase: s
+                    });
+                  }
+                  this.addFloat(bs.x, bs.y - bs.r - 12 * es, 'SPAWNED ESCORTS!', '#facc15', false);
+                }
+              } else if (bs.id === 'carrier') {
+                if (bs.tentaclesList) bs.tentaclesList.forEach((t) => { t.lashBoost = 1.0; });
+                if (this.aliens.length < 24) {
+                  for (let c = 0; c < 2 && this.aliens.length < 24; c++) {
+                    const bayAng = bs.spin + (c === 0 ? -0.6 : 0.6) + Math.PI;
+                    const spawnKind = c === 0 ? 'bomber' : 'hex';
+                    this.aliens.push({
+                      kind: spawnKind,
+                      x: bs.x + Math.cos(bayAng) * (bs.r + 16 * es),
+                      y: bs.y + Math.sin(bayAng) * (bs.r + 16 * es),
+                      vx: Math.cos(bayAng) * 105 * sm,
+                      vy: Math.sin(bayAng) * 105 * sm,
+                      r: 15 * es, hp: spawnKind === 'hex' ? 4 : 3, fireT: 1.6, phase: c * 1.4
+                    });
+                  }
+                  this.rings.push({ x: bs.x, y: bs.y, r: 8 * es, maxR: bs.r * 1.6, col: '#39ff14', life: 0.65 });
+                  this.addFloat(bs.x, bs.y - bs.r - 12 * es, 'BROOD LAUNCHED!', '#39ff14', false);
+                }
+              } else if (bs.id === 'leviathan') {
+                if (bs.tentaclesList) bs.tentaclesList.forEach((t) => { t.lashBoost = 1.5; });
+                this.rings.push({ x: bs.x, y: bs.y, r: 95 * es, maxR: 12 * es, col: '#a855f7', life: 0.7 });
+              } else if (bs.id === 'behemoth') {
+                this.rings.push({ x: bs.x, y: bs.y, r: 10 * es, maxR: bs.r * 2.4, col: '#fb923c', life: 0.75 });
+              }
+            }
           }
 
-          // 2. Asteroids (with wrap-around)
+          // 2. Asteroids
           for (let i = this.asteroids.length - 1; i >= 0; i--) {
             const as = this.asteroids[i];
-            this.applyGravity(as, eDt, 0.85);
+            if (as.warpCD > 0) as.warpCD = Math.max(0, as.warpCD - dt);
+            this.applyGravity(as, eDt, 1.15);
             as.x += as.vx * eDt;
             as.y += as.vy * eDt;
             as.rot += as.vr * eDt;
             wrapEntity(as, 26 * es);
+            this.tryWarpEntity(as, as.r, false);
 
             for (const p of this.players) {
               if (!p.alive) continue;
-              if (p.forceLevel > 0 && as.size === 1) {
-                const fx = p.x + Math.cos(p.ang) * 26 * es, fy = p.y + Math.sin(p.ang) * 26 * es;
-                if (torusDist(fx, fy, as.x, as.y) < as.r + 12 * es) {
-                  this.destroyAsteroid(i, p.id, 0);
-                  break;
-                }
-              }
               if (torusDist(p.x, p.y, as.x, as.y) < as.r + shipR - 3 * es) {
                 this.damagePlayer(p);
               }
             }
           }
 
-          // 3. Aliens (with wrap-around)
+          // 3. Aliens
           for (let i = this.aliens.length - 1; i >= 0; i--) {
             const al = this.aliens[i];
             al.phase += eDt * 3.5;
+            this.applyGravity(al, eDt, 0.65);
             if (al.kind === 'saucer' || al.kind === 'carrier') {
               al.x += al.vx * eDt;
               al.y += Math.sin(al.phase) * 46 * sm * eDt;
@@ -2677,8 +3024,11 @@
           // 4. Player Bullets
           for (let i = this.bullets.length - 1; i >= 0; i--) {
             const b = this.bullets[i];
+            if (b.warpCD > 0) b.warpCD = Math.max(0, b.warpCD - dt);
+            this.applyGravity(b, dt, 0.40);
             b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
             wrapEntity(b, 0);
+            this.tryWarpEntity(b, b.r, false);
             let dead = b.life <= 0;
             if (!dead) dead = this.checkPlayerProjectileHit(b.x, b.y, b.r, b.dmg, b.owner, b.pierce, b.tesla, 0);
             if (dead) swapPop(this.bullets, i);
@@ -2687,11 +3037,14 @@
           // 5. Explosive Shrapnel Bits
           for (let i = this.shrapnel.length - 1; i >= 0; i--) {
             const sh = this.shrapnel[i];
+            if (sh.warpCD > 0) sh.warpCD = Math.max(0, sh.warpCD - dt);
+            this.applyGravity(sh, dt, 0.75);
             sh.x += sh.vx * dt; sh.y += sh.vy * dt;
             sh.vx *= 0.985; sh.vy *= 0.985;
             sh.rot += sh.vr * dt;
             sh.life -= dt;
             wrapEntity(sh, 0);
+            this.tryWarpEntity(sh, sh.size, false);
             let dead = sh.life <= 0;
             if (!dead) dead = this.checkPlayerProjectileHit(sh.x, sh.y, sh.size, sh.dmg, sh.owner, false, 0, sh.chain);
             if (dead) swapPop(this.shrapnel, i);
@@ -2700,32 +3053,44 @@
           // 6. Heat-Seeking Missiles
           for (let i = this.missiles.length - 1; i >= 0; i--) {
             const m = this.missiles[i];
+            if (m.warpCD > 0) m.warpCD = Math.max(0, m.warpCD - dt);
             m.life -= dt;
             if (!m.target || (m.target.hp !== undefined && m.target.hp <= 0)) {
               m.target = this.findNearestHostile(m.x, m.y);
             }
+            const boostMult = m.microBoost ? 1.35 : 1.0;
             if (m.target) {
               const td = torusDelta(m.x, m.y, m.target.x, m.target.y);
               const desired = Math.atan2(td.dy, td.dx);
               let diff = desired - m.ang;
               while (diff > Math.PI) diff -= Math.PI * 2;
               while (diff < -Math.PI) diff += Math.PI * 2;
-              const turn = m.mini ? 10.5 : 8.2;
+              const turn = (m.mini ? 10.5 : 8.2) * boostMult;
               m.ang += Math.max(-turn * dt, Math.min(turn * dt, diff));
             }
-            const mSpd = (m.mini ? 385 : 350) * sm;
+            const mSpd = (m.mini ? 385 : 350) * sm * boostMult;
             m.vx = Math.cos(m.ang) * mSpd;
             m.vy = Math.sin(m.ang) * mSpd;
-            this.applyGravity(m, dt, 0.30);
+            this.applyGravity(m, dt, 0.55);
             m.x += m.vx * dt;
             m.y += m.vy * dt;
             if (wrapEntity(m, 0)) m.trail = [];
+            this.tryWarpEntity(m, 8 * es, false);
             m.trail.push({ x: m.x, y: m.y });
             if (m.trail.length > 9) m.trail.shift();
 
             const hit = this.checkPlayerProjectileHit(m.x, m.y, 8 * es, m.dmg, m.owner, false, 0, 0);
-            if (hit || m.life <= 0) {
-              if (hit) this.detonateMissile(m);
+            if (hit) {
+              if (m.pierceLeft > 0) {
+                m.pierceLeft--;
+                this.detonateMissile(m, false);
+                m.x += Math.cos(m.ang) * 26 * es;
+                m.y += Math.sin(m.ang) * 26 * es;
+              } else {
+                this.detonateMissile(m, true);
+                swapPop(this.missiles, i);
+              }
+            } else if (m.life <= 0) {
               swapPop(this.missiles, i);
             }
           }
@@ -2733,20 +3098,13 @@
           // 7. Enemy Bullets
           for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
             const eb = this.enemyBullets[i];
+            this.applyGravity(eb, eDt, 0.40);
             eb.x += eb.vx * eDt; eb.y += eb.vy * eDt; eb.life -= eDt;
             let dead = eb.life <= 0 || eb.x < -12 * es || eb.x > View.w + 12 * es || eb.y < -12 * es || eb.y > View.h + 12 * es;
             if (!dead) {
               for (let pi = 0; pi < this.players.length; pi++) {
                 const p = this.players[pi];
                 if (!p.alive) continue;
-                if (p.forceLevel > 0) {
-                  const fx = p.x + Math.cos(p.ang) * 26 * View.shipScale, fy = p.y + Math.sin(p.ang) * 26 * View.shipScale;
-                  const fr = 15 * View.shipScale;
-                  if (torusDistSq(fx, fy, eb.x, eb.y) < fr * fr) {
-                    this.addParticles(eb.x, eb.y, '#38bdf8', 5, 85 * sm);
-                    dead = true; break;
-                  }
-                }
                 const hr = shipR + eb.r - 2 * es;
                 if (torusDistSq(p.x, p.y, eb.x, eb.y) < hr * hr) {
                   this.damagePlayer(p);
@@ -2777,7 +3135,7 @@
           for (let i = this.particles.length - 1; i >= 0; i--) { const pt = this.particles[i]; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vx *= 0.93; pt.vy *= 0.93; pt.life -= dt; if (pt.life <= 0) swapPop(this.particles, i); }
           for (let i = this.floats.length - 1; i >= 0; i--) { this.floats[i].y -= 28 * sm * dt; this.floats[i].life -= dt; if (this.floats[i].life <= 0) swapPop(this.floats, i); }
 
-          if (this.mode === 'playing' && this.asteroids.length === 0 && this.aliens.length === 0 && !this.boss) {
+          if (this.mode === 'playing' && this.asteroids.length === 0 && this.aliens.length === 0 && this.bosses.length === 0) {
             this.waveClearT += dt;
             if (this.waveClearT >= 1.5) this.startWave(this.wave + 1);
           } else if (this.mode === 'menu' && this.asteroids.length < 4 + Math.floor(View.getPreset().rockBonus * 0.4)) {
@@ -2817,10 +3175,11 @@
               return !pierce;
             }
           }
-          if (this.boss) {
-            const br = this.boss.r + r;
-            if (torusDistSq(this.boss.x, this.boss.y, x, y) < br * br) {
-              this.damageBoss(dmg, owner);
+          for (let i = this.bosses.length - 1; i >= 0; i--) {
+            const bs = this.bosses[i];
+            const br = bs.r + r;
+            if (torusDistSq(bs.x, bs.y, x, y) < br * br) {
+              this.damageBoss(i, dmg, owner);
               return !pierce;
             }
           }
@@ -2884,7 +3243,6 @@
           const lw = View.strokeScale;
           const camScale = View.dpr / View.scale;
 
-          // 0. Blit Pre-Baked Screen-Space Backdrop & Tactical Grid (1 drawImage!)
           ctx.setTransform(View.dpr, 0, 0, View.dpr, 0, 0);
           ctx.drawImage(View.bgCanvas, 0, 0);
           if (this.chronoT > 0) {
@@ -2894,7 +3252,6 @@
 
           ctx.setTransform(camScale, 0, 0, camScale, 0, 0);
 
-          // Batched Starfield (3 static alpha buckets, zero per-star string allocations)
           const starBuckets = ['rgba(226, 232, 240, 0.28)', 'rgba(226, 232, 240, 0.55)', 'rgba(226, 232, 240, 0.85)'];
           for (let bIdx = 0; bIdx < 3; bIdx++) {
             ctx.fillStyle = starBuckets[bIdx];
@@ -2907,22 +3264,35 @@
           ctx.save();
           if (this.shake > 0) ctx.translate((Math.random() - 0.5) * this.shake * View.scale * 0.65, (Math.random() - 0.5) * this.shake * View.scale * 0.65);
 
-          // 1. Moving Planets & Black Holes (flat layered vector shading — zero per-frame gradient allocations)
+          // 1. Moving Planets & Black Holes
           for (const bd of this.bodies) {
             ctx.save();
             ctx.translate(bd.x, bd.y);
-            ctx.strokeStyle = bd.kind === 'blackhole' ? 'rgba(168, 85, 247, 0.24)' : 'rgba(56, 189, 248, 0.20)';
-            ctx.lineWidth = 1.2 * lw;
-            ctx.setLineDash([5 * lw, 7 * lw]);
+            ctx.strokeStyle = bd.kind === 'blackhole' ? 'rgba(168, 85, 247, 0.34)' : 'rgba(56, 189, 248, 0.28)';
+            ctx.lineWidth = 1.4 * lw;
+            ctx.setLineDash([6 * lw, 7 * lw]);
             ctx.beginPath(); safeArc(ctx, 0, 0, bd.gravR, 0, Math.PI * 2); ctx.stroke();
             ctx.setLineDash([]);
 
+            const ringCount = bd.kind === 'blackhole' ? 3 : 2;
+            for (let k = 0; k < ringCount; k++) {
+              const phase = (this.time * (bd.kind === 'blackhole' ? 0.85 : 0.55) + k / ringCount) % 1;
+              const rr = bd.gravR * (1 - phase * 0.82);
+              ctx.globalAlpha = Math.sin(phase * Math.PI) * 0.36;
+              ctx.strokeStyle = bd.kind === 'blackhole' ? '#c084fc' : '#38bdf8';
+              ctx.lineWidth = 1.3 * lw;
+              ctx.beginPath(); safeArc(ctx, 0, 0, rr, 0, Math.PI * 2); ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+
             if (bd.kind === 'blackhole') {
               ctx.rotate(bd.spin);
-              ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2 * lw;
-              ctx.beginPath(); safeArc(ctx, 0, 0, bd.r + 7 * es, 0, Math.PI * 1.4); ctx.stroke();
-              ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 2.4 * lw;
-              ctx.beginPath(); safeArc(ctx, 0, 0, bd.r + 3 * es, Math.PI * 0.5, Math.PI * 1.9); ctx.stroke();
+              ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.4 * lw;
+              ctx.beginPath(); safeArc(ctx, 0, 0, bd.r + 12 * es, 0, Math.PI * 1.3); ctx.stroke();
+              ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 2.6 * lw;
+              ctx.beginPath(); safeArc(ctx, 0, 0, bd.r + 6 * es, Math.PI * 0.5, Math.PI * 1.9); ctx.stroke();
+              ctx.strokeStyle = '#ff2e93'; ctx.lineWidth = 1.8 * lw;
+              ctx.beginPath(); safeArc(ctx, 0, 0, bd.r + 17 * es, Math.PI, Math.PI * 1.75); ctx.stroke();
               ctx.fillStyle = '#020308';
               ctx.beginPath(); safeArc(ctx, 0, 0, bd.r, 0, Math.PI * 2); ctx.fill();
             } else {
@@ -2942,7 +3312,46 @@
             ctx.restore();
           }
 
-          // 2. Wireframe Asteroids (Normal, Volatile Explosive, Crystal Prism, EMP Lightning)
+          // 1b. Floating Paired Warp Portals
+          const portalGlyphFont = Math.round(9 * Math.max(es, View.scale * 0.65));
+          for (const pt of this.portals) {
+            ctx.save();
+            ctx.translate(pt.x, pt.y);
+            ctx.fillStyle = 'rgba(8, 12, 26, 0.78)';
+            ctx.beginPath(); safeArc(ctx, 0, 0, pt.r * 0.78, 0, Math.PI * 2); ctx.fill();
+
+            ctx.save();
+            ctx.rotate(pt.spin);
+            ctx.strokeStyle = pt.colA; ctx.lineWidth = 2.4 * lw;
+            ctx.beginPath(); safeArc(ctx, 0, 0, pt.r, 0, Math.PI * 1.35); ctx.stroke();
+            ctx.strokeStyle = pt.colB; ctx.lineWidth = 2.0 * lw;
+            ctx.beginPath(); safeArc(ctx, 0, 0, pt.r * 0.72, Math.PI * 0.4, Math.PI * 1.75); ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = pt.colA;
+            ctx.font = `bold ${portalGlyphFont}px monospace`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(pt.glyph, 0, 1);
+            ctx.restore();
+          }
+
+          // 1c. Singularity Missile Vortices
+          for (const vx of this.vortices) {
+            const alpha = Math.max(0.15, vx.life / vx.maxLife);
+            ctx.save();
+            ctx.translate(vx.x, vx.y);
+            ctx.globalAlpha = alpha;
+            ctx.strokeStyle = '#818cf8'; ctx.lineWidth = 1.6 * lw;
+            ctx.setLineDash([4 * lw, 5 * lw]);
+            ctx.beginPath(); safeArc(ctx, 0, 0, vx.r, 0, Math.PI * 2); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.rotate(vx.spin);
+            ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 2.3 * lw;
+            ctx.beginPath(); safeArc(ctx, 0, 0, vx.r * 0.45, 0, Math.PI * 1.5); ctx.stroke();
+            ctx.restore();
+          }
+
+          // 2. Wireframe Asteroids
           for (const as of this.asteroids) {
             ctx.save();
             ctx.translate(as.x, as.y);
@@ -2970,7 +3379,7 @@
             ctx.restore();
           }
 
-          // 3. Alien Invaders, Mothership & Sector Boss
+          // 3. Alien Invaders, Mothership & Multi-Bosses
           for (const al of this.aliens) {
             ctx.save();
             ctx.translate(al.x, al.y);
@@ -3020,24 +3429,89 @@
             ctx.restore();
           }
 
-          if (this.boss) {
-            const bs = this.boss;
+          for (const bs of this.bosses) {
+            if (bs.tentaclesList && bs.tentaclesList.length > 0) {
+              for (let ti = 0; ti < bs.tentaclesList.length; ti++) {
+                const tent = bs.tentaclesList[ti];
+                let prevX = bs.x + Math.cos(bs.spin * 0.45 + tent.baseAng) * (bs.r * 0.68);
+                let prevY = bs.y + Math.sin(bs.spin * 0.45 + tent.baseAng) * (bs.r * 0.68);
+                for (let s = 0; s < tent.nodes.length; s++) {
+                  const node = tent.nodes[s];
+                  const segFrac = (s + 1) / tent.nodes.length;
+                  ctx.strokeStyle = tent.lashBoost > 0 ? '#ffffff' : bs.col;
+                  ctx.lineWidth = Math.max(1.5 * lw, (5.2 - segFrac * 3.0) * es);
+                  ctx.lineCap = 'round';
+                  ctx.beginPath(); ctx.moveTo(prevX, prevY); ctx.lineTo(node.x, node.y); ctx.stroke();
+
+                  ctx.fillStyle = s === tent.nodes.length - 1 ? (bs.col2 || '#facc15') : 'rgba(18, 12, 32, 0.9)';
+                  ctx.beginPath(); safeArc(ctx, node.x, node.y, Math.max(2.2 * es, (4.4 - segFrac * 2.1) * es), 0, Math.PI * 2); ctx.fill();
+                  prevX = node.x; prevY = node.y;
+                }
+              }
+            }
+
             ctx.save(); ctx.translate(bs.x, bs.y); ctx.rotate(bs.spin * 0.4);
-            ctx.fillStyle = 'rgba(24, 10, 28, 0.85)'; ctx.strokeStyle = bs.col; ctx.lineWidth = 2.8 * lw;
+            ctx.fillStyle = 'rgba(24, 10, 28, 0.90)'; ctx.strokeStyle = bs.col; ctx.lineWidth = 2.8 * lw;
             ctx.beginPath();
-            for (let k = 0; k < 8; k++) {
-              const a = (k * Math.PI) / 4;
-              const rr = k % 2 === 0 ? bs.r : bs.r * 0.65;
-              const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
-              if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            if (bs.id === 'reaper') {
+              ctx.moveTo(bs.r * 1.18, 0); ctx.lineTo(0, -bs.r * 0.45); ctx.lineTo(-bs.r, -bs.r * 0.95);
+              ctx.lineTo(-bs.r * 0.42, 0); ctx.lineTo(-bs.r, bs.r * 0.95); ctx.lineTo(0, bs.r * 0.45);
+            } else if (bs.id === 'hydra') {
+              for (let k = 0; k < 6; k++) {
+                const a = (k * Math.PI) / 3;
+                const rr = k % 2 === 0 ? bs.r * 1.12 : bs.r * 0.48;
+                const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+                if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              }
+            } else if (bs.id === 'behemoth') {
+              for (let k = 0; k < 14; k++) {
+                const a = (k * Math.PI) / 7;
+                const rr = k % 2 === 0 ? bs.r * 1.05 : bs.r * 0.78;
+                const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+                if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              }
+            } else if (bs.id === 'carrier') {
+              ctx.moveTo(bs.r * 1.05, 0);
+              ctx.lineTo(bs.r * 0.35, -bs.r * 0.72);
+              ctx.lineTo(-bs.r * 0.95, -bs.r * 0.72);
+              ctx.lineTo(-bs.r * 0.75, -bs.r * 0.25);
+              ctx.lineTo(-bs.r * 0.75, bs.r * 0.25);
+              ctx.lineTo(-bs.r * 0.95, bs.r * 0.72);
+              ctx.lineTo(bs.r * 0.35, bs.r * 0.72);
+            } else {
+              for (let k = 0; k < 8; k++) {
+                const a = (k * Math.PI) / 4;
+                const rr = k % 2 === 0 ? bs.r : bs.r * 0.65;
+                const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+                if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              }
             }
             ctx.closePath(); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = '#facc15';
-            ctx.beginPath(); safeArc(ctx, 0, 0, (12 + Math.sin(this.time * 10) * 3) * es, 0, Math.PI * 2); ctx.fill();
+
+            if (bs.id === 'carrier') {
+              ctx.strokeStyle = bs.col2 || '#facc15'; ctx.lineWidth = 1.6 * lw;
+              ctx.strokeRect(-bs.r * 0.45, -bs.r * 0.52, bs.r * 0.55, bs.r * 0.28);
+              ctx.strokeRect(-bs.r * 0.45, bs.r * 0.24, bs.r * 0.55, bs.r * 0.28);
+            } else if (bs.id === 'behemoth') {
+              ctx.strokeStyle = bs.col2 || '#fef08a'; ctx.lineWidth = 1.6 * lw;
+              ctx.beginPath(); safeArc(ctx, 0, 0, bs.r * 0.55, 0, Math.PI * 2); ctx.stroke();
+            }
+
+            ctx.fillStyle = bs.col2 || '#facc15';
+            ctx.beginPath(); safeArc(ctx, 0, 0, (11 + Math.sin(this.time * 10) * 3) * es, 0, Math.PI * 2); ctx.fill();
             ctx.restore();
+
+            const bw = bs.r * 2.1, bh = 5 * es;
+            const bx = bs.x - bw * 0.5, by = bs.y + bs.r + 10 * es;
+            ctx.fillStyle = 'rgba(5, 8, 18, 0.85)';
+            ctx.fillRect(bx, by, bw, bh);
+            ctx.fillStyle = bs.col;
+            ctx.fillRect(bx, by, bw * Math.max(0, bs.hp / bs.maxHp), bh);
+            ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1 * lw;
+            ctx.strokeRect(bx, by, bw, bh);
           }
 
-          // 4. Upgrade Capsules (Scaled for effortless readability & tapping at all arena sizes!) & Crystals
+          // 4. Upgrade Capsules & Crystals
           for (const up of this.upgrades) {
             const sc = (1 + Math.sin(up.pulse) * 0.09) * cs;
             ctx.save();
@@ -3068,7 +3542,7 @@
             ctx.restore();
           }
 
-          // 6. Wireframe Starfighters + Swarm Buddies + Orbital Saws
+          // 6. Wireframe Starfighters + Trailing Orbs + Orbital Saws
           for (const p of this.players) {
             if (!p.alive) continue;
             if (p.invuln > 0 && p.boostT <= 0 && Math.floor(this.time * 16) % 2 === 0) continue;
@@ -3124,8 +3598,12 @@
 
           for (const m of this.missiles) {
             if (m.trail.length > 1) {
-              ctx.strokeStyle = m.nuke ? 'rgba(255,42,85,0.75)' : (m.emp ? 'rgba(192,132,252,0.75)' : 'rgba(250,204,21,0.68)');
-              ctx.lineWidth = (m.mini ? 1.8 : 2.5) * lw;
+              ctx.strokeStyle = m.nuke ? 'rgba(255,42,85,0.82)'
+                : (m.vortex ? 'rgba(129,140,248,0.82)'
+                : (m.drill ? 'rgba(245,158,11,0.85)'
+                : (m.emp ? 'rgba(192,132,252,0.82)'
+                : (m.microBoost ? 'rgba(45,212,191,0.80)' : 'rgba(250,204,21,0.72)'))));
+              ctx.lineWidth = (m.mini ? 1.8 : 2.6) * lw;
               ctx.beginPath();
               for (let k = 0; k < m.trail.length; k++) {
                 if (k === 0) ctx.moveTo(m.trail[k].x, m.trail[k].y); else ctx.lineTo(m.trail[k].x, m.trail[k].y);
@@ -3133,7 +3611,10 @@
               ctx.stroke();
             }
             ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.ang);
-            ctx.fillStyle = m.nuke ? '#ff2a55' : (m.cluster ? '#fb923c' : '#ffffff');
+            ctx.fillStyle = m.nuke ? '#ff2a55'
+              : (m.vortex ? '#818cf8'
+              : (m.drill ? '#f59e0b'
+              : (m.cluster ? '#fb923c' : '#ffffff')));
             const ms = (m.mini ? 0.72 : 1) * es;
             ctx.beginPath(); ctx.moveTo(9 * ms, 0); ctx.lineTo(-5 * ms, -4 * ms); ctx.lineTo(-5 * ms, 4 * ms); ctx.closePath(); ctx.fill();
             ctx.restore();
@@ -3180,7 +3661,6 @@
 
           ctx.restore();
 
-          // Screen-space subtle toroidal wrap border frame
           ctx.setTransform(View.dpr, 0, 0, View.dpr, 0, 0);
           ctx.strokeStyle = this.chronoT > 0 ? 'rgba(125, 211, 252, 0.45)' : 'rgba(0, 240, 255, 0.24)';
           ctx.lineWidth = 2;
@@ -3235,7 +3715,6 @@
           const ss = View.shipScale;
           const lw = View.strokeScale;
 
-          // Readability halo & player locator beacon on Massive–Ludicrous scales
           if (View.scale >= 2.2) {
             const haloR = (View.scale >= 6.0 ? 28 : 24) * ss;
             ctx.fillStyle = p.col;
@@ -3259,27 +3738,41 @@
             }
           }
 
-          // 1. Trailing Swarm Buddies (scaled to stay legible alongside player ship)
-          const bs = ss * 0.85;
-          for (let bi = 0; bi < p.buddies.length; bi++) {
-            const b = p.buddies[bi];
-            ctx.save();
-            ctx.translate(b.x, b.y);
-            ctx.rotate(b.ang);
-            ctx.scale(bs, bs);
-            ctx.fillStyle = 'rgba(5, 16, 12, 0.86)';
-            ctx.strokeStyle = '#39ff14';
-            ctx.lineWidth = 1.9;
-            ctx.beginPath();
-            ctx.moveTo(9, 0); ctx.lineTo(-7, -6.5); ctx.lineTo(-4, 0); ctx.lineTo(-7, 6.5);
-            ctx.closePath();
-            ctx.fill(); ctx.stroke();
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(2, -1.2, 4, 2.4);
-            ctx.restore();
+          if (p.buddies.length > 0) {
+            let prevX = p.x - Math.cos(p.ang) * 14 * ss;
+            let prevY = p.y - Math.sin(p.ang) * 14 * ss;
+            const orbR = 7.5 * ss;
+            for (let bi = 0; bi < p.buddies.length; bi++) {
+              const b = p.buddies[bi];
+              if (Math.abs(b.x - prevX) < View.w * 0.45 && Math.abs(b.y - prevY) < View.h * 0.45) {
+                ctx.strokeStyle = 'rgba(57, 255, 20, 0.58)';
+                ctx.lineWidth = 2.0 * lw;
+                ctx.beginPath(); ctx.moveTo(prevX, prevY); ctx.lineTo(b.x, b.y); ctx.stroke();
+              }
+              prevX = b.x; prevY = b.y;
+
+              ctx.save();
+              ctx.translate(b.x, b.y);
+              ctx.fillStyle = 'rgba(8, 28, 16, 0.90)';
+              ctx.strokeStyle = '#39ff14';
+              ctx.lineWidth = 1.9 * lw;
+              ctx.beginPath(); safeArc(ctx, 0, 0, orbR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+              ctx.fillStyle = '#a7f3d0';
+              ctx.beginPath(); safeArc(ctx, 0, 0, orbR * (0.42 + Math.sin(this.time * 9 + bi) * 0.1), 0, Math.PI * 2); ctx.fill();
+              ctx.save();
+              ctx.rotate(this.time * 4 + bi * 1.5);
+              ctx.strokeStyle = p.col;
+              ctx.lineWidth = 1.4 * lw;
+              ctx.beginPath(); safeArc(ctx, 0, 0, orbR * 1.32, 0, Math.PI * 1.15); ctx.stroke();
+              ctx.restore();
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              safeArc(ctx, Math.cos(b.ang) * orbR * 0.95, Math.sin(b.ang) * orbR * 0.95, 2.3 * ss, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
           }
 
-          // 2. Thruster Flame
           const spd = Math.hypot(p.vx, p.vy);
           if (spd > 25 * View.speedMult || p.boostT > 0) {
             ctx.save();
@@ -3291,7 +3784,6 @@
             ctx.restore();
           }
 
-          // 3. Ship Hull Geometry (MK1–MK5)
           this.drawShipHullShape(p.x, p.y, p.ang, p.boostT > 0 ? '#34d399' : p.col, p.hullTier, false);
 
           ctx.save();
@@ -3299,22 +3791,9 @@
           ctx.rotate(p.ang);
           ctx.scale(ss, ss);
 
-          if (p.rearGun || p.hullTier >= 4) {
+          if (p.hullTier >= 4) {
             ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
             ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-17, 0); ctx.stroke();
-          }
-
-          if (p.forceLevel > 0) {
-            ctx.strokeStyle = p.forceLevel >= 2 ? '#facc15' : '#38bdf8';
-            ctx.lineWidth = 2;
-            ctx.beginPath(); safeArc(ctx, 27, 0, 7 + Math.sin(this.time * 12) * 1.2, 0, Math.PI * 2); ctx.stroke();
-          }
-
-          if (p.bits) {
-            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 1.8;
-            for (const sy of [-25, 25]) {
-              ctx.beginPath(); ctx.moveTo(6, sy); ctx.lineTo(-4, sy - 4); ctx.lineTo(-4, sy + 4); ctx.closePath(); ctx.stroke();
-            }
           }
 
           if (p.shieldHp > 0) {
@@ -3330,7 +3809,6 @@
           }
           ctx.restore();
 
-          // 4. Spinning Orbital Saw Blades
           if (p.saws > 0) {
             const sawR = Math.max(36 * es, 30 * ss);
             for (let s = 0; s < p.saws; s++) {
@@ -3354,13 +3832,19 @@
         },
 
         syncBossBars() {
-          const show = !!(this.boss && this.mode === 'playing');
+          const show = !!(this.bosses.length > 0 && this.mode === 'playing');
+          let curHp = 0, maxHp = 0;
+          for (const bs of this.bosses) { curHp += Math.max(0, bs.hp); maxHp += bs.maxHp; }
+          const pct = maxHp > 0 ? Math.max(0, (curHp / maxHp) * 100) : 0;
+          const lbl = this.bosses.length === 1
+            ? this.bosses[0].name
+            : `${this.bosses.length} BOSSES: ${this.bosses.map((b) => b.short).join(' & ')}`;
           ['p1', 'p2'].forEach((k) => {
             const w = document.getElementById(`boss-bar-${k}`);
             w.classList.toggle('show', show && !(k === 'p2' && this.settings.playerCount === 1));
             if (show) {
-              document.getElementById(`boss-lbl-${k}`).textContent = `${this.boss.name}`;
-              document.getElementById(`boss-fill-${k}`).style.width = `${Math.max(0, (this.boss.hp / this.boss.maxHp) * 100)}%`;
+              document.getElementById(`boss-lbl-${k}`).textContent = lbl;
+              document.getElementById(`boss-fill-${k}`).style.width = `${pct}%`;
             }
           });
         },
@@ -3411,7 +3895,6 @@
             const mt = isQuad ? `${p.missiles}/${p.maxMissiles}` : `MSL ${p.missiles}/${p.maxMissiles}`;
             if (c.mslTxt && mt !== c.lastMslTxt) { c.lastMslTxt = mt; c.mslTxt.textContent = mt; }
 
-            // Boost button cooldown readout (dirty-checked)
             const ready = p.boostCD <= 0;
             const bTxt = ready ? 'RDY' : `${p.boostCD.toFixed(1)}s`;
             if (c.bBtn && ready !== c.lastBoostRdy) { c.lastBoostRdy = ready; c.bBtn.classList.toggle('cooling', !ready); }
@@ -3430,21 +3913,22 @@
             if (c.lives && lvTxt !== c.lastLives) { c.lastLives = lvTxt; c.lives.textContent = lvTxt; }
 
             if (c.ups) {
-              const upKey = `${p.buddies.length}|${p.megaLaser}|${p.tesla}|${p.saws}|${p.mslCluster?1:0}|${p.mslNuke?1:0}|${p.mslEmp?1:0}|${p.mslSalvo}|${p.forceLevel}|${p.spread}|${p.rearGun?1:0}`;
+              const upKey = `${p.buddies.length}|${p.megaLaser}|${p.tesla}|${p.saws}|${p.mslCluster?1:0}|${p.mslNuke?1:0}|${p.mslEmp?1:0}|${p.mslDrill?1:0}|${p.mslVortex?1:0}|${p.mslMicro?1:0}|${p.mslSalvo}|${p.spread}`;
               if (upKey !== c.lastUps) {
                 c.lastUps = upKey;
                 let html = '';
-                if (p.buddies.length > 0) html += `<span class="up-pill swarm">SW×${p.buddies.length}</span>`;
+                if (p.buddies.length > 0) html += `<span class="up-pill swarm">ORB×${p.buddies.length}</span>`;
                 if (p.megaLaser > 0) html += `<span class="up-pill">OM${p.megaLaser}</span>`;
                 if (p.tesla > 0) html += `<span class="up-pill">⚡${p.tesla}</span>`;
                 if (p.saws > 0) html += `<span class="up-pill">⚙${p.saws}</span>`;
+                if (p.mslDrill) html += `<span class="up-pill msl">DR</span>`;
+                if (p.mslVortex) html += `<span class="up-pill msl">VX</span>`;
+                if (p.mslMicro) html += `<span class="up-pill msl">MC</span>`;
                 if (p.mslCluster) html += `<span class="up-pill msl">CL</span>`;
                 if (p.mslNuke) html += `<span class="up-pill msl">NK</span>`;
                 if (p.mslEmp) html += `<span class="up-pill msl">EM</span>`;
                 if (p.mslSalvo > 1) html += `<span class="up-pill msl">M×${p.mslSalvo}</span>`;
-                if (p.forceLevel > 0) html += `<span class="up-pill">F${p.forceLevel}</span>`;
                 if (p.spread > 1) html += `<span class="up-pill">S${p.spread}</span>`;
-                if (p.rearGun) html += `<span class="up-pill">RR</span>`;
                 c.ups.innerHTML = html;
               }
             }
@@ -3563,7 +4047,6 @@
             if (el) el.addEventListener('pointerdown', (e) => { e.preventDefault(); Sound.unlock(); Game.triggerBoost(idx); });
           });
 
-          // Direct Canvas Tap-to-Collect Upgrades & Tap-to-Lock Heat-Seeking Missiles
           canvas.addEventListener('pointerdown', (e) => {
             e.preventDefault(); Sound.unlock();
             if (Game.mode !== 'playing') return;
@@ -3581,9 +4064,11 @@
             }
 
             let hitTarget = null;
-            if (Game.boss && torusDist(Game.boss.x, Game.boss.y, wPt.x, wPt.y) < Game.boss.r + 24 * View.scale) hitTarget = Game.boss;
-            else if (Game.mothership && torusDist(Game.mothership.x, Game.mothership.y, wPt.x, wPt.y) < Game.mothership.r + 24 * View.scale) hitTarget = Game.mothership;
-            else {
+            for (const bs of Game.bosses) {
+              if (torusDist(bs.x, bs.y, wPt.x, wPt.y) < bs.r + 24 * View.scale) { hitTarget = bs; break; }
+            }
+            if (!hitTarget && Game.mothership && torusDist(Game.mothership.x, Game.mothership.y, wPt.x, wPt.y) < Game.mothership.r + 24 * View.scale) hitTarget = Game.mothership;
+            else if (!hitTarget) {
               for (const al of Game.aliens) {
                 if (torusDist(al.x, al.y, wPt.x, wPt.y) < al.r + 26 * View.scale) { hitTarget = al; break; }
               }
@@ -3616,7 +4101,6 @@
           canvas.addEventListener('pointerup', endCanvasPtr);
           canvas.addEventListener('pointercancel', endCanvasPtr);
 
-          // Desktop Keyboard (1–4 Players + Boost keys)
           window.addEventListener('keydown', (e) => {
             if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
             this.keys[e.code] = true;
@@ -3637,7 +4121,6 @@
             for (const st of this.sticks) { st.id = null; st.x = 0; st.y = 0; }
           });
 
-          // Menu & Settings
           document.querySelectorAll('#seg-players button').forEach((b) => {
             b.addEventListener('click', () => {
               document.querySelectorAll('#seg-players button').forEach((x) => x.classList.toggle('active', x === b));
