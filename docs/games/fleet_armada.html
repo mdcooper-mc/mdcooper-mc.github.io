@@ -1,0 +1,3541 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>FLEET CLASH // BLIND ARMADA</title>
+  <style>
+    :root {
+      --bg: #030914;
+      --panel: rgba(7, 15, 29, 0.95);
+      --border: rgba(96, 165, 250, 0.30);
+      --p1: #00f0ff;
+      --p2: #ff2e93;
+      --p3: #39ff14;
+      --p4: #ffb800;
+      --gold: #facc15;
+      --crimson: #ff2e55;
+      --emerald: #34d399;
+      --violet: #c084fc;
+      --sky: #38bdf8;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --mono: ui-monospace, 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; height: 100dvh;
+      overflow: hidden; overscroll-behavior: none;
+      background: var(--bg); color: var(--text); font-family: var(--sans);
+    }
+
+    #app {
+      position: relative; width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+    }
+
+    @keyframes chaosPulse { from { opacity: 0.60; } to { opacity: 1; } }
+
+    /* ============================================================
+       ULTRA-COMPACT TABLETOP MULTI-SIDE PLAYER BARS
+       ============================================================ */
+    .deck-band {
+      position: relative; z-index: 16; contain: layout style;
+      display: flex; align-items: stretch; gap: 3px;
+      width: 100%; background: #040a15;
+      font-family: var(--mono); flex-shrink: 0;
+    }
+    .deck-band.hidden-band { display: none !important; }
+    #top-decks {
+      padding: max(2px, env(safe-area-inset-top)) 4px 2px;
+      border-bottom: 1.5px solid rgba(56, 189, 248, 0.30);
+    }
+    #bottom-decks {
+      padding: 2px 4px max(2px, env(safe-area-inset-bottom));
+      border-top: 1.5px solid rgba(56, 189, 248, 0.30);
+    }
+
+    .player-deck {
+      flex: 1 1 0; min-width: 0; contain: layout style;
+      display: flex; flex-direction: column; gap: 2.5px;
+      padding: 3.5px 5px; border-radius: 8px;
+      background: linear-gradient(180deg, rgba(11, 22, 42, 0.96), rgba(5, 11, 22, 0.96));
+      border: 1.5px solid rgba(148, 163, 184, 0.25);
+      transition: opacity 0.14s ease, border-color 0.14s ease;
+    }
+    .player-deck.hidden-deck { display: none !important; }
+    .player-deck.rot180 { transform: rotate(180deg); }
+    .player-deck.waiting { opacity: 0.64; }
+    .player-deck.active-turn {
+      opacity: 1;
+      background: linear-gradient(180deg, rgba(16, 36, 66, 0.98), rgba(7, 15, 30, 0.98));
+    }
+    .player-deck.eliminated { opacity: 0.28; filter: grayscale(0.85); }
+    .player-deck.ai-compact { flex: 0.55 1 115px; justify-content: center; }
+    .player-deck.ai-compact .deck-ships,
+    .player-deck.ai-compact .deck-weapons { display: none; }
+
+    .deck-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 4px; flex-wrap: nowrap; font-size: 8.5px; font-weight: 800; overflow: hidden;
+    }
+    .p-meta { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; }
+    .p-tag { padding: 1px 5px; border-radius: 4px; color: #040a14; font-size: 8.2px; font-weight: 900; flex-shrink: 0; }
+    .p-badges { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+    .super-bar-wrap {
+      display: inline-flex; align-items: center; gap: 2px;
+      background: rgba(2, 6, 14, 0.85); border: 1px solid rgba(250, 204, 21, 0.45);
+      border-radius: 4px; padding: 1px 3.5px; font-size: 7.5px; color: var(--gold);
+    }
+    .super-fill { width: 26px; height: 4px; background: #1e293b; border-radius: 2px; overflow: hidden; }
+    .super-fill > i { display: block; height: 100%; background: linear-gradient(90deg, #facc15, #f97316); }
+    .turn-chip {
+      padding: 1px 5px; border-radius: 99px; font-size: 7.8px; font-weight: 900;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: var(--muted); background: rgba(4, 10, 20, 0.85); white-space: nowrap;
+    }
+    .turn-chip.live { color: #040a14; border-color: #fff; }
+
+    .deck-row { display: flex; align-items: center; gap: 3px; overflow-x: auto; scrollbar-width: none; }
+    .deck-row::-webkit-scrollbar { display: none; }
+
+    /* Compact Ship Selector Buttons with HP + Armour Bars */
+    .ship-btn {
+      flex: 1 1 56px; min-width: 52px; max-width: 120px;
+      cursor: pointer; touch-action: manipulation;
+      display: flex; flex-direction: column; gap: 2px;
+      padding: 2.5px 4.5px; border-radius: 6px;
+      background: rgba(10, 20, 38, 0.94);
+      border: 1px solid rgba(148, 178, 224, 0.28);
+      color: var(--text); text-align: left;
+    }
+    .ship-btn.selected {
+      background: rgba(22, 46, 84, 0.98);
+      border-color: var(--gold);
+      box-shadow: 0 0 8px rgba(250, 204, 21, 0.34);
+    }
+    .ship-btn:disabled { opacity: 0.38; cursor: default; }
+    .ship-btn.sunk-ship { opacity: 0.22; filter: grayscale(0.9); text-decoration: line-through; }
+    .ship-top { display: flex; align-items: center; justify-content: space-between; font-size: 7.8px; font-weight: 900; gap: 2px; }
+    .emp-badge {
+      padding: 0.5px 3.5px; border-radius: 4px; font-size: 7px; font-weight: 900;
+      background: rgba(192, 132, 252, 0.28); border: 1px solid var(--violet);
+      color: #f3e8ff; animation: chaosPulse 0.45s infinite alternate;
+    }
+    .ship-bars { display: flex; gap: 1.5px; height: 3.5px; width: 100%; }
+    .hp-track { flex: 2; background: #1e293b; border-radius: 2px; overflow: hidden; }
+    .hp-fill { height: 100%; background: var(--emerald); }
+    .hp-fill.low { background: var(--crimson); }
+    .hp-fill.mid { background: var(--gold); }
+    .arm-track { flex: 1; background: #1e293b; border-radius: 2px; overflow: hidden; }
+    .arm-fill { height: 100%; background: #cbd5e1; }
+
+    /* Compact Weapon & Tactical Buttons with Visible Cooldown Timers */
+    .act-btn {
+      position: relative; overflow: hidden;
+      cursor: pointer; touch-action: manipulation; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+      padding: 4px 6.5px; border-radius: 6px;
+      background: rgba(12, 24, 44, 0.95);
+      border: 1px solid rgba(148, 178, 224, 0.36);
+      color: var(--text); font-family: var(--mono);
+      font-size: 8px; font-weight: 900; white-space: nowrap;
+      transition: transform 0.08s;
+    }
+    .act-btn:active { transform: scale(0.95); }
+    .act-btn.selected {
+      background: linear-gradient(135deg, #0284c7, #7c3aed);
+      border-color: #fef08a; color: #fff;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.45);
+    }
+    .act-btn.turret-on { background: linear-gradient(135deg, #059669, #10b981); border-color: #fef08a; color: #04120c; }
+    .act-btn.base-rdy { background: linear-gradient(135deg, #34d399, #facc15); border-color: #fff; color: #04120c; }
+    .act-btn.super-rdy { background: linear-gradient(135deg, #f59e0b, #ef4444); border-color: #fff; color: #050811; }
+    .act-btn.powerup { border-color: rgba(52, 211, 153, 0.72); color: #a7f3d0; background: rgba(16, 185, 129, 0.16); }
+    .act-btn.cooling { opacity: 0.62; border-color: rgba(250, 204, 21, 0.35); color: #cbd5e1; }
+    .act-btn:disabled { opacity: 0.42; cursor: default; }
+    .cd-tag { color: var(--gold); font-size: 7.5px; }
+    .cd-bar {
+      position: absolute; left: 0; bottom: 0; height: 2.5px;
+      background: linear-gradient(90deg, #facc15, #f97316); pointer-events: none;
+    }
+
+    /* ============================================================
+       MAIN OCEAN CANVAS STAGE & FLOATING RIM CONTROLS
+       ============================================================ */
+    #stage {
+      position: relative; flex: 1; width: 100%; min-height: 0;
+      overflow: hidden; background: #020812;
+    }
+    #game-canvas {
+      display: block; width: 100%; height: 100%;
+      touch-action: none; cursor: crosshair;
+    }
+
+    .stage-hud-left {
+      position: absolute; left: max(5px, env(safe-area-inset-left)); top: 50%;
+      transform: translateY(-50%); z-index: 15; pointer-events: none;
+      display: flex; flex-direction: column; gap: 3px; font-family: var(--mono);
+    }
+    .stage-rim-right {
+      position: absolute; right: max(5px, env(safe-area-inset-right)); top: 50%;
+      transform: translateY(-50%); z-index: 17;
+      display: flex; flex-direction: column; gap: 3px;
+    }
+
+    .pill {
+      display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+      padding: 2.5px 6px; border-radius: 6px;
+      background: rgba(4, 10, 20, 0.84); border: 1px solid var(--border);
+      font-size: 8.5px; font-weight: 800; white-space: nowrap;
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    }
+    .pill.gold { border-color: rgba(250, 204, 21, 0.6); color: var(--gold); }
+    .pill.storm { border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc; }
+    .pill.chaos {
+      border-color: var(--crimson); color: #fecdd3;
+      background: rgba(255, 46, 85, 0.35);
+      animation: chaosPulse 0.45s infinite alternate;
+    }
+
+    .hud-btn {
+      cursor: pointer; border: 1px solid #3b4f6e;
+      background: rgba(15, 25, 43, 0.88);
+      color: var(--text); border-radius: 6px; padding: 4.5px 6.5px;
+      font-family: var(--mono); font-size: 8.5px; font-weight: 900;
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    }
+    .hud-btn:hover { border-color: var(--gold); color: #fef08a; }
+
+    .banner {
+      position: absolute; left: 50%; z-index: 15;
+      pointer-events: none; opacity: 0; transition: opacity 0.18s;
+      background: rgba(6, 13, 26, 0.94); border: 1.5px solid var(--gold);
+      color: #fef08a; padding: 4px 12px; border-radius: 99px;
+      font-family: var(--mono); font-size: 9.5px; font-weight: 900;
+      white-space: nowrap; max-width: 84vw; overflow: hidden; text-overflow: ellipsis;
+    }
+    #banner-bot { bottom: 8px; transform: translateX(-50%); }
+    #banner-top { top: 8px; transform: translateX(-50%) rotate(180deg); }
+    .banner.show { opacity: 1; }
+
+    /* ============================================================
+       OVERLAYS (SETUP, PAUSE, VICTORY)
+       ============================================================ */
+    .overlay {
+      position: fixed; inset: 0; z-index: 40;
+      display: none; align-items: center; justify-content: center;
+      background: rgba(3, 8, 18, 0.80);
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      padding: 10px; overflow-y: auto; touch-action: pan-y;
+    }
+    .overlay.active { display: flex; }
+
+    .card {
+      width: min(630px, 100%); max-height: 94vh; overflow-y: auto;
+      background: rgba(8, 16, 30, 0.97); border: 2px solid var(--p1);
+      border-radius: 16px; padding: 14px 16px;
+      box-shadow: 0 20px 54px rgba(0, 0, 0, 0.88);
+    }
+    .title-main {
+      text-align: center; font-family: var(--mono);
+      font-size: clamp(18px, 3.6vw, 24px); font-weight: 900; letter-spacing: 1.4px;
+      background: linear-gradient(90deg, var(--p1), var(--gold), var(--p2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 3px;
+    }
+    .subtitle {
+      text-align: center; font-family: var(--mono); font-size: 10px;
+      color: var(--muted); margin-bottom: 8px; line-height: 1.35;
+    }
+    .sec-label {
+      font-family: var(--mono); font-size: 9px; font-weight: 900;
+      letter-spacing: 0.9px; color: var(--gold); text-transform: uppercase;
+      margin: 8px 0 3px; display: flex; justify-content: space-between;
+    }
+    .seg-row {
+      display: flex; flex-wrap: wrap; gap: 3px;
+      background: #040914; padding: 3px; border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+    .seg-btn {
+      flex: 1 1 auto; min-width: 50px; cursor: pointer;
+      padding: 5.5px 5px; border-radius: 6px; border: none;
+      background: transparent; color: var(--muted);
+      font-family: var(--mono); font-size: 9.5px; font-weight: 900;
+    }
+    .seg-btn.active { background: linear-gradient(135deg, #0284c7, #7c3aed); color: #fff; }
+
+    .tog-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; margin-top: 5px; }
+    .tog-btn {
+      cursor: pointer; padding: 6px 8px; border-radius: 8px;
+      background: #050c19; border: 1px solid var(--border);
+      color: var(--muted); font-family: var(--mono); font-size: 9px; font-weight: 900;
+      display: flex; justify-content: space-between; align-items: center; gap: 5px;
+    }
+    .tog-btn.on { border-color: var(--emerald); color: #bbf7d0; background: rgba(52, 211, 153, 0.14); }
+
+    .primary-btn {
+      width: 100%; margin-top: 10px; cursor: pointer;
+      padding: 11px 14px; border-radius: 99px; border: 2px solid #fef08a;
+      background: linear-gradient(135deg, var(--p1), var(--gold), var(--p2));
+      color: #040a14; font-family: var(--mono); font-size: 13px; font-weight: 900;
+      letter-spacing: 1.2px;
+    }
+    .btn-row { display: flex; gap: 7px; margin-top: 8px; flex-wrap: wrap; }
+    .sec-btn {
+      flex: 1; cursor: pointer; padding: 8px 10px; border-radius: 99px;
+      border: 1px solid var(--border); background: rgba(255, 255, 255, 0.07);
+      color: #fff; font-family: var(--mono); font-size: 10px; font-weight: 800;
+    }
+
+    .guide-box {
+      margin-top: 8px; padding: 7px 9px; border-radius: 8px;
+      background: rgba(2, 6, 14, 0.72); border: 1px solid rgba(148, 178, 224, 0.18);
+      font-family: var(--mono); font-size: 8.8px; color: var(--muted); line-height: 1.42;
+    }
+    .guide-box b { color: #f8fafc; }
+
+    .podium-list { display: flex; flex-direction: column; gap: 5px; margin: 8px 0; }
+    .pod-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 10px; border-radius: 9px;
+      background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border);
+      font-family: var(--mono); font-size: 10px;
+    }
+    .pod-row.first { border-color: var(--gold); background: rgba(250, 204, 21, 0.14); }
+
+    @media (max-width: 660px) {
+      .tog-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- TOP TABLETOP DECKS (P3 TOP-LEFT & P2 TOP-RIGHT / FULL-TOP, ROTATED 180° FOR OPPOSITE PLAYERS) -->
+  <header id="top-decks" class="deck-band">
+    <section id="deck-2" class="player-deck rot180 hidden-deck"></section>
+    <section id="deck-1" class="player-deck rot180 hidden-deck"></section>
+  </header>
+
+  <!-- SHARED OPEN-OCEAN STAGE -->
+  <main id="stage">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Left-Edge Sea Status Telemetry -->
+    <div class="stage-hud-left">
+      <span class="pill gold" id="hud-mode">⏳ R1</span>
+      <span class="pill storm" id="hud-storm">STORM:5R</span>
+      <span class="pill" id="hud-scene" style="color:#7dd3fc">TROPICAL</span>
+      <span class="pill" id="hud-size">MASSIVE</span>
+      <span class="pill chaos" id="hud-chaos" style="display:none">🌋 CHAOS</span>
+      <span class="pill" id="hud-fps" style="color:#94a3b8;font-variant-numeric:tabular-nums">60 FPS</span>
+    </div>
+
+    <!-- Right-Edge Utility Controls -->
+    <div class="stage-rim-right">
+      <button type="button" class="hud-btn" id="btn-pause" title="Pause &amp; Settings (Esc)">MENU</button>
+      <button type="button" class="hud-btn" id="btn-fog" title="Toggle Blind Fog of War (F)">FOG:ON</button>
+      <button type="button" class="hud-btn" id="btn-ai-hud" title="Toggle AI Admirals">AI:ON</button>
+      <button type="button" class="hud-btn" id="btn-mute" title="Toggle Audio">SFX</button>
+    </div>
+
+    <!-- Dual-Oriented Banners -->
+    <div id="banner-top" class="banner">ARMADAS DEPLOYED — DRAG TO AIM, RELEASE TO FIRE!</div>
+    <div id="banner-bot" class="banner">ARMADAS DEPLOYED — DRAG TO AIM, RELEASE TO FIRE!</div>
+  </main>
+
+  <!-- BOTTOM TABLETOP DECKS (P1 BOTTOM-LEFT / FULL-BOTTOM & P4 BOTTOM-RIGHT, UPRIGHT) -->
+  <footer id="bottom-decks" class="deck-band">
+    <section id="deck-0" class="player-deck"></section>
+    <section id="deck-3" class="player-deck hidden-deck"></section>
+  </footer>
+
+  <!-- SETUP / TITLE OVERLAY -->
+  <div class="overlay active" id="overlay-setup">
+    <div class="card">
+      <h1 class="title-main">FLEET CLASH // BLIND ARMADA</h1>
+      <p class="subtitle">
+        1–4P Tabletop Naval Warfare • Turn-Based / Fire At Will • Fortified Ships • Live-Fire Mini-Battles • Bespoke Ship Weapons • Long-Range Island Turrets
+      </p>
+
+      <div class="sec-label"><span>Combat Pacing</span><span>Turn-Based Default</span></div>
+      <div class="seg-row" id="seg-pacing">
+        <button type="button" class="seg-btn active" data-val="TURN">⏳ TURN-BASED</button>
+        <button type="button" class="seg-btn" data-val="FAW">🔥 FIRE AT WILL</button>
+      </div>
+
+      <div class="sec-label"><span>Human Players</span><span>1–4 Local Tabletop</span></div>
+      <div class="seg-row" id="seg-humans">
+        <button type="button" class="seg-btn active" data-val="1">1P</button>
+        <button type="button" class="seg-btn" data-val="2">2P</button>
+        <button type="button" class="seg-btn" data-val="3">3P</button>
+        <button type="button" class="seg-btn" data-val="4">4P</button>
+      </div>
+
+      <div class="sec-label"><span>Total Active Fleets</span><span>Auto-Fills AI Admirals</span></div>
+      <div class="seg-row" id="seg-total">
+        <button type="button" class="seg-btn" data-val="2">2 FLEETS</button>
+        <button type="button" class="seg-btn" data-val="3">3 FLEETS</button>
+        <button type="button" class="seg-btn active" data-val="4">4 FLEETS</button>
+      </div>
+
+      <div class="sec-label"><span>Procedural Ocean Arena Size</span></div>
+      <div class="seg-row" id="seg-arena">
+        <button type="button" class="seg-btn" data-val="LARGE">LARGE</button>
+        <button type="button" class="seg-btn active" data-val="MASSIVE">MASSIVE</button>
+        <button type="button" class="seg-btn" data-val="TITAN">TITAN</button>
+        <button type="button" class="seg-btn" data-val="RIDICULOUS">RIDICULOUS</button>
+        <button type="button" class="seg-btn" data-val="LUDICROUS">LUDICROUS</button>
+      </div>
+
+      <div class="sec-label"><span>Procedural Sea Biome</span></div>
+      <div class="seg-row" id="seg-scene">
+        <button type="button" class="seg-btn active" data-val="RANDOM">RANDOM</button>
+        <button type="button" class="seg-btn" data-val="TROPICAL">TROPICAL</button>
+        <button type="button" class="seg-btn" data-val="ATLANTIC">ATLANTIC</button>
+        <button type="button" class="seg-btn" data-val="VOLCANIC">VOLCANIC</button>
+        <button type="button" class="seg-btn" data-val="ARCTIC">ARCTIC</button>
+        <button type="button" class="seg-btn" data-val="ABYSSAL">ABYSSAL</button>
+        <button type="button" class="seg-btn" data-val="TOXIC">TOXIC</button>
+      </div>
+
+      <div class="sec-label"><span>Turn-Based Hot Streak Combo Cap</span></div>
+      <div class="seg-row" id="seg-streak">
+        <button type="button" class="seg-btn" data-val="1">OFF (1)</button>
+        <button type="button" class="seg-btn" data-val="2">CAP 2</button>
+        <button type="button" class="seg-btn active" data-val="3">CAP 3</button>
+      </div>
+
+      <div class="sec-label"><span>Naval Systems &amp; Ocean Hazards</span></div>
+      <div class="tog-grid">
+        <button type="button" class="tog-btn on" id="tog-ai"><span>AI Admirals</span><strong>ON</strong></button>
+        <button type="button" class="tog-btn on" id="tog-fog"><span>Blind Fog of War</span><strong>ON</strong></button>
+        <button type="button" class="tog-btn on" id="tog-aliens"><span>Alien UFO Raiders</span><strong>ON</strong></button>
+        <button type="button" class="tog-btn on" id="tog-bosses"><span>Kraken &amp; Ghost Bosses</span><strong>ON</strong></button>
+        <button type="button" class="tog-btn on" id="tog-chaos"><span>Chaos Mode on Sink</span><strong>ON</strong></button>
+        <button type="button" class="tog-btn on" id="tog-mines"><span>Sea Mines &amp; Crates</span><strong>ON</strong></button>
+        <button type="button" class="tog-btn on" id="tog-storm"><span>5-Round Storm Surge</span><strong>ON</strong></button>
+        <button type="button" class="tog-btn on" id="tog-bases"><span>Player Island Bases</span><strong>ON</strong></button>
+      </div>
+
+      <button type="button" class="primary-btn" id="btn-launch">DEPLOY OPEN-SEA ARMADAS</button>
+
+      <div class="guide-box">
+        <b>Fortified Ships &amp; Open-Sea Cruising:</b> Ships now carry heavy Hull + Armour (Carrier 14+6, Battleship 12+8, Cruiser 9+5, Sub 8+3, Destroyer 7+3) and cruise across long-range ocean waypoints. Landing a hit locks both ships into a <b>standoff live-fire naval duel</b>!<br>
+        <b>Bespoke Per-Ship Weapons &amp; Live Guns:</b> Every ship has always-ready <b>🔫 LIVE GUNS</b> plus 2 unique class weapons with visible cooldown timers (<b>CV</b> Airstrike/Drones, <b>BB</b> Rail Laser/Nuke, <b>CA</b> Mortar/Napalm, <b>SS</b> Edge Torp/Cryo, <b>DD</b> EMP/Flare+Sonar).<br>
+        <b>Long-Range Island Turrets &amp; Nukes:</b> Tap <b>🗼 TURRET</b> then tap any green-highlighted neutral island to build a slow, long-range auto-firing missile turret. Fire a <b>☢️ NUKE</b> to permanently blast neutral islands off the map!
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE / SETTINGS OVERLAY -->
+  <div class="overlay" id="overlay-pause">
+    <div class="card">
+      <h2 class="title-main">ADMIRALTY PAUSE</h2>
+      <p class="subtitle">Adjust live rules or redeploy on a new procedural sea.</p>
+
+      <div class="sec-label"><span>Combat Pacing (Live Toggle)</span></div>
+      <div class="seg-row" id="pseg-pacing">
+        <button type="button" class="seg-btn active" data-val="TURN">⏳ TURN-BASED</button>
+        <button type="button" class="seg-btn" data-val="FAW">🔥 FIRE AT WILL</button>
+      </div>
+
+      <div class="sec-label"><span>Ocean Arena Size (New Match)</span></div>
+      <div class="seg-row" id="pseg-arena">
+        <button type="button" class="seg-btn" data-val="LARGE">LARGE</button>
+        <button type="button" class="seg-btn active" data-val="MASSIVE">MASSIVE</button>
+        <button type="button" class="seg-btn" data-val="TITAN">TITAN</button>
+        <button type="button" class="seg-btn" data-val="RIDICULOUS">RIDICULOUS</button>
+        <button type="button" class="seg-btn" data-val="LUDICROUS">LUDICROUS</button>
+      </div>
+
+      <div class="tog-grid">
+        <button type="button" class="tog-btn on" id="ptog-ai"><span>AI Admirals</span><strong>ON</strong></button>
+        <button type="button" class="tog-btn on" id="ptog-fog"><span>Blind Fog of War</span><strong>ON</strong></button>
+        <button type="button" class="tog-btn on" id="ptog-aliens"><span>Alien UFO Raiders</span><strong>ON</strong></button>
+        <button type="button" class="tog-btn on" id="ptog-bosses"><span>Kraken &amp; Ghost Bosses</span><strong>ON</strong></button>
+        <button type="button" class="tog-btn on" id="ptog-chaos"><span>Chaos Mode on Sink</span><strong>ON</strong></button>
+        <button type="button" class="tog-btn on" id="ptog-storm"><span>5-Round Storm Surge</span><strong>ON</strong></button>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="primary-btn" id="btn-resume" style="margin-top:0;flex:1">RESUME BATTLE</button>
+        <button type="button" class="sec-btn" id="btn-restart">NEW BATTLE</button>
+        <button type="button" class="sec-btn" id="btn-to-setup">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY OVERLAY -->
+  <div class="overlay" id="overlay-victory">
+    <div class="card" style="text-align:center">
+      <h2 class="title-main" id="vic-title">ADMIRAL P1 VICTORIOUS!</h2>
+      <p class="subtitle" id="vic-sub">The last armada standing rules the seas.</p>
+      <div class="podium-list" id="podium-list"></div>
+      <button type="button" class="primary-btn" id="btn-rematch">INSTANT REMATCH</button>
+      <div class="btn-row">
+        <button type="button" class="sec-btn" id="btn-vic-menu">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+     1. ARENA PRESETS, 6 PROCEDURAL BIOMES, FORTIFIED SHIPS & BESPOKE WEAPONS
+     ========================================================================= */
+  const ARENA_PRESETS = Object.freeze({
+    LARGE:      { w: 2800, h: 2400, islands: 7,  reefs: 6,  mines: 12, crates: 8,  aliens: 2, bosses: 1 },
+    MASSIVE:    { w: 3800, h: 3200, islands: 10, reefs: 9,  mines: 18, crates: 11, aliens: 3, bosses: 2 },
+    TITAN:      { w: 5200, h: 4400, islands: 14, reefs: 13, mines: 26, crates: 15, aliens: 4, bosses: 2 },
+    RIDICULOUS: { w: 6800, h: 5800, islands: 18, reefs: 17, mines: 36, crates: 20, aliens: 5, bosses: 3 },
+    LUDICROUS:  { w: 9000, h: 7600, islands: 24, reefs: 22, mines: 48, crates: 26, aliens: 6, bosses: 4 }
+  });
+
+  const SEA_SCENES = Object.freeze({
+    TROPICAL: {
+      id: 'TROPICAL', name: 'TROPICAL ATOLL', short: 'TROPICAL',
+      deep: '#041c32', mid: '#083a5c', shallow: '#0e607a', shelf: 'rgba(45,212,191,0.16)',
+      foam: 'rgba(224,242,254,0.42)', beach: '#e6c98a', beachRim: '#fef3c7',
+      land: '#15803d', highland: '#166534', peak: '#475569', peakAccent: '#86efac',
+      reefA: '#2dd4bf', reefB: '#f59e0b', feature: 'palms', fogTint: 'rgba(3,12,24,0.78)',
+      gridCol: 'rgba(94,234,212,0.08)', ambientCol: 'rgba(254,249,195,0.22)'
+    },
+    ATLANTIC: {
+      id: 'ATLANTIC', name: 'NORTH ATLANTIC', short: 'ATLANTIC',
+      deep: '#060e1a', mid: '#0d1f36', shallow: '#18334e', shelf: 'rgba(148,163,184,0.14)',
+      foam: 'rgba(226,232,240,0.40)', beach: '#64748b', beachRim: '#cbd5e1',
+      land: '#1e3a2f', highland: '#334155', peak: '#1e293b', peakAccent: '#94a3b8',
+      reefA: '#38bdf8', reefB: '#64748b', feature: 'pines', fogTint: 'rgba(5,9,17,0.80)',
+      gridCol: 'rgba(148,163,184,0.08)', ambientCol: 'rgba(226,232,240,0.20)'
+    },
+    VOLCANIC: {
+      id: 'VOLCANIC', name: 'VOLCANIC CALDERA', short: 'VOLCANIC',
+      deep: '#12070c', mid: '#1f1018', shallow: '#361822', shelf: 'rgba(251,146,60,0.14)',
+      foam: 'rgba(254,215,170,0.34)', beach: '#44403c', beachRim: '#78716c',
+      land: '#292524', highland: '#451a03', peak: '#7c2d12', peakAccent: '#f97316',
+      reefA: '#fb923c', reefB: '#ef4444', feature: 'lava', fogTint: 'rgba(14,5,8,0.80)',
+      gridCol: 'rgba(251,146,60,0.08)', ambientCol: 'rgba(251,146,60,0.24)'
+    },
+    ARCTIC: {
+      id: 'ARCTIC', name: 'ARCTIC GLACIER', short: 'ARCTIC',
+      deep: '#040c1c', mid: '#0b203e', shallow: '#18426e', shelf: 'rgba(186,230,253,0.18)',
+      foam: 'rgba(240,249,255,0.48)', beach: '#bae6fd', beachRim: '#f0f9ff',
+      land: '#e2e8f0', highland: '#94a3b8', peak: '#ffffff', peakAccent: '#7dd3fc',
+      reefA: '#7dd3fc', reefB: '#e0f2fe', feature: 'ice', fogTint: 'rgba(4,10,22,0.78)',
+      gridCol: 'rgba(186,230,253,0.09)', ambientCol: 'rgba(240,249,255,0.26)'
+    },
+    ABYSSAL: {
+      id: 'ABYSSAL', name: 'BIOLUMINESCENT ABYSS', short: 'ABYSSAL',
+      deep: '#070518', mid: '#120c30', shallow: '#1d164c', shelf: 'rgba(192,132,252,0.15)',
+      foam: 'rgba(165,243,252,0.42)', beach: '#312e81', beachRim: '#818cf8',
+      land: '#1e1b4b', highland: '#3b0764', peak: '#581c87', peakAccent: '#00f0ff',
+      reefA: '#c084fc', reefB: '#00f0ff', feature: 'crystals', fogTint: 'rgba(6,4,18,0.80)',
+      gridCol: 'rgba(192,132,252,0.09)', ambientCol: 'rgba(0,240,255,0.24)'
+    },
+    TOXIC: {
+      id: 'TOXIC', name: 'TOXIC MAELSTROM', short: 'TOXIC',
+      deep: '#041209', mid: '#0a2614', shallow: '#134222', shelf: 'rgba(74,222,128,0.16)',
+      foam: 'rgba(187,247,208,0.38)', beach: '#3f6212', beachRim: '#a3e635',
+      land: '#1a2e05', highland: '#365314', peak: '#4d7c0f', peakAccent: '#bef264',
+      reefA: '#4ade80', reefB: '#a3e635', feature: 'crystals', fogTint: 'rgba(4,16,8,0.80)',
+      gridCol: 'rgba(74,222,128,0.09)', ambientCol: 'rgba(163,230,53,0.22)'
+    }
+  });
+  const SCENE_KEYS = Object.keys(SEA_SCENES);
+
+  const PLAYER_DEFS = Object.freeze([
+    { id: 0, tag: 'P1', name: 'P1 CYAN',  color: '#00f0ff', dark: '#0369a1', glow: 'rgba(0,240,255,0.45)',  rot: false },
+    { id: 1, tag: 'P2', name: 'P2 ROSE',  color: '#ff2e93', dark: '#9f1239', glow: 'rgba(255,46,147,0.45)', rot: true  },
+    { id: 2, tag: 'P3', name: 'P3 LIME',  color: '#39ff14', dark: '#15803d', glow: 'rgba(57,255,20,0.45)',  rot: true  },
+    { id: 3, tag: 'P4', name: 'P4 AMBER', color: '#ffb800', dark: '#a16207', glow: 'rgba(255,184,0,0.45)',  rot: false }
+  ]);
+
+  // Bespoke Weapon Registry (Zero Duplicates — Each Ship Uses LIVE_GUNS + 2 Unique Class Weapons)
+  const WEAPON_SPECS = Object.freeze({
+    LIVE_GUNS:   { id: 'LIVE_GUNS',   icon: '🔫', label: 'LIVE GUNS',   cdR: 0, cdS: 1.5,  overIslands: false, col: '#fef08a', blastR: 36  },
+    AIRSTRIKE:   { id: 'AIRSTRIKE',   icon: '✈️', label: 'AIRSTRIKE',   cdR: 2, cdS: 6.5,  overIslands: true,  col: '#38bdf8', blastR: 52  },
+    DRONE_SWARM: { id: 'DRONE_SWARM', icon: '🛸', label: 'DRONE SWARM', cdR: 3, cdS: 7.5,  overIslands: true,  col: '#f472b6', blastR: 42  },
+    RAIL_LASER:  { id: 'RAIL_LASER',  icon: '⚡', label: 'RAIL LASER',  cdR: 2, cdS: 5.5,  overIslands: false, col: '#00f0ff', blastR: 34  },
+    NUKE:        { id: 'NUKE',        icon: '☢️', label: 'NUKE',        cdR: 5, cdS: 15.0, overIslands: true,  col: '#facc15', blastR: 220 },
+    MORTAR:      { id: 'MORTAR',      icon: '🚀', label: 'MORTAR',      cdR: 1, cdS: 3.5,  overIslands: true,  col: '#fb923c', blastR: 56  },
+    NAPALM:      { id: 'NAPALM',      icon: '🔥', label: 'NAPALM',      cdR: 3, cdS: 7.0,  overIslands: true,  col: '#f97316', blastR: 62  },
+    EDGE_TORP:   { id: 'EDGE_TORP',   icon: '🌊', label: 'EDGE TORP',   cdR: 2, cdS: 5.5,  overIslands: false, col: '#7dd3fc', blastR: 48  },
+    CRYO_BOMB:   { id: 'CRYO_BOMB',   icon: '❄️', label: 'CRYO BOMB',   cdR: 3, cdS: 7.0,  overIslands: true,  col: '#a5f3fc', blastR: 105 },
+    EMP_ZAP:     { id: 'EMP_ZAP',     icon: '🔋', label: 'EMP ZAP',     cdR: 2, cdS: 6.0,  overIslands: true,  col: '#c084fc', blastR: 110 },
+    FLARE_SONAR: { id: 'FLARE_SONAR', icon: '📡', label: 'FLARE+SONAR', cdR: 2, cdS: 6.0,  overIslands: true,  col: '#facc15', blastR: 185 },
+    MICRO_MSL:   { id: 'MICRO_MSL',   icon: '🚀', label: 'MICRO-MSL',   cdR: 1, cdS: 3.5,  overIslands: true,  col: '#fb923c', blastR: 42  },
+    FLAK_BURST:  { id: 'FLAK_BURST',  icon: '🔫', label: 'FLAK BURST',  cdR: 2, cdS: 5.0,  overIslands: true,  col: '#fde047', blastR: 70  }
+  });
+
+  // Fortified Ship Classes (Longer Tactical Naval Battles!)
+  const SHIP_SPECS = Object.freeze([
+    { key: 'carrier',    name: 'Carrier',    short: 'CV', hull: 14, armour: 6, speed: 30, turnRate: 0.95, len: 124, beam: 32, gunShots: 5, weapons: ['LIVE_GUNS', 'AIRSTRIKE', 'DRONE_SWARM'] },
+    { key: 'battleship', name: 'Battleship', short: 'BB', hull: 12, armour: 8, speed: 35, turnRate: 1.05, len: 106, beam: 28, gunShots: 8, weapons: ['LIVE_GUNS', 'RAIL_LASER', 'NUKE']       },
+    { key: 'cruiser',    name: 'Cruiser',    short: 'CA', hull: 9,  armour: 5, speed: 44, turnRate: 1.25, len: 86,  beam: 24, gunShots: 6, weapons: ['LIVE_GUNS', 'MORTAR', 'NAPALM']           },
+    { key: 'submarine',  name: 'Submarine',  short: 'SS', hull: 8,  armour: 3, speed: 48, turnRate: 1.38, len: 80,  beam: 19, gunShots: 4, weapons: ['LIVE_GUNS', 'EDGE_TORP', 'CRYO_BOMB']     },
+    { key: 'destroyer',  name: 'Destroyer',  short: 'DD', hull: 7,  armour: 3, speed: 58, turnRate: 1.55, len: 64,  beam: 20, gunShots: 6, weapons: ['LIVE_GUNS', 'EMP_ZAP', 'FLARE_SONAR']     }
+  ]);
+
+  const CORVETTE_SPEC = Object.freeze({
+    key: 'corvette', name: 'Corvette', short: 'ES', hull: 6, armour: 2, speed: 64, turnRate: 1.55, len: 54, beam: 17, gunShots: 4,
+    weapons: ['LIVE_GUNS', 'MICRO_MSL', 'FLAK_BURST']
+  });
+
+  // Crate Bonus Power-Ups (Single-Use, Zero Duplication)
+  const CRATE_SPECS = Object.freeze({
+    NANO_REPAIR: { id: 'NANO_REPAIR', icon: '🔧', label: 'NANO-REPAIR', instant: true  },
+    MINI_NUKE:   { id: 'MINI_NUKE',   icon: '☢️', label: 'MINI-NUKE',   instant: false },
+    EMP_STORM:   { id: 'EMP_STORM',   icon: '🛸', label: 'EMP STORM',   instant: false },
+    SAT_SCAN:    { id: 'SAT_SCAN',    icon: '📡', label: 'SAT-SCAN',    instant: true  }
+  });
+  const CRATE_KEYS = Object.keys(CRATE_SPECS);
+
+  const SUPER_POWERS = Object.freeze([
+    { id: 'ION',       icon: '🌌', label: 'ORBITAL ION SWEEP' },
+    { id: 'SHIELD',    icon: '🛡️', label: 'FLEET SHIELD DOME' },
+    { id: 'OVERDRIVE', icon: '⚡', label: 'OVERDRIVE VOLLEY'  }
+  ]);
+
+  const Settings = {
+    humans: 1,
+    totalPlayers: 4,
+    fireAtWill: false, // TURN-BASED BY DEFAULT
+    aiEnabled: true,
+    arena: 'MASSIVE',
+    scene: 'RANDOM',
+    streakCap: 3,
+    fogOfWar: true,
+    aliensEnabled: true,
+    bossesEnabled: true,
+    chaosOnSink: true,
+    minesAndCrates: true,
+    stormShift: true,
+    islandBases: true
+  };
+
+  /* =========================================================================
+     2. PROCEDURAL NAVAL & SCI-FI WEB AUDIO SYNTHESISER
+     ========================================================================= */
+  const AudioFX = {
+    ctx: null,
+    muted: false,
+    unlock() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    },
+    tone(f1, f2, dur, type = 'triangle', vol = 0.08, delay = 0) {
+      if (this.muted || !this.ctx) return;
+      try {
+        const t = this.ctx.currentTime + delay;
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f1, t);
+        o.frequency.exponentialRampToValueAtTime(Math.max(22, f2), t + dur);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(t); o.stop(t + dur + 0.02);
+      } catch (_) {}
+    },
+    noise(dur, vol = 0.10, lpFreq = 950, delay = 0) {
+      if (this.muted || !this.ctx) return;
+      try {
+        const sr = this.ctx.sampleRate, len = Math.max(1, Math.floor(sr * dur));
+        const buf = this.ctx.createBuffer(1, len, sr), d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const src = this.ctx.createBufferSource(); src.buffer = buf;
+        const flt = this.ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = lpFreq;
+        const g = this.ctx.createGain(); g.gain.value = vol;
+        src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+        src.start(this.ctx.currentTime + delay);
+      } catch (_) {}
+    },
+    cannon()   { this.tone(240, 75, 0.08, 'sawtooth', 0.09); this.noise(0.07, 0.08, 1500); },
+    skirmish() { this.tone(290, 95, 0.05, 'sawtooth', 0.04); },
+    mortar()   { this.tone(180, 90, 0.16, 'triangle', 0.10); this.noise(0.14, 0.08, 820); },
+    torpedo()  { this.tone(540, 320, 0.20, 'sine', 0.08); this.noise(0.18, 0.06, 520); },
+    railgun()  { this.tone(1500, 120, 0.34, 'sawtooth', 0.13); this.noise(0.24, 0.12, 3400); },
+    jet()      { this.noise(0.42, 0.09, 1900); this.tone(260, 520, 0.28, 'sawtooth', 0.06); },
+    nuke()     { this.tone(95, 22, 1.1, 'sawtooth', 0.18); this.noise(1.0, 0.20, 620); },
+    alien()    { this.tone(720, 1180, 0.20, 'sine', 0.08); this.tone(1180, 480, 0.24, 'sine', 0.08, 0.16); },
+    splash()   { this.noise(0.20, 0.07, 1100); this.tone(230, 110, 0.11, 'sine', 0.05); },
+    crunch()   { this.tone(140, 48, 0.14, 'square', 0.10); this.noise(0.13, 0.11, 720); },
+    armour()   { this.tone(840, 320, 0.10, 'triangle', 0.09); },
+    hit()      { this.tone(160, 38, 0.20, 'sawtooth', 0.13); this.noise(0.18, 0.13, 1200); },
+    sink()     { this.tone(110, 24, 0.58, 'sawtooth', 0.16); this.noise(0.52, 0.16, 700); },
+    repair()   { this.tone(520, 880, 0.14, 'triangle', 0.08); this.tone(880, 1180, 0.15, 'sine', 0.07, 0.08); },
+    build()    { this.tone(360, 540, 0.12, 'square', 0.07); this.tone(540, 720, 0.14, 'triangle', 0.08, 0.10); },
+    sonar()    { this.tone(1180, 1155, 0.36, 'sine', 0.10); },
+    emp()      { this.tone(1520, 180, 0.24, 'square', 0.10); },
+    cryo()     { this.tone(1320, 880, 0.26, 'sine', 0.09); },
+    chaos()    { this.tone(200, 520, 0.24, 'sawtooth', 0.12); this.tone(520, 180, 0.28, 'sawtooth', 0.12, 0.20); },
+    storm()    { this.noise(0.70, 0.12, 460); this.tone(140, 62, 0.58, 'sine', 0.09); },
+    win()      { [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, f * 1.02, 0.24, 'triangle', 0.12, i * 0.085)); }
+  };
+
+  /* =========================================================================
+     3. ZERO-ALLOCATION SoA PARTICLE POOL
+     ========================================================================= */
+  const MAX_PARTICLES = 760;
+  const Particles = {
+    count: 0,
+    x: new Float32Array(MAX_PARTICLES), y: new Float32Array(MAX_PARTICLES),
+    vx: new Float32Array(MAX_PARTICLES), vy: new Float32Array(MAX_PARTICLES),
+    r: new Float32Array(MAX_PARTICLES),
+    life: new Float32Array(MAX_PARTICLES), maxLife: new Float32Array(MAX_PARTICLES),
+    kind: new Uint8Array(MAX_PARTICLES), col: new Array(MAX_PARTICLES),
+
+    clear() { this.count = 0; },
+    add(x, y, vx, vy, r, life, kind, col) {
+      if (this.count >= MAX_PARTICLES) return;
+      const i = this.count++;
+      this.x[i] = x; this.y[i] = y; this.vx[i] = vx; this.vy[i] = vy;
+      this.r[i] = r; this.life[i] = life; this.maxLife[i] = life;
+      this.kind[i] = kind; this.col[i] = col;
+    },
+    burst(x, y, col, count, spd, kind = 0, radius = 4.5) {
+      for (let k = 0; k < count; k++) {
+        const a = Math.random() * Math.PI * 2, s = spd * (0.25 + Math.random() * 0.85);
+        this.add(x, y, Math.cos(a) * s, Math.sin(a) * s, radius * (0.65 + Math.random() * 0.7), 0.35 + Math.random() * 0.45, kind, col);
+      }
+    },
+    ring(x, y, col, expandSpd = 210, life = 0.55, startR = 10) {
+      this.add(x, y, expandSpd, 0, startR, life, 3, col);
+    },
+    smokePlume(x, y, scale = 1) {
+      this.add(
+        x + (Math.random() - 0.5) * 10 * scale, y + (Math.random() - 0.5) * 10 * scale,
+        (Math.random() - 0.5) * 18 * scale + 7 * scale, -(20 + Math.random() * 24) * scale,
+        (7 + Math.random() * 6) * scale, 1.1 + Math.random() * 0.7, 1, '#1e293b'
+      );
+      if (Math.random() < 0.55) {
+        this.add(
+          x + (Math.random() - 0.5) * 8 * scale, y + (Math.random() - 0.5) * 8 * scale,
+          (Math.random() - 0.5) * 22 * scale, -(26 + Math.random() * 18) * scale,
+          (3.2 + Math.random() * 2.5) * scale, 0.42 + Math.random() * 0.3, 2,
+          Math.random() < 0.5 ? '#fb923c' : '#facc15'
+        );
+      }
+    },
+    update(dt) {
+      const damp = Math.pow(0.14, dt);
+      let i = 0;
+      while (i < this.count) {
+        this.life[i] -= dt;
+        if (this.life[i] <= 0) {
+          const last = --this.count;
+          if (i !== last) {
+            this.x[i] = this.x[last]; this.y[i] = this.y[last];
+            this.vx[i] = this.vx[last]; this.vy[i] = this.vy[last];
+            this.r[i] = this.r[last]; this.life[i] = this.life[last];
+            this.maxLife[i] = this.maxLife[last]; this.kind[i] = this.kind[last]; this.col[i] = this.col[last];
+          }
+          continue;
+        }
+        const k = this.kind[i];
+        if (k === 3) this.r[i] += this.vx[i] * dt;
+        else if (k === 1) { this.x[i] += this.vx[i] * dt; this.y[i] += this.vy[i] * dt; this.r[i] += 11 * dt; }
+        else { this.x[i] += this.vx[i] * dt; this.y[i] += this.vy[i] * dt; this.vx[i] *= damp; this.vy[i] *= damp; }
+        i++;
+      }
+    }
+  };
+
+  /* =========================================================================
+     4. PROCEDURAL NOISE, PRE-BAKED SPRITES, DYNAMIC OCEAN & FOG OF WAR
+     ========================================================================= */
+  const Noise2D = {
+    seed: 1337,
+    setSeed(s) { this.seed = (s | 0) || 1337; },
+    hash(ix, iy) {
+      let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(this.seed, 1442695041);
+      n = Math.imul(n ^ (n >>> 13), 1274126177);
+      return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+    },
+    value(x, y) {
+      const ix = Math.floor(x), iy = Math.floor(y);
+      const fx = x - ix, fy = y - iy;
+      const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+      const a = this.hash(ix, iy), b = this.hash(ix + 1, iy);
+      const c = this.hash(ix, iy + 1), d = this.hash(ix + 1, iy + 1);
+      return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+    },
+    fbm(x, y) {
+      return this.value(x, y) * 0.58 + this.value(x * 2.13, y * 2.13) * 0.28 + this.value(x * 4.27, y * 4.27) * 0.14;
+    }
+  };
+
+  const Gfx = {
+    oceanCanvas: document.createElement('canvas'),
+    fogCanvas: document.createElement('canvas'),
+    fogCtx: null,
+    staticFogCanvas: document.createElement('canvas'),
+    staticFogCtx: null,
+    fogDirty: true,
+    fogAcc: 0,
+    smokeSprite: null,
+    shipSprites: {},
+    jetSprites: {},
+    krakenSprite: null,
+    ghostBossSprite: null,
+    ufoScoutSprite: null,
+    ufoMotherSprite: null,
+    crateSprite: null,
+    mineSprite: null,
+    glows: {},
+
+    init() {
+      this.fogCanvas.width = 192; this.fogCanvas.height = 160;
+      this.fogCtx = this.fogCanvas.getContext('2d');
+      this.staticFogCanvas.width = 192; this.staticFogCanvas.height = 160;
+      this.staticFogCtx = this.staticFogCanvas.getContext('2d');
+
+      const makeGlow = (inner, mid) => {
+        const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+        const g = c.getContext('2d');
+        const grd = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+        grd.addColorStop(0, inner); grd.addColorStop(0.5, mid); grd.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
+        return c;
+      };
+      this.glows = {
+        fire:  makeGlow('rgba(254,240,138,0.88)', 'rgba(249,115,22,0.34)'),
+        flare: makeGlow('rgba(254,249,195,0.78)', 'rgba(250,204,21,0.22)'),
+        cyan:  makeGlow('rgba(186,230,253,0.78)', 'rgba(0,240,255,0.24)'),
+        emp:   makeGlow('rgba(233,213,255,0.84)', 'rgba(168,85,247,0.30)')
+      };
+      this.smokeSprite = makeGlow('rgba(51,65,85,0.82)', 'rgba(15,23,42,0.42)');
+      this.buildAllSprites();
+    },
+
+    buildShipSprite(spec, col, dark) {
+      const w = Math.round(spec.len), h = Math.round(spec.beam + 14);
+      const oc = document.createElement('canvas'); oc.width = w; oc.height = h;
+      const g = oc.getContext('2d');
+      const cy = h * 0.5, hb = spec.beam * 0.5;
+
+      g.fillStyle = 'rgba(0, 0, 0, 0.42)';
+      g.beginPath(); g.ellipse(w * 0.5 + 2, cy + 4, w * 0.46, hb * 0.95, 0, 0, Math.PI * 2); g.fill();
+
+      g.fillStyle = dark; g.strokeStyle = col; g.lineWidth = 2.2;
+      if (spec.key === 'submarine') {
+        g.beginPath(); g.ellipse(w * 0.5, cy, w * 0.44, hb * 0.78, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.fillStyle = col; g.beginPath(); g.ellipse(w * 0.54, cy, 9, 4, 0, 0, Math.PI * 2); g.fill();
+      } else {
+        g.beginPath();
+        g.moveTo(w - 3, cy); g.lineTo(w - 18, cy - hb); g.lineTo(12, cy - hb * 0.88);
+        g.lineTo(5, cy - hb * 0.5); g.lineTo(5, cy + hb * 0.5); g.lineTo(12, cy + hb * 0.88); g.lineTo(w - 18, cy + hb);
+        g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = '#1e293b'; g.fillRect(14, cy - hb * 0.55, w - 32, hb * 1.1);
+        g.fillStyle = col; g.beginPath(); g.arc(w - 24, cy, 5, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#fef08a'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(w - 22, cy); g.lineTo(w - 7, cy); g.stroke();
+      }
+      return oc;
+    },
+
+    buildAllSprites() {
+      for (const p of PLAYER_DEFS) {
+        for (const spec of SHIP_SPECS) this.shipSprites[`${spec.key}_${p.color}`] = this.buildShipSprite(spec, p.color, p.dark);
+        this.shipSprites[`corvette_${p.color}`] = this.buildShipSprite(CORVETTE_SPEC, p.color, p.dark);
+
+        const jc = document.createElement('canvas'); jc.width = 28; jc.height = 28;
+        const jg = jc.getContext('2d'); jg.translate(14, 14);
+        jg.fillStyle = p.dark; jg.strokeStyle = p.color; jg.lineWidth = 1.8;
+        jg.beginPath();
+        jg.moveTo(11, 0); jg.lineTo(1, -3); jg.lineTo(-4, -11); jg.lineTo(-7, -10);
+        jg.lineTo(-5, -3); jg.lineTo(-10, -5); jg.lineTo(-10, 5); jg.lineTo(-5, 3);
+        jg.lineTo(-7, 10); jg.lineTo(-4, 11); jg.lineTo(1, 3);
+        jg.closePath(); jg.fill(); jg.stroke();
+        this.jetSprites[p.color] = jc;
+      }
+
+      const u1 = document.createElement('canvas'); u1.width = 64; u1.height = 64;
+      const ug1 = u1.getContext('2d'); ug1.translate(32, 32);
+      ug1.fillStyle = '#0f172a'; ug1.strokeStyle = '#4ade80'; ug1.lineWidth = 2.6;
+      ug1.beginPath(); ug1.arc(0, 0, 22, 0, Math.PI * 2); ug1.fill(); ug1.stroke();
+      ug1.fillStyle = '#22c55e'; ug1.beginPath(); ug1.arc(0, 0, 10, 0, Math.PI * 2); ug1.fill();
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI * 2 * i) / 6;
+        ug1.fillStyle = '#fef08a'; ug1.beginPath(); ug1.arc(Math.cos(a) * 16, Math.sin(a) * 16, 2.5, 0, Math.PI * 2); ug1.fill();
+      }
+      this.ufoScoutSprite = u1;
+
+      const u2 = document.createElement('canvas'); u2.width = 104; u2.height = 104;
+      const ug2 = u2.getContext('2d'); ug2.translate(52, 52);
+      ug2.fillStyle = '#1e1b4b'; ug2.strokeStyle = '#a855f7'; ug2.lineWidth = 3.5;
+      ug2.beginPath(); ug2.arc(0, 0, 42, 0, Math.PI * 2); ug2.fill(); ug2.stroke();
+      ug2.strokeStyle = '#4ade80'; ug2.lineWidth = 2.5;
+      ug2.beginPath(); ug2.arc(0, 0, 28, 0, Math.PI * 2); ug2.stroke();
+      ug2.fillStyle = '#38bdf8'; ug2.beginPath(); ug2.arc(0, 0, 14, 0, Math.PI * 2); ug2.fill();
+      this.ufoMotherSprite = u2;
+
+      const kc = document.createElement('canvas'); kc.width = 76; kc.height = 76;
+      const kg = kc.getContext('2d'); kg.translate(38, 38);
+      kg.strokeStyle = '#a855f7'; kg.lineWidth = 5; kg.lineCap = 'round';
+      for (let i = 0; i < 8; i++) {
+        const a = (Math.PI * 2 * i) / 8;
+        kg.beginPath(); kg.moveTo(Math.cos(a) * 10, Math.sin(a) * 10);
+        kg.quadraticCurveTo(Math.cos(a + 0.38) * 24, Math.sin(a + 0.38) * 24, Math.cos(a - 0.14) * 33, Math.sin(a - 0.14) * 33);
+        kg.stroke();
+      }
+      kg.fillStyle = '#3b0764'; kg.strokeStyle = '#e879f9'; kg.lineWidth = 2.6;
+      kg.beginPath(); kg.arc(0, 0, 17, 0, Math.PI * 2); kg.fill(); kg.stroke();
+      kg.fillStyle = '#facc15'; kg.beginPath(); kg.arc(-6, -4, 3.4, 0, Math.PI * 2); kg.arc(6, -4, 3.4, 0, Math.PI * 2); kg.fill();
+      this.krakenSprite = kc;
+
+      this.ghostBossSprite = this.buildShipSprite({ key: 'battleship', len: 132, beam: 36 }, '#34d399', '#064e3b');
+
+      const cc = document.createElement('canvas'); cc.width = 32; cc.height = 32;
+      const cg = cc.getContext('2d');
+      cg.fillStyle = '#92400e'; cg.strokeStyle = '#facc15'; cg.lineWidth = 2.2;
+      cg.fillRect(4, 4, 24, 24); cg.strokeRect(4, 4, 24, 24);
+      cg.fillStyle = '#facc15'; cg.font = 'bold 14px monospace'; cg.textAlign = 'center'; cg.textBaseline = 'middle';
+      cg.fillText('?', 16, 17);
+      this.crateSprite = cc;
+
+      const mc = document.createElement('canvas'); mc.width = 30; mc.height = 30;
+      const mg = mc.getContext('2d'); mg.translate(15, 15);
+      mg.strokeStyle = '#94a3b8'; mg.lineWidth = 2.4;
+      for (let i = 0; i < 8; i++) { const a = (Math.PI * 2 * i) / 8; mg.beginPath(); mg.moveTo(0, 0); mg.lineTo(Math.cos(a) * 12, Math.sin(a) * 12); mg.stroke(); }
+      mg.fillStyle = '#1e293b'; mg.strokeStyle = '#ff2e55'; mg.lineWidth = 2;
+      mg.beginPath(); mg.arc(0, 0, 8, 0, Math.PI * 2); mg.fill(); mg.stroke();
+      this.mineSprite = mc;
+    },
+
+    bakeOcean(w, h) {
+      const scene = State.scene || SEA_SCENES.TROPICAL;
+      Noise2D.setSeed(State.mapSeed);
+
+      const maxDim = 1920;
+      const ratio = Math.min(1, maxDim / Math.max(w, h));
+      this.oceanCanvas.width = Math.max(1, Math.round(w * ratio));
+      this.oceanCanvas.height = Math.max(1, Math.round(h * ratio));
+      const g = this.oceanCanvas.getContext('2d', { alpha: false });
+      g.save();
+      g.scale(ratio, ratio);
+
+      const grd = g.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.06, w * 0.5, h * 0.5, Math.max(w, h) * 0.74);
+      grd.addColorStop(0, scene.shallow); grd.addColorStop(0.52, scene.mid); grd.addColorStop(1, scene.deep);
+      g.fillStyle = grd; g.fillRect(0, 0, w, h);
+
+      const cw = w / 36, ch = h / 28;
+      for (let cy = 0; cy < 28; cy++) {
+        for (let cx = 0; cx < 36; cx++) {
+          const n = Noise2D.fbm(cx * 0.17, cy * 0.17);
+          if (n > 0.60) {
+            g.fillStyle = scene.shelf;
+            g.beginPath(); g.ellipse((cx + 0.5) * cw, (cy + 0.5) * ch, cw * 0.95, ch * 0.95, n * 3, 0, Math.PI * 2); g.fill();
+          } else if (n < 0.36) {
+            g.fillStyle = 'rgba(0,0,0,0.22)';
+            g.beginPath(); g.ellipse((cx + 0.5) * cw, (cy + 0.5) * ch, cw * 0.9, ch * 0.9, n * 2, 0, Math.PI * 2); g.fill();
+          }
+        }
+      }
+
+      g.strokeStyle = scene.gridCol; g.lineWidth = 2 / ratio;
+      const step = Math.max(260, Math.round(w / 12));
+      g.beginPath();
+      for (let x = step; x < w; x += step) { g.moveTo(x, 0); g.lineTo(x, h); }
+      for (let y = step; y < h; y += step) { g.moveTo(0, y); g.lineTo(w, y); }
+      g.stroke();
+
+      for (const rf of State.reefs) {
+        g.strokeStyle = scene.reefA; g.globalAlpha = 0.55; g.lineWidth = 2.4 / ratio;
+        g.setLineDash([10, 7]); g.beginPath(); g.arc(rf.x, rf.y, rf.r, 0, Math.PI * 2); g.stroke();
+        g.setLineDash([]); g.globalAlpha = 1;
+        for (const rock of rf.rocks) {
+          g.fillStyle = rock.col; g.beginPath(); g.arc(rf.x + rock.dx, rf.y + rock.dy, rock.r, 0, Math.PI * 2); g.fill();
+        }
+      }
+
+      for (const cr of State.craters) {
+        const cGrd = g.createRadialGradient(cr.x, cr.y, cr.r * 0.1, cr.x, cr.y, cr.r * 1.15);
+        cGrd.addColorStop(0, 'rgba(2, 6, 12, 0.88)');
+        cGrd.addColorStop(0.65, 'rgba(124, 45, 18, 0.45)');
+        cGrd.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        g.fillStyle = cGrd;
+        g.beginPath(); g.arc(cr.x, cr.y, cr.r * 1.15, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = 'rgba(250, 204, 21, 0.30)'; g.lineWidth = 2 / ratio;
+        g.setLineDash([8, 8]); g.beginPath(); g.arc(cr.x, cr.y, cr.r * 0.72, 0, Math.PI * 2); g.stroke();
+        g.setLineDash([]);
+      }
+
+      for (const isl of State.islands) {
+        if (!isl.destroyed) this.drawIslandShape(g, isl, false, scene);
+      }
+
+      g.strokeStyle = 'rgba(0, 240, 255, 0.42)'; g.lineWidth = 3 / ratio;
+      g.strokeRect(2, 2, w - 4, h - 4);
+      g.restore();
+
+      this.bakeStaticFog();
+      this.fogDirty = true;
+      this.updateFogCanvas(0, true);
+    },
+
+    drawIslandShape(g, isl, isBase, scene = State.scene || SEA_SCENES.TROPICAL) {
+      g.save();
+      g.translate(isl.x, isl.y);
+      const tracePoly = (s) => {
+        g.beginPath();
+        for (let i = 0; i < isl.pts.length; i++) {
+          const p = isl.pts[i];
+          if (i === 0) g.moveTo(p.x * s, p.y * s); else g.lineTo(p.x * s, p.y * s);
+        }
+        g.closePath();
+      };
+      tracePoly(1.22); g.fillStyle = scene.shelf; g.fill();
+      tracePoly(1.08); g.fillStyle = scene.foam; g.fill();
+      tracePoly(1.0);  g.fillStyle = isBase ? (isl.destroyed ? '#1e293b' : '#475569') : scene.beach; g.fill();
+      g.strokeStyle = isBase ? (isl.destroyed ? '#64748b' : isl.color) : scene.beachRim; g.lineWidth = 2.6; g.stroke();
+      tracePoly(0.79); g.fillStyle = isBase ? (isl.destroyed ? '#0f172a' : '#1e293b') : scene.land; g.fill();
+      if (!isBase) {
+        tracePoly(0.52); g.fillStyle = scene.highland; g.fill();
+        tracePoly(0.28); g.fillStyle = scene.peak; g.fill();
+        if (isl.details) {
+          for (const d of isl.details) {
+            g.fillStyle = scene.feature === 'lava' ? '#f97316' : (scene.feature === 'ice' ? '#f0f9ff' : scene.peakAccent);
+            g.globalAlpha = 0.75;
+            g.beginPath(); g.arc(d.x, d.y, d.r, 0, Math.PI * 2); g.fill();
+          }
+          g.globalAlpha = 1;
+        }
+      }
+      g.restore();
+    },
+
+    bakeStaticFog() {
+      const scene = State.scene || SEA_SCENES.TROPICAL;
+      const fw = this.staticFogCanvas.width, fh = this.staticFogCanvas.height;
+      const sc = this.staticFogCtx;
+      sc.globalCompositeOperation = 'source-over';
+      sc.clearRect(0, 0, fw, fh);
+      sc.fillStyle = scene.fogTint;
+      sc.fillRect(0, 0, fw, fh);
+
+      const sx = fw / State.worldW, sy = fh / State.worldH;
+      sc.globalCompositeOperation = 'destination-out';
+      sc.fillStyle = 'rgba(0,0,0,1)';
+      for (const isl of State.islands) {
+        if (isl.destroyed) continue;
+        sc.beginPath(); sc.arc(isl.x * sx, isl.y * sy, Math.max(3, isl.r * 1.25 * sx), 0, Math.PI * 2); sc.fill();
+      }
+      for (const b of State.bases) {
+        sc.beginPath(); sc.arc(b.x * sx, b.y * sy, Math.max(3, b.r * 1.38 * sx), 0, Math.PI * 2); sc.fill();
+      }
+      sc.globalCompositeOperation = 'source-over';
+    },
+
+    updateFogCanvas(dt = 0, force = false) {
+      if (!Settings.fogOfWar) return;
+      if (!force && !this.fogDirty) {
+        this.fogAcc += dt;
+        if (this.fogAcc < 0.05) return;
+      }
+      this.fogAcc = 0; this.fogDirty = false;
+      const fw = this.fogCanvas.width, fh = this.fogCanvas.height;
+      const fc = this.fogCtx;
+      fc.globalCompositeOperation = 'source-over';
+      fc.clearRect(0, 0, fw, fh);
+      fc.drawImage(this.staticFogCanvas, 0, 0);
+
+      const sx = fw / State.worldW, sy = fh / State.worldH;
+      fc.globalCompositeOperation = 'destination-out';
+      for (const rv of State.reveals) {
+        fc.fillStyle = `rgba(0,0,0,${clamp(rv.life * 1.4, 0, 1).toFixed(2)})`;
+        fc.beginPath(); fc.arc(rv.x * sx, rv.y * sy, Math.max(2, rv.r * sx), 0, Math.PI * 2); fc.fill();
+      }
+      for (const fl of State.flares) {
+        fc.fillStyle = 'rgba(0,0,0,1)';
+        fc.beginPath(); fc.arc(fl.x * sx, fl.y * sy, Math.max(3, fl.r * sx), 0, Math.PI * 2); fc.fill();
+      }
+      fc.globalCompositeOperation = 'source-over';
+    }
+  };
+
+  /* =========================================================================
+     5. GLOBAL GAME STATE
+     ========================================================================= */
+  const State = {
+    mode: 'SETUP',
+    phase: 'SELECT', // Turn-Based: 'SELECT' | 'ANIMATING'
+    round: 1,
+    turnIdx: 0,
+    streakCount: 0,
+    focusedHumanId: 0,
+    animWatchdog: 0,
+    pendingHitResult: false,
+    hitThisTurnShips: new Set(),
+    aiTurnDelay: 0,
+
+    worldW: 3800,
+    worldH: 3200,
+    vs: 1.45,
+    mapSeed: 1337,
+    scene: SEA_SCENES.TROPICAL,
+    time: 0,
+    shake: 0,
+    nukeFlash: 0,
+    stormAnim: 0,
+    chaosTimer: 0,
+    chaosEventCd: 0,
+    lastChaosSec: -1,
+    needsIdleRender: true,
+
+    players: [],
+    ships: [],
+    bases: [],
+    islands: [],
+    craters: [],
+    turrets: [],
+    reefs: [],
+    mines: [],
+    crates: [],
+    flares: [],
+    buoys: [],
+    zones: [],
+    aliens: [],
+    bosses: [],
+    reveals: [],
+    projectiles: [],
+    skirmishTracers: [],
+    jets: [],
+    sinkingWrecks: [],
+    floatTexts: [],
+    activePointers: new Map()
+  };
+
+  /* =========================================================================
+     6. GEOMETRY, WAYPOINT CRUISING & VISIBILITY HELPERS
+     ========================================================================= */
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const randRange = (a, b) => a + Math.random() * (b - a);
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
+  const distSq = (x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1; return dx * dx + dy * dy; };
+
+  function addReveal(x, y, r, life) {
+    if (State.reveals.length >= 64) State.reveals.shift();
+    State.reveals.push({ x, y, r, life });
+    Gfx.fogDirty = true;
+  }
+
+  function isPointVisible(x, y) {
+    if (!Settings.fogOfWar) return true;
+    for (const rv of State.reveals) if (distSq(x, y, rv.x, rv.y) <= rv.r * rv.r) return true;
+    for (const fl of State.flares) if (distSq(x, y, fl.x, fl.y) <= fl.r * fl.r) return true;
+    return false;
+  }
+
+  function isShipVisible(ship) {
+    if (!Settings.fogOfWar) return true;
+    if (ship.revealT > 0) return true;
+    return isPointVisible(ship.x, ship.y);
+  }
+
+  function pointToSegDist(px, py, ax, ay, bx, by) {
+    const abx = bx - ax, aby = by - ay;
+    const lenSq = abx * abx + aby * aby;
+    if (lenSq < 0.001) return Math.hypot(px - ax, py - ay);
+    const t = clamp(((px - ax) * abx + (py - ay) * aby) / lenSq, 0, 1);
+    return Math.hypot(px - (ax + abx * t), py - (ay + aby * t));
+  }
+
+  function findBlockingIsland(x1, y1, x2, y2, ignoreBaseOwner = -1) {
+    let best = null, bestT = Infinity;
+    const dx = x2 - x1, dy = y2 - y1;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq < 1) return null;
+
+    const testCircle = (cx, cy, cr, obj, isBase) => {
+      const t = clamp(((cx - x1) * dx + (cy - y1) * dy) / lenSq, 0, 1);
+      if (t < 0.025) return;
+      const hx = x1 + dx * t, hy = y1 + dy * t;
+      if (Math.hypot(cx - hx, cy - hy) <= cr * 0.90 && t < bestT) {
+        bestT = t; best = { obj, x: hx, y: hy, t, isBase };
+      }
+    };
+    for (const isl of State.islands) if (!isl.destroyed) testCircle(isl.x, isl.y, isl.r, isl, false);
+    for (const b of State.bases) if (!b.destroyed && b.ownerId !== ignoreBaseOwner) testCircle(b.x, b.y, b.r * 0.9, b, true);
+    return best;
+  }
+
+  function makeIslandPoly(r, seedOffset) {
+    const pts = [], n = 20;
+    for (let i = 0; i < n; i++) {
+      const a = (Math.PI * 2 * i) / n;
+      const lobe = 0.82 + Math.sin(a * 2 + seedOffset) * 0.14 + Math.cos(a * 3 + seedOffset * 1.7) * 0.10;
+      pts.push({ x: Math.cos(a) * r * lobe, y: Math.sin(a) * r * lobe });
+    }
+    return pts;
+  }
+
+  function hitsShipHull(ship, px, py, pad = 0) {
+    const vs = State.vs;
+    const dx = px - ship.x, dy = py - ship.y;
+    const cos = Math.cos(-ship.ang), sin = Math.sin(-ship.ang);
+    const lx = dx * cos - dy * sin, ly = dx * sin + dy * cos;
+    return Math.abs(lx) <= ship.len * 0.52 * vs + pad && Math.abs(ly) <= ship.beam * 0.56 * vs + pad;
+  }
+
+  function findShipAtPoint(px, py, radius = 14, ignoreShip = null) {
+    for (const s of State.ships) {
+      if (!s.alive || s === ignoreShip) continue;
+      if (hitsShipHull(s, px, py, radius)) return s;
+    }
+    return null;
+  }
+
+  function addFloat(x, y, text, color = '#fff') {
+    if (State.floatTexts.length >= 32) State.floatTexts.shift();
+    State.floatTexts.push({ x, y, text, color, life: 1.45 });
+  }
+
+  let bannerTimer = 0;
+  function showBanner(msg, dur = 2.4, borderCol = '#facc15') {
+    const showTop = State.players.length >= 2;
+    [UI.dom.bannerBot, showTop ? UI.dom.bannerTop : null].forEach((el) => {
+      if (!el) return;
+      el.textContent = msg; el.style.borderColor = borderCol; el.classList.add('show');
+    });
+    if (!showTop && UI.dom.bannerTop) UI.dom.bannerTop.classList.remove('show');
+    bannerTimer = dur;
+  }
+
+  // Genuine Long-Range Open-Sea Waypoint Picker (Fixes Circling Forever!)
+  function pickCruiseWaypoint(v) {
+    const vs = State.vs;
+    const minTravel = Math.min(State.worldW, State.worldH) * 0.35;
+    const pad = (v.hullR || 45 * vs) + 75 * vs;
+    for (let tries = 0; tries < 45; tries++) {
+      const wx = randRange(pad, State.worldW - pad);
+      const wy = randRange(pad, State.worldH - pad);
+      if (dist(v.x, v.y, wx, wy) < minTravel) continue;
+      if (State.islands.some(isl => !isl.destroyed && dist(wx, wy, isl.x, isl.y) < isl.r + pad)) continue;
+      if (State.bases.some(b => dist(wx, wy, b.x, b.y) < b.r + pad)) continue;
+      if (State.reefs.some(rf => dist(wx, wy, rf.x, rf.y) < rf.r + 40 * vs)) continue;
+      v.wpX = wx; v.wpY = wy; v.stuckT = 0;
+      return;
+    }
+    v.wpX = clamp(State.worldW - v.x, pad, State.worldW - pad);
+    v.wpY = clamp(State.worldH - v.y, pad, State.worldH - pad);
+    v.stuckT = 0;
+  }
+
+  function computeScreenFitWorldDims(preset) {
+    const stage = document.getElementById('stage');
+    const sw = stage && stage.clientWidth >= 100 ? stage.clientWidth : Math.max(320, window.innerWidth);
+    const sh = stage && stage.clientHeight >= 100 ? stage.clientHeight : Math.max(320, window.innerHeight * 0.72);
+    const aspect = clamp(sw / Math.max(1, sh), 0.80, 1.35);
+    const area = preset.w * preset.h;
+    return {
+      w: Math.round(Math.sqrt(area * aspect)),
+      h: Math.round(Math.sqrt(area / aspect)),
+      vs: clamp(Math.pow(Math.sqrt(area) / 1850, 0.78) * 1.04, 1.05, 2.75)
+    };
+  }
+
+  /* =========================================================================
+     7. MATCH INITIALISATION
+     ========================================================================= */
+  let nextUid = 1;
+
+  const Game = {
+    startMatch() {
+      const preset = ARENA_PRESETS[Settings.arena] || ARENA_PRESETS.MASSIVE;
+      State.mapSeed = (Date.now() ^ ((Math.random() * 0x7fffffff) | 0)) & 0x7fffffff;
+      Noise2D.setSeed(State.mapSeed);
+      const sceneKey = Settings.scene === 'RANDOM' ? pick(SCENE_KEYS) : Settings.scene;
+      State.scene = SEA_SCENES[sceneKey] || SEA_SCENES.TROPICAL;
+
+      const total = Settings.aiEnabled ? Math.max(Settings.humans, Settings.totalPlayers) : Settings.humans;
+      State.players = [];
+      for (let i = 0; i < total; i++) {
+        const def = PLAYER_DEFS[i];
+        State.players.push({
+          ...def,
+          isAI: Settings.aiEnabled && i >= Settings.humans,
+          alive: true,
+          hitsLanded: 0,
+          shipsSunk: 0,
+          superCharge: 20,
+          superIdx: i % SUPER_POWERS.length,
+          selectedShipId: null,
+          selectedWeapon: 'LIVE_GUNS',
+          turretBuildMode: false,
+          turretCdR: 0,
+          turretCdS: 0,
+          baseFireMode: false,
+          activeCrateMode: null,
+          powerups: [pick(CRATE_KEYS)],
+          shieldTimer: 0,
+          overdriveTimer: 0,
+          aiThinkCd: randRange(0.9, 1.6)
+        });
+      }
+
+      UI.setupDeckLayout();
+      const dims = computeScreenFitWorldDims(preset);
+      State.worldW = dims.w; State.worldH = dims.h; State.vs = dims.vs;
+
+      State.round = 1; State.turnIdx = 0; State.streakCount = 0; State.focusedHumanId = 0;
+      State.phase = 'SELECT'; State.animWatchdog = 0;
+      State.pendingHitResult = false; State.hitThisTurnShips.clear();
+      State.shake = 0; State.nukeFlash = 0; State.stormAnim = 0; State.chaosTimer = 0; State.lastChaosSec = -1;
+
+      State.ships = []; State.bases = []; State.islands = []; State.craters = [];
+      State.turrets = []; State.reefs = []; State.mines = []; State.crates = [];
+      State.flares = []; State.buoys = []; State.zones = []; State.aliens = [];
+      State.bosses = []; State.reveals = []; State.projectiles = []; State.skirmishTracers = [];
+      State.jets = []; State.sinkingWrecks = []; State.floatTexts = [];
+      State.activePointers.clear();
+      Particles.clear();
+      if (UI.dom.chaosPill) UI.dom.chaosPill.style.display = 'none';
+
+      const vs = State.vs;
+      const isClearOfTerrain = (x, y, pad) => {
+        if (x < pad || y < pad || x > State.worldW - pad || y > State.worldH - pad) return false;
+        for (const isl of State.islands) if (!isl.destroyed && dist(x, y, isl.x, isl.y) < isl.r + pad) return false;
+        for (const b of State.bases) if (dist(x, y, b.x, b.y) < b.r + pad) return false;
+        return true;
+      };
+
+      // Player Fortified Island Bases aligned to each tabletop seat
+      if (Settings.islandBases) {
+        const baseSpots = total <= 2
+          ? [{ x: State.worldW * 0.50, y: State.worldH * 0.87 }, { x: State.worldW * 0.50, y: State.worldH * 0.13 }]
+          : [{ x: State.worldW * 0.14, y: State.worldH * 0.85 }, { x: State.worldW * 0.86, y: State.worldH * 0.15 },
+             { x: State.worldW * 0.14, y: State.worldH * 0.15 }, { x: State.worldW * 0.86, y: State.worldH * 0.85 }];
+        const baseR = 48 * vs;
+        for (let i = 0; i < State.players.length; i++) {
+          const pl = State.players[i], sp = baseSpots[i % baseSpots.length];
+          State.bases.push({
+            ownerId: pl.id, color: pl.color, dark: pl.dark,
+            x: sp.x, y: sp.y, r: baseR, pts: makeIslandPoly(baseR, 100 + i * 17),
+            hp: 8, maxHp: 8, destroyed: false,
+            rebuildR: 0, rebuildMaxR: 3, rebuildS: 0, rebuildMaxS: 16,
+            charge: 40, empTimer: 0, empRounds: 0, lastEmpSec: 0,
+            turretAng: Math.atan2(State.worldH * 0.5 - sp.y, State.worldW * 0.5 - sp.x)
+          });
+        }
+      }
+
+      // Procedural Neutral Islands (Buildable for Turrets & Destructible by Nukes)
+      for (let i = 0; i < preset.islands; i++) {
+        const r = randRange(66, 118) * vs;
+        for (let tries = 0; tries < 70; tries++) {
+          const x = randRange(r + 130 * vs, State.worldW - r - 130 * vs);
+          const y = randRange(r + 130 * vs, State.worldH - r - 130 * vs);
+          if (isClearOfTerrain(x, y, r + 105 * vs)) {
+            const details = [];
+            for (let k = 0; k < 5; k++) {
+              const a = Math.random() * Math.PI * 2, d = Math.random() * r * 0.45;
+              details.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, r: r * randRange(0.10, 0.17) });
+            }
+            State.islands.push({
+              id: nextUid++, x, y, r,
+              pts: makeIslandPoly(r, 200 + i * 29),
+              details, destroyed: false, turretId: null
+            });
+            break;
+          }
+        }
+      }
+
+      // Coral Reefs
+      for (let i = 0; i < preset.reefs; i++) {
+        const r = randRange(50, 88) * vs;
+        for (let tries = 0; tries < 50; tries++) {
+          const x = randRange(r + 90 * vs, State.worldW - r - 90 * vs);
+          const y = randRange(r + 90 * vs, State.worldH - r - 90 * vs);
+          if (isClearOfTerrain(x, y, r + 45 * vs)) {
+            const rocks = [];
+            for (let k = 0; k < 7; k++) {
+              const a = Math.random() * Math.PI * 2, d = Math.random() * r * 0.6;
+              rocks.push({ dx: Math.cos(a) * d, dy: Math.sin(a) * d, r: randRange(5, 12) * vs, col: k % 2 === 0 ? State.scene.reefA : State.scene.reefB });
+            }
+            State.reefs.push({ x, y, r, rocks });
+            break;
+          }
+        }
+      }
+
+      // Deploy Fortified Fleets with Long-Range Cruise Waypoints
+      for (const pl of State.players) {
+        for (const spec of SHIP_SPECS) {
+          let sx = State.worldW * 0.5, sy = State.worldH * 0.5;
+          for (let tries = 0; tries < 80; tries++) {
+            const x = randRange(120 * vs, State.worldW - 120 * vs);
+            const y = randRange(120 * vs, State.worldH - 120 * vs);
+            if (!isClearOfTerrain(x, y, 78 * vs)) continue;
+            if (State.ships.some(s => dist(x, y, s.x, s.y) < 110 * vs)) continue;
+            sx = x; sy = y; break;
+          }
+          const ship = this.createShip(pl, spec, sx, sy, Math.random() * Math.PI * 2);
+          State.ships.push(ship);
+          if (!pl.selectedShipId) pl.selectedShipId = ship.uid;
+        }
+      }
+
+      // Mines & Crates
+      if (Settings.minesAndCrates) {
+        for (let i = 0; i < preset.mines; i++) {
+          for (let t = 0; t < 35; t++) {
+            const x = randRange(70 * vs, State.worldW - 70 * vs);
+            const y = randRange(70 * vs, State.worldH - 70 * vs);
+            if (isClearOfTerrain(x, y, 42 * vs)) { State.mines.push({ x, y, r: 22 * vs, blown: false }); break; }
+          }
+        }
+        for (let i = 0; i < preset.crates; i++) this.spawnCrate();
+      }
+
+      // Alien UFO Raiders
+      if (Settings.aliensEnabled) {
+        for (let i = 0; i < preset.aliens; i++) this.spawnAlien(i === 0 ? 'mothership' : 'scout');
+      }
+
+      // Ocean Bosses
+      if (Settings.bossesEnabled) {
+        for (let i = 0; i < preset.bosses; i++) {
+          const isKraken = i % 2 === 0;
+          let bx = State.worldW * 0.5, by = State.worldH * 0.5;
+          for (let t = 0; t < 40; t++) {
+            const x = randRange(150 * vs, State.worldW - 150 * vs);
+            const y = randRange(150 * vs, State.worldH - 150 * vs);
+            if (isClearOfTerrain(x, y, 80 * vs)) { bx = x; by = y; break; }
+          }
+          const boss = {
+            uid: nextUid++, kind: isKraken ? 'kraken' : 'ghost',
+            name: isKraken ? 'THE KRAKEN' : 'GHOST DREADNOUGHT',
+            x: bx, y: by, ang: Math.random() * Math.PI * 2,
+            speed: (isKraken ? 36 : 32) * vs, turnRate: 1.15,
+            r: (isKraken ? 36 : 44) * vs, hullR: 42 * vs,
+            hp: isKraken ? 12 : 14, maxHp: isKraken ? 12 : 14,
+            alive: true, revealT: 2.5, fireCd: randRange(4.5, 6.5),
+            wpX: bx, wpY: by, stuckT: 0
+          };
+          pickCruiseWaypoint(boss);
+          State.bosses.push(boss);
+        }
+      }
+
+      document.querySelectorAll('.overlay').forEach(o => o.classList.remove('active'));
+      State.mode = 'PLAYING';
+      resizeCanvas();
+      Gfx.bakeOcean(State.worldW, State.worldH);
+      this.prepareTurn(0, true);
+      showBanner(`${State.scene.name} — ${Settings.fireAtWill ? '🔥 FIRE AT WILL' : '⏳ TURN-BASED'} ENGAGED!`, 3.0, '#00f0ff');
+    },
+
+    createShip(pl, spec, x, y, ang) {
+      const vs = State.vs;
+      const cdR = {}, cdS = {};
+      for (const wId of spec.weapons) { cdR[wId] = 0; cdS[wId] = 0; }
+      const ship = {
+        uid: nextUid++, ownerId: pl.id, color: pl.color,
+        key: spec.key, name: spec.name, short: spec.short,
+        maxHull: spec.hull, hull: spec.hull,
+        maxArmour: spec.armour, armour: spec.armour,
+        speed: spec.speed, turnRate: spec.turnRate,
+        len: spec.len, beam: spec.beam, gunShots: spec.gunShots,
+        weapons: spec.weapons, cdR, cdS,
+        hullR: Math.max(spec.len * 0.44, spec.beam * 0.65) * vs,
+        x, y, ang, wpX: x, wpY: y, stuckT: 0,
+        engageTargetUid: null, engageTimer: 0, skirmishCd: 0.5, orbitDir: Math.random() < 0.5 ? 1 : -1,
+        safeTurns: 0, safeSec: 0,
+        reefCd: 0, collisionCd: 0, cryoTimer: 0, napalmCd: 0,
+        empTimer: 0, empRounds: 0, lastEmpSec: 0,
+        alive: true, revealT: 0, smokeAcc: Math.random() * 0.25, wakeAcc: Math.random() * 0.15
+      };
+      pickCruiseWaypoint(ship);
+      return ship;
+    },
+
+    spawnCrate(nearX = null, nearY = null) {
+      const vs = State.vs;
+      for (let t = 0; t < 30; t++) {
+        const x = nearX !== null ? clamp(nearX + randRange(-90, 90) * vs, 70 * vs, State.worldW - 70 * vs) : randRange(70 * vs, State.worldW - 70 * vs);
+        const y = nearY !== null ? clamp(nearY + randRange(-90, 90) * vs, 70 * vs, State.worldH - 70 * vs) : randRange(70 * vs, State.worldH - 70 * vs);
+        if (State.islands.some(isl => !isl.destroyed && dist(x, y, isl.x, isl.y) < isl.r + 36 * vs)) continue;
+        State.crates.push({ x, y, r: 24 * vs, alive: true, bob: Math.random() * 6.28 });
+        return;
+      }
+    },
+
+    spawnAlien(kind = 'scout') {
+      const vs = State.vs;
+      const isMother = kind === 'mothership';
+      const al = {
+        uid: nextUid++, kind,
+        name: isMother ? 'ALIEN MOTHERSHIP' : 'UFO SCOUT',
+        x: randRange(120 * vs, State.worldW - 120 * vs),
+        y: randRange(120 * vs, State.worldH - 120 * vs),
+        ang: Math.random() * Math.PI * 2,
+        speed: (isMother ? 46 : 78) * vs, turnRate: 1.4,
+        r: (isMother ? 46 : 26) * vs, hullR: (isMother ? 46 : 26) * vs,
+        hp: isMother ? 10 : 4, maxHp: isMother ? 10 : 4,
+        alive: true, fireCd: randRange(3.0, 5.0), wpX: 0, wpY: 0, stuckT: 0
+      };
+      pickCruiseWaypoint(al);
+      State.aliens.push(al);
+    },
+
+    getPlayerShips(pid) { return State.ships.filter(s => s.ownerId === pid); },
+    getAlivePlayerShips(pid) { return State.ships.filter(s => s.ownerId === pid && s.alive); },
+    getPlayerBase(pid) { return State.bases.find(b => b.ownerId === pid) || null; },
+
+    prepareTurn(playerIdx, isFreshTurn) {
+      State.turnIdx = playerIdx;
+      State.phase = 'SELECT';
+      State.animWatchdog = 0;
+      State.pendingHitResult = false;
+      State.hitThisTurnShips.clear();
+      if (isFreshTurn) State.streakCount = 0;
+
+      const pl = State.players[playerIdx];
+      if (!pl || !pl.alive) {
+        this.advanceTurn();
+        return;
+      }
+      const alive = this.getAlivePlayerShips(pl.id);
+      if (!alive.length) {
+        pl.alive = false;
+        this.checkVictory();
+        if (State.mode === 'PLAYING') this.advanceTurn();
+        return;
+      }
+      if (!alive.some(s => s.uid === pl.selectedShipId)) {
+        pl.selectedShipId = alive[0].uid;
+        pl.selectedWeapon = 'LIVE_GUNS';
+      }
+      if (pl.isAI && !Settings.fireAtWill) State.aiTurnDelay = 0.65;
+      UI.syncAll();
+    },
+
+    /* =========================================================================
+       8. WEAPON FIRING, TURRET CONSTRUCTION & SUPER POWERS
+       ========================================================================= */
+    handleOceanAction(pl, wx, wy, startX, startY) {
+      if (!pl || !pl.alive || State.mode !== 'PLAYING') return;
+      if (!Settings.fireAtWill && (pl.id !== State.turnIdx || State.phase !== 'SELECT')) return;
+
+      // 1. Click-to-Build Island Turret Mode
+      if (pl.turretBuildMode) {
+        const isl = State.islands.find(i => !i.destroyed && !i.turretId && dist(wx, wy, i.x, i.y) <= i.r * 1.18);
+        if (!isl) {
+          addFloat(wx, wy, 'TAP A GREEN-HIGHLIGHTED ISLAND!', '#facc15');
+          showBanner('🗼 TAP AN UNOCCUPIED NEUTRAL ISLAND TO BUILD A TURRET!', 1.8, '#34d399');
+          return;
+        }
+        const turret = {
+          id: nextUid++, ownerId: pl.id, color: pl.color, dark: pl.dark,
+          islandId: isl.id, x: isl.x, y: isl.y, r: isl.r * 0.42,
+          buildR: 2, buildMaxR: 2, buildS: 6.0, buildMaxS: 6.0, built: false,
+          hp: 6, maxHp: 6, fireR: 2, fireMaxR: 2, fireS: 7.5, fireMaxS: 7.5,
+          ang: 0, empRounds: 0, empTimer: 0
+        };
+        isl.turretId = turret.id;
+        State.turrets.push(turret);
+        pl.turretBuildMode = false;
+        pl.turretCdR = 3; pl.turretCdS = 12.0;
+        AudioFX.build();
+        Particles.ring(isl.x, isl.y, '#34d399', 220 * State.vs, 0.55, 14 * State.vs);
+        addFloat(isl.x, isl.y - isl.r, Settings.fireAtWill ? '🗼 BUILDING (6s)' : '🗼 BUILDING (2R)', '#34d399');
+        showBanner(`🗼 ${pl.name} STARTED COASTAL MISSILE TURRET CONSTRUCTION!`, 2.2, '#34d399');
+        UI.syncDock();
+        if (!Settings.fireAtWill) {
+          State.phase = 'ANIMATING'; State.animWatchdog = 0.65; State.pendingHitResult = false;
+        }
+        return;
+      }
+
+      // 2. Targeted Crate Power-Up (MINI_NUKE or EMP_STORM)
+      if (pl.activeCrateMode) {
+        const cKey = pl.activeCrateMode;
+        const idx = pl.powerups.indexOf(cKey);
+        pl.activeCrateMode = null;
+        if (idx !== -1) {
+          pl.powerups.splice(idx, 1);
+          const ship = this.getAlivePlayerShips(pl.id)[0];
+          if (cKey === 'MINI_NUKE') {
+            AudioFX.mortar();
+            this.spawnProj({ kind: 'NUKE', ownerId: pl.id, ship, x: ship.x, y: ship.y, tx: wx, ty: wy, speed: 520 * State.vs, col: '#facc15', blastR: 165 * State.vs, overIslands: true, highArc: true });
+            showBanner(`☢️ ${pl.name} LAUNCHED CRATE MINI-NUKE!`, 2.4, '#facc15');
+          } else if (cKey === 'EMP_STORM') {
+            AudioFX.emp();
+            this.spawnProj({ kind: 'EMP_ZAP', ownerId: pl.id, ship, x: ship.x, y: ship.y, tx: wx, ty: wy, speed: 740 * State.vs, col: '#c084fc', blastR: 150 * State.vs, overIslands: true, highArc: true });
+            showBanner(`🛸 ${pl.name} UNLEASHED EMP STORM!`, 2.4, '#c084fc');
+          }
+          UI.syncDock();
+          if (!Settings.fireAtWill) { State.phase = 'ANIMATING'; State.animWatchdog = 4.2; }
+          return;
+        }
+      }
+
+      // 3. Fortified Player Island Base Cluster Barrage (×8 High-Arc Missiles)
+      const myBase = this.getPlayerBase(pl.id);
+      if (pl.baseFireMode && myBase && !myBase.destroyed && myBase.charge >= 100) {
+        if (myBase.empTimer > 0) {
+          AudioFX.emp();
+          showBanner(`⚡ ISLAND BASE EMP LOCKED (${Math.ceil(myBase.empTimer)}s)!`, 1.8, '#c084fc');
+          pl.baseFireMode = false;
+          UI.syncDock();
+          return;
+        }
+        pl.baseFireMode = false;
+        myBase.charge = 0;
+        myBase.turretAng = Math.atan2(wy - myBase.y, wx - myBase.x);
+        const vs = State.vs;
+        AudioFX.mortar();
+        Particles.ring(myBase.x, myBase.y, pl.color, 260 * vs, 0.6, 16 * vs);
+        showBanner(`🏝️ ${pl.name} ISLAND BASE FIRES 8 HIGH-ARC MISSILES!`, 2.5, pl.color);
+        for (let i = 0; i < 8; i++) {
+          const a = (Math.PI * 2 * i) / 8 + Math.random() * 0.3;
+          const r = i === 0 ? 0 : randRange(36, 125) * vs;
+          this.spawnProj({
+            kind: 'MORTAR', ownerId: pl.id, ship: null, x: myBase.x, y: myBase.y,
+            tx: clamp(wx + Math.cos(a) * r, 24, State.worldW - 24),
+            ty: clamp(wy + Math.sin(a) * r, 24, State.worldH - 24),
+            speed: (660 + Math.random() * 120) * vs, col: pl.color, blastR: 50 * vs,
+            overIslands: true, highArc: true, delay: i * 0.065
+          });
+        }
+        UI.syncDock();
+        if (!Settings.fireAtWill) { State.phase = 'ANIMATING'; State.animWatchdog = 4.5; }
+        return;
+      }
+
+      // 4. Fire Selected Ship's Bespoke Weapon
+      let ship = State.ships.find(s => s.uid === pl.selectedShipId && s.ownerId === pl.id && s.alive);
+      if (!ship) {
+        const alive = this.getAlivePlayerShips(pl.id);
+        if (!alive.length) return;
+        ship = alive[0]; pl.selectedShipId = ship.uid;
+      }
+
+      const wId = ship.weapons.includes(pl.selectedWeapon) ? pl.selectedWeapon : 'LIVE_GUNS';
+      pl.selectedWeapon = wId;
+      const spec = WEAPON_SPECS[wId];
+
+      // Check per-ship EMP lock on non-LIVE_GUNS weapons (other ships remain unaffected!)
+      if (wId !== 'LIVE_GUNS' && ship.empTimer > 0) {
+        AudioFX.emp();
+        showBanner(`⚡ ${ship.name.toUpperCase()} EMP LOCKED (${Math.ceil(ship.empTimer)}s)! ONLY 🔫 LIVE GUNS AVAILABLE!`, 1.8, '#c084fc');
+        return;
+      }
+
+      // Check Cooldown & Give Clear Feedback (Never Silent!)
+      const cdLeft = Settings.fireAtWill ? (ship.cdS[wId] || 0) : (ship.cdR[wId] || 0);
+      if (cdLeft > 0) {
+        AudioFX.armour();
+        const txt = Settings.fireAtWill ? `${Math.ceil(cdLeft)}s` : `${cdLeft}R`;
+        showBanner(`⏳ ${spec.label} RELOADING (${txt} LEFT)!`, 1.6, '#facc15');
+        return;
+      }
+
+      // Apply Cooldown
+      if (Settings.fireAtWill) {
+        ship.cdS[wId] = spec.cdS * (pl.overdriveTimer > 0 ? 0.45 : 1.0);
+      } else {
+        ship.cdR[wId] = spec.cdR;
+      }
+
+      this.launchShipWeapon(pl, ship, spec, wx, wy, startX, startY);
+      UI.syncDock();
+      if (!Settings.fireAtWill) {
+        State.phase = 'ANIMATING';
+        State.animWatchdog = 4.5;
+      }
+    },
+
+    launchShipWeapon(pl, ship, spec, tx, ty, startX = null, startY = null) {
+      const vs = State.vs;
+      const sx = ship.x, sy = ship.y;
+      Particles.ring(sx, sy, pl.color, 130 * vs, 0.30, 6 * vs);
+
+      if (spec.id === 'LIVE_GUNS') {
+        const shots = ship.gunShots + (pl.overdriveTimer > 0 ? 3 : 0);
+        for (let i = 0; i < shots; i++) {
+          const spread = 52 * vs;
+          const ox = clamp(tx + randRange(-spread, spread), 20, State.worldW - 20);
+          const oy = clamp(ty + randRange(-spread, spread), 20, State.worldH - 20);
+          setTimeout(() => { if (State.mode === 'PLAYING') AudioFX.cannon(); }, i * 65);
+          this.spawnProj({
+            kind: 'LIVE_GUNS', ownerId: pl.id, ship, x: sx, y: sy, tx: ox, ty: oy,
+            speed: 1020 * vs, col: '#fef08a', blastR: 36 * vs, overIslands: false, delay: i * 0.065, dmg: 1
+          });
+        }
+      } else if (spec.id === 'AIRSTRIKE') {
+        AudioFX.jet();
+        const ang = (startX !== null && dist(startX, startY, tx, ty) > 25 * vs)
+          ? Math.atan2(ty - startY, tx - startX)
+          : Math.atan2(ty - sy, tx - sx);
+        const lineLen = 540 * vs;
+        const ax = tx - Math.cos(ang) * lineLen * 0.5, ay = ty - Math.sin(ang) * lineLen * 0.5;
+        const bx = tx + Math.cos(ang) * lineLen * 0.5, by = ty + Math.sin(ang) * lineLen * 0.5;
+        for (let j = -1; j <= 1; j++) {
+          const perp = ang + Math.PI * 0.5, off = j * 28 * vs;
+          State.jets.push({
+            ownerId: pl.id, ship, color: pl.color,
+            x: ax - Math.cos(ang) * 240 * vs + Math.cos(perp) * off,
+            y: ay - Math.sin(ang) * 240 * vs + Math.sin(perp) * off,
+            endX: bx + Math.cos(ang) * 240 * vs + Math.cos(perp) * off,
+            endY: by + Math.sin(ang) * 240 * vs + Math.sin(perp) * off,
+            ang, speed: 800 * vs, dropCd: 0.14 + Math.abs(j) * 0.05, bombsLeft: j === 0 ? 6 : 4
+          });
+        }
+        showBanner(`✈️ ${pl.name} CARPET-BOMB AIRSTRIKE INBOUND!`, 2.2, pl.color);
+      } else if (spec.id === 'DRONE_SWARM') {
+        AudioFX.jet();
+        for (let k = 0; k < 5; k++) {
+          const a = (Math.PI * 2 * k) / 5;
+          this.spawnProj({
+            kind: 'DRONE_SWARM', ownerId: pl.id, ship, x: sx, y: sy,
+            tx: clamp(tx + Math.cos(a) * 65 * vs, 20, State.worldW - 20),
+            ty: clamp(ty + Math.sin(a) * 65 * vs, 20, State.worldH - 20),
+            speed: 650 * vs, col: spec.col, blastR: 42 * vs, overIslands: true, highArc: true, delay: k * 0.07, homing: true, dmg: 2
+          });
+        }
+        showBanner(`🛸 ${pl.name} LAUNCHED 5 HOMING MICRO-DRONES!`, 2.2, spec.col);
+      } else if (spec.id === 'RAIL_LASER') {
+        AudioFX.railgun();
+        State.shake = Math.max(State.shake, 10);
+        const ang = Math.atan2(ty - sy, tx - sx);
+        const bowX = clamp(sx + Math.cos(ang) * ship.len * 0.45 * vs, 8, State.worldW - 8);
+        const bowY = clamp(sy + Math.sin(ang) * ship.len * 0.45 * vs, 8, State.worldH - 8);
+        const maxLen = Math.max(dist(bowX, bowY, tx, ty) + 280 * vs, State.worldW * 0.55);
+        let ex = clamp(bowX + Math.cos(ang) * maxLen, 0, State.worldW);
+        let ey = clamp(bowY + Math.sin(ang) * maxLen, 0, State.worldH);
+        let hitBase = null;
+        const block = findBlockingIsland(bowX, bowY, ex, ey, pl.id);
+        if (block) {
+          ex = block.x; ey = block.y;
+          if (block.isBase) hitBase = block.obj;
+          else {
+            AudioFX.crunch();
+            Particles.burst(ex, ey, '#cbd5e1', 16, 150 * vs, 0, 4.5 * vs);
+            addFloat(ex, ey - 16 * vs, '🏝️ BLOCKED BY ISLAND', '#fde68a');
+          }
+        }
+        Particles.ring(bowX, bowY, pl.color, 210 * vs, 0.42, 10 * vs);
+        State.projectiles.push({ kind: 'RAIL_LASER', ownerId: pl.id, ship, sx: bowX, sy: bowY, tx: ex, ty: ey, hitBase, t: 0, dur: 0.52, col: pl.color, resolved: false });
+        showBanner(`⚡ ${pl.name} BATTLESHIP FIRES RAIL LASER!`, 2.2, pl.color);
+      } else if (spec.id === 'NUKE') {
+        AudioFX.mortar();
+        this.spawnProj({ kind: 'NUKE', ownerId: pl.id, ship, x: sx, y: sy, tx, ty, speed: 480 * vs, col: '#facc15', blastR: spec.blastR * vs, overIslands: true, highArc: true, dmg: 5 });
+        showBanner(`☢️ ${pl.name} LAUNCHED A TACTICAL NUKE!`, 2.8, '#facc15');
+      } else if (spec.id === 'MORTAR') {
+        AudioFX.mortar();
+        for (let k = 0; k < 3; k++) {
+          const a = (Math.PI * 2 * k) / 3;
+          const r = k === 0 ? 0 : 48 * vs;
+          this.spawnProj({
+            kind: 'MORTAR', ownerId: pl.id, ship, x: sx, y: sy,
+            tx: clamp(tx + Math.cos(a) * r, 20, State.worldW - 20),
+            ty: clamp(ty + Math.sin(a) * r, 20, State.worldH - 20),
+            speed: 620 * vs, col: spec.col, blastR: 56 * vs, overIslands: true, highArc: true, delay: k * 0.09, dmg: 2
+          });
+        }
+      } else if (spec.id === 'NAPALM') {
+        AudioFX.mortar();
+        const ang = Math.atan2(ty - sy, tx - sx);
+        for (let k = -1; k <= 1; k++) {
+          this.spawnProj({
+            kind: 'NAPALM', ownerId: pl.id, ship, x: sx, y: sy,
+            tx: clamp(tx + Math.cos(ang) * k * 85 * vs, 20, State.worldW - 20),
+            ty: clamp(ty + Math.sin(ang) * k * 85 * vs, 20, State.worldH - 20),
+            speed: 640 * vs, col: spec.col, blastR: 62 * vs, overIslands: true, highArc: true, delay: (k + 1) * 0.08, dmg: 2
+          });
+        }
+      } else if (spec.id === 'EDGE_TORP') {
+        AudioFX.torpedo();
+        const dL = tx, dR = State.worldW - tx, dT = ty, dB = State.worldH - ty;
+        const m = Math.min(dL, dR, dT, dB);
+        let esx, esy, eex, eey;
+        if (m === dL)      { esx = 12; esy = ty; eex = State.worldW - 12; eey = ty; }
+        else if (m === dR) { esx = State.worldW - 12; esy = ty; eex = 12; eey = ty; }
+        else if (m === dT) { esx = tx; esy = 12; eex = tx; eey = State.worldH - 12; }
+        else               { esx = tx; esy = State.worldH - 12; eex = tx; eey = 12; }
+        const baseA = Math.atan2(eey - esy, eex - esx);
+        for (let k = -1; k <= 1; k++) {
+          const a = baseA + k * 0.14;
+          const len = Math.max(State.worldW, State.worldH) * 0.85;
+          this.spawnProj({
+            kind: 'EDGE_TORP', ownerId: pl.id, ship, x: esx, y: esy,
+            tx: clamp(esx + Math.cos(a) * len, 10, State.worldW - 10),
+            ty: clamp(esy + Math.sin(a) * len, 10, State.worldH - 10),
+            speed: 600 * vs, col: spec.col, blastR: 48 * vs, overIslands: false, intercept: true, delay: Math.abs(k) * 0.06, dmg: 3
+          });
+        }
+        showBanner(`🌊 ${pl.name} LAUNCHED 3-TORPEDO EDGE FAN!`, 2.2, spec.col);
+      } else if (spec.id === 'CRYO_BOMB') {
+        AudioFX.cryo();
+        this.spawnProj({ kind: 'CRYO_BOMB', ownerId: pl.id, ship, x: sx, y: sy, tx, ty, speed: 660 * vs, col: spec.col, blastR: 105 * vs, overIslands: true, highArc: true, dmg: 2 });
+      } else if (spec.id === 'EMP_ZAP') {
+        AudioFX.emp();
+        this.spawnProj({ kind: 'EMP_ZAP', ownerId: pl.id, ship, x: sx, y: sy, tx, ty, speed: 780 * vs, col: spec.col, blastR: 110 * vs, overIslands: true, highArc: true, dmg: 2 });
+      } else if (spec.id === 'FLARE_SONAR') {
+        AudioFX.sonar();
+        const scanR = 190 * vs;
+        State.flares.push({ x: tx, y: ty, r: scanR, life: 16.0, roundsLeft: 2 });
+        Gfx.fogDirty = true;
+        let cnt = 0;
+        for (const s of State.ships) if (s.alive && dist(s.x, s.y, tx, ty) <= scanR) { cnt++; s.revealT = Math.max(s.revealT, 6.0); }
+        State.buoys.push({ x: tx, y: ty, r: scanR, count: cnt, roundsLeft: 2, life: 16.0 });
+        Particles.ring(tx, ty, '#facc15', 260 * vs, 0.65, 12 * vs);
+        addFloat(tx, ty, `📡 SONAR: ${cnt} VESSELS`, '#38bdf8');
+        showBanner(`📡 FLARE+SONAR LIT — ${cnt} VESSEL${cnt === 1 ? '' : 'S'} EXPOSED!`, 2.4, '#facc15');
+      } else if (spec.id === 'MICRO_MSL') {
+        AudioFX.mortar();
+        for (let k = 0; k < 4; k++) {
+          const a = (Math.PI * 2 * k) / 4;
+          this.spawnProj({
+            kind: 'MORTAR', ownerId: pl.id, ship, x: sx, y: sy,
+            tx: clamp(tx + Math.cos(a) * 44 * vs, 20, State.worldW - 20),
+            ty: clamp(ty + Math.sin(a) * 44 * vs, 20, State.worldH - 20),
+            speed: 740 * vs, col: spec.col, blastR: 42 * vs, overIslands: true, highArc: true, delay: k * 0.06, dmg: 1
+          });
+        }
+      } else if (spec.id === 'FLAK_BURST') {
+        AudioFX.cannon();
+        for (let k = 0; k < 6; k++) {
+          const a = Math.random() * Math.PI * 2, r = randRange(12, 75) * vs;
+          this.spawnProj({
+            kind: 'LIVE_GUNS', ownerId: pl.id, ship, x: sx, y: sy,
+            tx: clamp(tx + Math.cos(a) * r, 20, State.worldW - 20),
+            ty: clamp(ty + Math.sin(a) * r, 20, State.worldH - 20),
+            speed: 960 * vs, col: spec.col, blastR: 48 * vs, overIslands: true, delay: k * 0.05, dmg: 2
+          });
+        }
+      }
+    },
+
+    spawnProj(opts) {
+      const d = Math.max(20, dist(opts.x, opts.y, opts.tx, opts.ty));
+      State.projectiles.push({ ...opts, sx: opts.x, sy: opts.y, t: 0, dur: Math.max(0.18, d / opts.speed), delay: opts.delay || 0 });
+    },
+
+    triggerSuperPower(pl) {
+      if (!pl || !pl.alive || pl.superCharge < 100) return;
+      if (!Settings.fireAtWill && (pl.id !== State.turnIdx || State.phase !== 'SELECT')) return;
+      const sp = SUPER_POWERS[pl.superIdx % SUPER_POWERS.length];
+      pl.superCharge = 0;
+      pl.superIdx = (pl.superIdx + 1) % SUPER_POWERS.length;
+      const vs = State.vs;
+
+      if (sp.id === 'SHIELD') {
+        pl.shieldTimer = 14.0;
+        AudioFX.repair();
+        for (const s of this.getAlivePlayerShips(pl.id)) Particles.ring(s.x, s.y, '#38bdf8', 180 * vs, 0.55, 12 * vs);
+        showBanner(`🛡️ ${pl.name} ACTIVATED FLEET SHIELD DOME!`, 2.6, '#38bdf8');
+      } else if (sp.id === 'OVERDRIVE') {
+        pl.overdriveTimer = 12.0;
+        for (const s of this.getAlivePlayerShips(pl.id)) {
+          for (const w of s.weapons) { s.cdR[w] = 0; s.cdS[w] = 0; }
+        }
+        AudioFX.chaos();
+        showBanner(`⚡ ${pl.name} ACTIVATED OVERDRIVE VOLLEY (ALL WEAPONS RESET)!`, 2.6, '#facc15');
+      } else if (sp.id === 'ION') {
+        AudioFX.railgun();
+        State.shake = Math.max(State.shake, 14);
+        const y = randRange(State.worldH * 0.2, State.worldH * 0.8);
+        State.projectiles.push({ kind: 'RAIL_LASER', ownerId: pl.id, ship: null, sx: 10, sy: y, tx: State.worldW - 10, ty: y, t: 0, dur: 0.72, col: '#c084fc', resolved: false, orbital: true });
+        showBanner(`🌌 ${pl.name} FIRED ORBITAL ION SWEEP!`, 2.6, '#c084fc');
+        if (!Settings.fireAtWill) { State.phase = 'ANIMATING'; State.animWatchdog = 2.0; }
+      }
+      UI.syncDock();
+    },
+
+    useCratePowerup(pl, key) {
+      if (!Settings.fireAtWill && (pl.id !== State.turnIdx || State.phase !== 'SELECT')) return;
+      const idx = pl.powerups.indexOf(key);
+      if (idx === -1) return;
+      const spec = CRATE_SPECS[key];
+      if (!spec) return;
+      if (!spec.instant) {
+        pl.activeCrateMode = pl.activeCrateMode === key ? null : key;
+        pl.turretBuildMode = false; pl.baseFireMode = false;
+        UI.syncDock();
+        return;
+      }
+      pl.powerups.splice(idx, 1);
+      const vs = State.vs;
+      if (key === 'NANO_REPAIR') {
+        AudioFX.repair();
+        for (const s of this.getAlivePlayerShips(pl.id)) {
+          s.hull = Math.min(s.maxHull, s.hull + 3);
+          s.armour = Math.min(s.maxArmour, s.armour + 2);
+          Particles.burst(s.x, s.y, '#34d399', 10, 90 * vs, 2, 3.5 * vs);
+        }
+        showBanner(`🔧 ${pl.name} DEPLOYED NANO-REPAIR (+3 HULL, +2 ARMOUR)!`, 2.2, '#34d399');
+      } else if (key === 'SAT_SCAN') {
+        AudioFX.sonar();
+        for (const s of State.ships) if (s.alive && s.ownerId !== pl.id) s.revealT = Math.max(s.revealT, 6.0);
+        for (const a of State.aliens) if (a.alive) addReveal(a.x, a.y, 120 * vs, 6.0);
+        showBanner(`📡 ${pl.name} TRIGGERED SATELLITE SCAN!`, 2.2, '#38bdf8');
+      }
+      UI.syncDock();
+    },
+
+    /* =========================================================================
+       9. IMPACT RESOLUTION, ENGAGE-ON-HIT, ISLAND OBLITERATION & TURNS
+       ========================================================================= */
+    triggerChaosMode(reason) {
+      if (!Settings.chaosOnSink) return;
+      State.chaosTimer = Math.max(State.chaosTimer, 11.0);
+      State.chaosEventCd = 1.8;
+      AudioFX.chaos();
+      State.shake = Math.max(State.shake, 12);
+      if (Settings.fireAtWill) {
+        showBanner(`🌋 CHAOS FRENZY! ${reason} — 2× RELOAD, METEORS & ALIEN WARP-IN!`, 3.0, '#ff2e55');
+        if (Settings.aliensEnabled && State.aliens.filter(a => a.alive).length < 5) this.spawnAlien('mothership');
+      } else {
+        showBanner(`🌋 CHAOS MODE! ${reason} — HIGH-SPEED CURRENTS & BONUS CRATES!`, 2.8, '#ff2e55');
+      }
+      if (Settings.minesAndCrates && State.crates.filter(c => c.alive).length < 22) this.spawnCrate();
+    },
+
+    damageShip(ship, attackerId, hx, hy, opts = {}) {
+      if (!ship.alive) return false;
+      const vs = State.vs;
+      const victimPl = State.players[ship.ownerId];
+      const attacker = attackerId >= 0 ? State.players[attackerId] : null;
+
+      if (victimPl && victimPl.shieldTimer > 0 && !opts.isEmp) {
+        AudioFX.armour();
+        Particles.ring(hx, hy, '#38bdf8', 170 * vs, 0.4, 10 * vs);
+        addFloat(hx, hy - 14 * vs, '🛡️ SHIELDED!', '#38bdf8');
+        return false;
+      }
+
+      ship.revealT = Math.max(ship.revealT, 2.8);
+      ship.safeTurns = 0; ship.safeSec = 0;
+      State.hitThisTurnShips.add(ship.uid);
+      addReveal(hx, hy, 72 * vs, 2.2);
+
+      // ENGAGE-ON-HIT: Lock attacking ship & victim into a standoff live-fire mini-battle!
+      if (opts.attackerShip && opts.attackerShip.alive && opts.attackerShip.ownerId !== ship.ownerId) {
+        opts.attackerShip.engageTargetUid = ship.uid;
+        opts.attackerShip.engageTimer = 10.5;
+        if (!ship.engageTargetUid) {
+          ship.engageTargetUid = opts.attackerShip.uid;
+          ship.engageTimer = 10.5;
+        }
+      }
+
+      if (opts.isEmp) {
+        ship.empTimer = Settings.fireAtWill ? 10.0 : 12.0;
+        ship.empRounds = Settings.fireAtWill ? 0 : 1;
+        ship.lastEmpSec = Math.ceil(ship.empTimer);
+        ship.armour = Math.max(0, ship.armour - 2);
+        Particles.ring(hx, hy, '#c084fc', 210 * vs, 0.55, 10 * vs);
+        addFloat(hx, hy - 18 * vs, `⚡ EMP ${Math.ceil(ship.empTimer)}s!`, '#c084fc');
+        if (victimPl) showBanner(`⚡ ${victimPl.name}'S ${ship.name.toUpperCase()} EMP LOCKED (${Math.ceil(ship.empTimer)}s)!`, 2.2, '#c084fc');
+      }
+      if (opts.isCryo) {
+        ship.cryoTimer = 7.0;
+        addFloat(hx, hy - 18 * vs, '❄️ FROZEN!', '#a5f3fc');
+      }
+
+      if (attacker && ship.ownerId !== attackerId) {
+        attacker.hitsLanded++;
+        attacker.superCharge = Math.min(100, attacker.superCharge + (opts.nuke ? 20 : 10));
+        if (!opts.isSkirmish) State.pendingHitResult = true;
+      }
+
+      let dmg = opts.dmg || 1;
+      if (ship.armour > 0 && !opts.pierceArmour) {
+        const absorbed = Math.min(ship.armour, dmg);
+        ship.armour -= absorbed;
+        dmg -= absorbed;
+        AudioFX.armour();
+        Particles.burst(hx, hy, '#cbd5e1', 10, 140 * vs, 0, 3.6 * vs);
+        if (dmg <= 0) {
+          if (!opts.isSkirmish) addFloat(hx, hy - 14 * vs, `🛡️ ARMOUR (${ship.armour})`, '#cbd5e1');
+          UI.syncDock();
+          return true;
+        }
+      }
+
+      ship.hull = Math.max(0, ship.hull - dmg);
+      if (!opts.isSkirmish) {
+        AudioFX.hit();
+        State.shake = Math.max(State.shake, 6.5);
+      }
+      Particles.burst(hx, hy, '#fb923c', opts.isSkirmish ? 6 : 16, 155 * vs, 0, 4 * vs);
+      Particles.smokePlume(hx, hy, 1.2 * vs);
+
+      if (ship.hull <= 0) {
+        ship.alive = false;
+        AudioFX.sink();
+        State.shake = 14;
+        if (attacker && ship.ownerId !== attackerId) {
+          attacker.shipsSunk++;
+          attacker.superCharge = Math.min(100, attacker.superCharge + 30);
+        }
+        Particles.burst(ship.x, ship.y, '#facc15', 34, 230 * vs, 0, 5 * vs);
+        State.sinkingWrecks.push({ ship, life: 1.5, maxLife: 1.5, x: ship.x, y: ship.y, ang: ship.ang });
+        addFloat(ship.x, ship.y, `💀 ${ship.name.toUpperCase()} SUNK!`, '#ff2e55');
+
+        if (ship.key === 'carrier' && victimPl) {
+          for (const side of [-1, 1]) {
+            const a = ship.ang + side * 0.78;
+            const cx = clamp(ship.x + Math.cos(a) * 44 * vs, 60 * vs, State.worldW - 60 * vs);
+            const cy = clamp(ship.y + Math.sin(a) * 44 * vs, 60 * vs, State.worldH - 60 * vs);
+            const corv = this.createShip(victimPl, CORVETTE_SPEC, cx, cy, a);
+            corv.revealT = 2.0;
+            State.ships.push(corv);
+          }
+          addFloat(ship.x, ship.y - 24 * vs, '✈️ CARRIER SPLIT ×2!', victimPl.color);
+          this.triggerChaosMode(`${victimPl.name}'S CARRIER SPLIT!`);
+        } else {
+          this.triggerChaosMode(`${ship.name.toUpperCase()} SUNK!`);
+        }
+
+        if (victimPl && this.getAlivePlayerShips(victimPl.id).length === 0) {
+          victimPl.alive = false;
+          showBanner(`⚓ ${victimPl.name} FLEET ELIMINATED!`, 3.0, '#ff2e55');
+          this.checkVictory();
+        }
+      } else if (!opts.isSkirmish) {
+        addFloat(hx, hy - 14 * vs, `🔥 -${dmg} (${ship.hull} HP)`, '#fb923c');
+      }
+      UI.syncDock();
+      return true;
+    },
+
+    damageBase(base, attackerId, hx, hy, dmg = 1) {
+      if (!base || base.destroyed) return false;
+      const vs = State.vs;
+      base.hp = Math.max(0, base.hp - dmg);
+      AudioFX.hit();
+      Particles.burst(hx, hy, '#fb923c', 18, 170 * vs, 0, 4.5 * vs);
+      if (base.hp <= 0) {
+        base.destroyed = true; base.charge = 0;
+        base.rebuildR = base.rebuildMaxR; base.rebuildS = base.rebuildMaxS;
+        AudioFX.sink();
+        addFloat(base.x, base.y - 20 * vs, `💥 P${base.ownerId + 1} BASE DESTROYED!`, '#ff2e55');
+        showBanner(`💥 P${base.ownerId + 1} ISLAND BASE DESTROYED! REBUILDING...`, 2.6, '#ff2e55');
+      } else {
+        addFloat(hx, hy - 16 * vs, `🏝️ BASE (${base.hp}/${base.maxHp})`, '#facc15');
+      }
+      UI.syncDock();
+      return true;
+    },
+
+    resolveImpact(x, y, ownerId, blastR, opts = {}) {
+      const vs = State.vs;
+      const r = blastR || 44 * vs;
+      addReveal(x, y, r * 1.35, opts.nuke ? 4.5 : 2.0);
+      let anyHit = false;
+
+      if (opts.nuke) {
+        AudioFX.nuke();
+        State.nukeFlash = 0.85;
+        State.shake = 24;
+        Particles.ring(x, y, '#facc15', 520 * vs, 0.95, 18 * vs);
+        Particles.burst(x, y, '#f97316', 55, 340 * vs, 2, 6 * vs);
+        State.zones.push({ kind: 'FALLOUT', x, y, r: r * 0.85, life: 10.0, roundsLeft: 2, ownerId });
+
+        let rebake = false;
+        for (const isl of State.islands) {
+          if (!isl.destroyed && dist(isl.x, isl.y, x, y) <= r + isl.r * 0.55) {
+            isl.destroyed = true; rebake = true;
+            State.craters.push({ x: isl.x, y: isl.y, r: isl.r });
+            addFloat(isl.x, isl.y, '☢️ ISLAND OBLITERATED!', '#facc15');
+            if (isl.turretId) {
+              const tIdx = State.turrets.findIndex(t => t.id === isl.turretId);
+              if (tIdx !== -1) State.turrets.splice(tIdx, 1);
+              isl.turretId = null;
+            }
+          }
+        }
+        if (rebake) Gfx.bakeOcean(State.worldW, State.worldH);
+      }
+
+      if (opts.napalm) State.zones.push({ kind: 'NAPALM', x, y, r: 90 * vs, life: 12.0, roundsLeft: 3, ownerId });
+      if (opts.cryo)   State.zones.push({ kind: 'CRYO',   x, y, r: 110 * vs, life: 10.0, roundsLeft: 2, ownerId });
+
+      // Enemy Island Bases
+      for (const b of State.bases) {
+        if (!b.destroyed && b.ownerId !== ownerId && dist(b.x, b.y, x, y) <= b.r + r * 0.65) {
+          if (opts.isEmp) {
+            b.empTimer = 10.0;
+            b.empRounds = Settings.fireAtWill ? 0 : 1;
+            b.lastEmpSec = 10;
+            addFloat(b.x, b.y - b.r, '⚡ BASE EMP 10s!', '#c084fc');
+          }
+          if (this.damageBase(b, ownerId, x, y, opts.nuke ? 4 : (opts.dmg || 1))) anyHit = true;
+        }
+      }
+
+      // Island Turrets
+      for (let i = State.turrets.length - 1; i >= 0; i--) {
+        const t = State.turrets[i];
+        if (t.ownerId === ownerId && !opts.nuke) continue;
+        if (dist(t.x, t.y, x, y) <= t.r + r * 0.75) {
+          if (opts.isEmp) { t.empRounds = Settings.fireAtWill ? 0 : 1; t.empTimer = 10.0; }
+          t.hp -= (opts.nuke ? 6 : (opts.dmg || 1));
+          anyHit = true;
+          if (t.hp <= 0) {
+            const isl = State.islands.find(ii => ii.id === t.islandId);
+            if (isl) isl.turretId = null;
+            State.turrets.splice(i, 1);
+            AudioFX.sink();
+            Particles.burst(t.x, t.y, '#fb923c', 22, 180 * vs, 0, 4.5 * vs);
+            addFloat(t.x, t.y, '💥 TURRET DESTROYED!', '#ff2e55');
+          }
+        }
+      }
+
+      // Alien UFOs
+      for (const al of State.aliens) {
+        if (!al.alive) continue;
+        if (dist(al.x, al.y, x, y) <= al.r + r * 0.75) {
+          al.hp -= (opts.nuke ? 5 : (opts.dmg || 1));
+          AudioFX.alien();
+          Particles.burst(al.x, al.y, '#4ade80', 16, 165 * vs, 0, 4 * vs);
+          anyHit = true;
+          const attacker = ownerId >= 0 ? State.players[ownerId] : null;
+          if (al.hp <= 0) {
+            al.alive = false; AudioFX.sink();
+            addFloat(al.x, al.y, `👽 ${al.name} DESTROYED!`, '#4ade80');
+            if (attacker) attacker.superCharge = Math.min(100, attacker.superCharge + 40);
+            this.spawnCrate(al.x, al.y);
+          }
+        }
+      }
+
+      // Ocean Bosses
+      for (const b of State.bosses) {
+        if (!b.alive) continue;
+        if (dist(b.x, b.y, x, y) <= b.r + r * 0.7) {
+          b.hp -= (opts.nuke ? 5 : (opts.dmg || 1));
+          b.revealT = 3.0; AudioFX.hit(); anyHit = true;
+          if (b.hp <= 0) {
+            b.alive = false; AudioFX.sink();
+            addFloat(b.x, b.y, `🏆 ${b.name} SLAIN!`, '#c084fc');
+            const attacker = ownerId >= 0 ? State.players[ownerId] : null;
+            if (attacker) attacker.superCharge = Math.min(100, attacker.superCharge + 45);
+            this.spawnCrate(b.x, b.y);
+          }
+        }
+      }
+
+      // Supply Crates
+      for (const cr of State.crates) {
+        if (cr.alive && dist(cr.x, cr.y, x, y) <= cr.r + r * 0.75) {
+          cr.alive = false; AudioFX.repair();
+          const attacker = ownerId >= 0 ? State.players[ownerId] : null;
+          if (attacker && attacker.powerups.length < 3) {
+            const k = pick(CRATE_KEYS);
+            attacker.powerups.push(k);
+            addFloat(cr.x, cr.y, `${CRATE_SPECS[k].icon} ${CRATE_SPECS[k].label}!`, '#facc15');
+          }
+          anyHit = true;
+        }
+      }
+
+      // Mines
+      if (!opts.isMineChain) {
+        for (const mn of State.mines) {
+          if (!mn.blown && dist(mn.x, mn.y, x, y) <= mn.r + r * 0.7) {
+            mn.blown = true; AudioFX.sink();
+            Particles.ring(mn.x, mn.y, '#ff2e55', 280 * vs, 0.65, 10 * vs);
+            addFloat(mn.x, mn.y, '💣 MINE BLAST!', '#ff2e55');
+            this.resolveImpact(mn.x, mn.y, ownerId, 115 * vs, { isMineChain: true, pierceArmour: true, dmg: 3 });
+            anyHit = true;
+          }
+        }
+      }
+
+      // Warships
+      for (const s of State.ships) {
+        if (!s.alive) continue;
+        if (hitsShipHull(s, x, y, r * 0.65)) {
+          if (this.damageShip(s, ownerId, x, y, opts)) anyHit = true;
+        }
+      }
+
+      if (!anyHit && !opts.nuke) {
+        AudioFX.splash();
+        Particles.burst(x, y, '#bae6fd', 8, 95 * vs, 4, 3 * vs);
+        Particles.ring(x, y, 'rgba(186,230,253,0.7)', 120 * vs, 0.4, 7 * vs);
+      }
+      return anyHit;
+    },
+
+    fireTurretMissile(t) {
+      const vs = State.vs;
+      const range = State.worldW * 0.70; // Huge long-distance missile range!
+      let target = State.aliens.find(a => a.alive && dist(a.x, a.y, t.x, t.y) <= range)
+        || State.ships.find(s => s.alive && s.ownerId !== t.ownerId && (s.hull < s.maxHull || isShipVisible(s)) && dist(s.x, s.y, t.x, t.y) <= range)
+        || State.ships.find(s => s.alive && s.ownerId !== t.ownerId && dist(s.x, s.y, t.x, t.y) <= range)
+        || State.bosses.find(b => b.alive && dist(b.x, b.y, t.x, t.y) <= range);
+      if (!target) return false;
+      t.ang = Math.atan2(target.y - t.y, target.x - t.x);
+      AudioFX.mortar();
+      Particles.ring(t.x, t.y, t.color, 180 * vs, 0.45, 10 * vs);
+      this.spawnProj({
+        kind: 'TURRET_MSL', ownerId: t.ownerId, ship: null, x: t.x, y: t.y,
+        tx: target.x, ty: target.y, speed: 560 * vs, col: t.color,
+        blastR: 48 * vs, overIslands: true, highArc: true, homing: true, dmg: 2
+      });
+      return true;
+    },
+
+    finishTurnAction() {
+      if (State.mode !== 'PLAYING' || Settings.fireAtWill) return;
+      this.checkVictory();
+      if (State.mode !== 'PLAYING') return;
+
+      // Auto-Repair for enemy ships that avoided hits for 2 turns
+      const shooterId = State.turnIdx;
+      for (const s of State.ships) {
+        if (!s.alive || s.ownerId === shooterId) continue;
+        if (s.hull >= s.maxHull && s.armour >= s.maxArmour) { s.safeTurns = 0; continue; }
+        if (State.hitThisTurnShips.has(s.uid)) s.safeTurns = 0;
+        else if (++s.safeTurns >= 2) {
+          s.safeTurns = 0;
+          if (s.hull < s.maxHull) s.hull++;
+          else if (s.armour < s.maxArmour) s.armour++;
+          AudioFX.repair();
+          if (isShipVisible(s)) addFloat(s.x, s.y - 18 * State.vs, '🔧 +1 REPAIR', '#34d399');
+        }
+      }
+
+      const curPl = State.players[State.turnIdx];
+      if (State.pendingHitResult && curPl.alive && State.streakCount + 1 < Settings.streakCap) {
+        State.streakCount++;
+        showBanner(`🔥 HOT STREAK (${State.streakCount + 1}/${Settings.streakCap})! ${curPl.name} FIRES AGAIN!`, 1.9, curPl.color);
+        this.prepareTurn(State.turnIdx, false);
+        return;
+      }
+
+      // Clear per-ship & base Turn-Based EMP locks once this player finishes their turn
+      for (const s of this.getAlivePlayerShips(curPl.id)) {
+        if (s.empRounds > 0 && --s.empRounds <= 0) {
+          s.empTimer = 0; s.lastEmpSec = 0;
+          Particles.ring(s.x, s.y, '#34d399', 150 * State.vs, 0.42, 10 * State.vs);
+          if (isShipVisible(s)) addFloat(s.x, s.y - 20 * State.vs, '⚡ ONLINE', '#34d399');
+        }
+      }
+      const curBase = this.getPlayerBase(curPl.id);
+      if (curBase && curBase.empRounds > 0 && --curBase.empRounds <= 0) {
+        curBase.empTimer = 0; curBase.lastEmpSec = 0;
+      }
+      this.advanceTurn();
+    },
+
+    advanceTurn() {
+      if (Settings.fireAtWill) return;
+      let next = State.turnIdx, wrapped = false;
+      if (State.players.length === 1) { wrapped = true; next = 0; }
+      else {
+        for (let step = 0; step < State.players.length; step++) {
+          next = (next + 1) % State.players.length;
+          if (next <= State.turnIdx) wrapped = true;
+          if (State.players[next].alive) break;
+        }
+      }
+      if (wrapped) this.processEndOfRound(next);
+      else this.prepareTurn(next, true);
+    },
+
+    processEndOfRound(nextPlayerIdx) {
+      State.round++;
+      // 1. Tick weapon & turret cooldowns
+      for (const pl of State.players) if (pl.turretCdR > 0) pl.turretCdR--;
+      for (const s of State.ships) {
+        for (const w of s.weapons) if (s.cdR[w] > 0) s.cdR[w]--;
+      }
+
+      // 2. Tick Island Bases (charge or rebuild)
+      for (const b of State.bases) {
+        if (b.destroyed) {
+          if (--b.rebuildR <= 0) {
+            b.destroyed = false; b.hp = b.maxHp; b.charge = 30;
+            AudioFX.repair();
+            addFloat(b.x, b.y - b.r, `🏝️ P${b.ownerId + 1} BASE REBUILT!`, '#34d399');
+          }
+        } else {
+          b.charge = Math.min(100, b.charge + 25);
+        }
+      }
+
+      // 3. Tick Island Turrets (build timer & slow 2-round auto-fire!)
+      for (const t of State.turrets) {
+        if (!t.built) {
+          if (--t.buildR <= 0) {
+            t.built = true; t.fireR = 1;
+            AudioFX.build();
+            addFloat(t.x, t.y - t.r * 2, '🗼 TURRET ONLINE!', t.color);
+          }
+        } else if (t.empRounds > 0) {
+          t.empRounds--;
+        } else if (--t.fireR <= 0) {
+          t.fireR = t.fireMaxR;
+          this.fireTurretMissile(t);
+        }
+      }
+
+      // 4. Tick Flares, Buoys & Persistent Zones
+      for (let i = State.flares.length - 1; i >= 0; i--) {
+        if (--State.flares[i].roundsLeft <= 0) { State.flares.splice(i, 1); Gfx.fogDirty = true; }
+      }
+      for (let i = State.buoys.length - 1; i >= 0; i--) {
+        if (--State.buoys[i].roundsLeft <= 0) State.buoys.splice(i, 1);
+      }
+      for (let i = State.zones.length - 1; i >= 0; i--) {
+        if (--State.zones[i].roundsLeft <= 0) State.zones.splice(i, 1);
+      }
+
+      // 5. 5-Round Storm Surge
+      if (Settings.stormShift && State.round > 1 && (State.round - 1) % 5 === 0) {
+        State.stormAnim = 1.4; AudioFX.storm();
+        for (const s of State.ships) if (s.alive) pickCruiseWaypoint(s);
+        showBanner('🌀 5-ROUND STORM SURGE! FLEETS CHANGING COURSE!', 2.5, '#38bdf8');
+      }
+
+      // 6. End-of-Round Alien & Boss Shots (non-blocking)
+      const vs = State.vs;
+      const al = State.aliens.find(a => a.alive);
+      if (al) {
+        const tgt = State.ships.find(s => s.alive);
+        if (tgt) this.spawnProj({ kind: 'EMP_ZAP', ownerId: -1, ship: null, x: al.x, y: al.y, tx: tgt.x, ty: tgt.y, speed: 620 * vs, col: '#4ade80', blastR: 48 * vs, overIslands: true, dmg: 1 });
+      }
+      const boss = State.bosses.find(b => b.alive);
+      if (boss) {
+        const tgt = State.ships.find(s => s.alive);
+        if (tgt) this.spawnProj({ kind: 'MORTAR', ownerId: -1, ship: null, x: boss.x, y: boss.y, tx: tgt.x, ty: tgt.y, speed: 560 * vs, col: '#c084fc', blastR: 52 * vs, overIslands: true, highArc: true, dmg: 2 });
+      }
+
+      this.prepareTurn(nextPlayerIdx, true);
+    },
+
+    runAITurn(pl) {
+      if (!pl || !pl.alive) return;
+      const vs = State.vs;
+      const myShips = this.getAlivePlayerShips(pl.id);
+      if (!myShips.length) return;
+      if (pl.superCharge >= 100) this.triggerSuperPower(pl);
+
+      const enemies = State.ships.filter(s => s.alive && s.ownerId !== pl.id);
+      const tgt = enemies.find(s => s.hull < s.maxHull || isShipVisible(s)) || (enemies.length ? pick(enemies) : null);
+      if (!tgt) return;
+
+      const ship = pick(myShips);
+      pl.selectedShipId = ship.uid;
+      const avail = ship.weapons.filter(w => (Settings.fireAtWill ? ship.cdS[w] : ship.cdR[w]) <= 0);
+      pl.selectedWeapon = avail.length ? pick(avail) : 'LIVE_GUNS';
+      const tx = clamp(tgt.x + randRange(-65, 65) * vs, 30, State.worldW - 30);
+      const ty = clamp(tgt.y + randRange(-65, 65) * vs, 30, State.worldH - 30);
+      this.handleOceanAction(pl, tx, ty, null, null);
+    },
+
+    checkVictory() {
+      const alive = State.players.filter(p => p.alive);
+      if (State.players.length > 1 && alive.length <= 1) this.triggerVictory(alive[0] || State.players[0]);
+      else if (State.players.length === 1 && alive.length === 0) this.triggerVictory(null);
+    },
+
+    triggerVictory(winner) {
+      State.mode = 'VICTORY'; State.chaosTimer = 0; AudioFX.win();
+      UI.dom.vicTitle.textContent = winner ? `${winner.name} RULES THE OPEN SEAS! 🏆` : 'ARMADA LOST AT SEA!';
+      UI.dom.vicSub.textContent = `Round ${State.round} • ${State.scene.name} • ${Settings.arena}`;
+      const ranked = [...State.players].sort((a, b) => (b.alive - a.alive) || (b.shipsSunk * 50 + b.hitsLanded * 10) - (a.shipsSunk * 50 + a.hitsLanded * 10));
+      UI.dom.podiumList.innerHTML = ranked.map((p, idx) =>
+        `<div class="pod-row ${idx === 0 ? 'first' : ''}">
+          <b style="color:${p.color}">${idx + 1}. ${p.name}${p.isAI ? ' (AI)' : ''}</b>
+          <span>SHIPS:${this.getAlivePlayerShips(p.id).length} • HITS:${p.hitsLanded} • SUNK:${p.shipsSunk}</span>
+        </div>`
+      ).join('');
+      UI.dom.ovVictory.classList.add('active');
+    }
+  };
+
+  /* =========================================================================
+     10. CONTINUOUS 60 FPS SAILING, ENGAGE-ON-HIT DUELS & COLLISIONS
+     ========================================================================= */
+  function steerWaypointVessel(v, dt, speedMult, vs, avoidTerrain = true) {
+    const hullR = v.hullR || v.r || 36 * vs;
+    const fx = Math.cos(v.ang), fy = Math.sin(v.ang);
+    let desiredX = v.wpX - v.x, desiredY = v.wpY - v.y;
+    let engagedTarget = null;
+
+    // ENGAGE-ON-HIT Standoff Mini-Battle Navigation
+    if (v.engageTimer > 0 && v.engageTargetUid) {
+      engagedTarget = State.ships.find(s => s.uid === v.engageTargetUid && s.alive);
+      if (!engagedTarget) { v.engageTargetUid = null; v.engageTimer = 0; }
+      else {
+        v.engageTimer -= dt;
+        const dx = engagedTarget.x - v.x, dy = engagedTarget.y - v.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const idealMin = 250 * vs, idealMax = 350 * vs;
+        if (d > idealMax) {
+          desiredX = dx; desiredY = dy; // Sail towards struck enemy
+        } else if (d < idealMin) {
+          // Maintain safe standoff distance (do not ram!)
+          desiredX = -dx * 0.7 - dy * v.orbitDir;
+          desiredY = -dy * 0.7 + dx * v.orbitDir;
+        } else {
+          // Broadside standoff orbit!
+          desiredX = -dy * v.orbitDir;
+          desiredY = dx * v.orbitDir;
+        }
+
+        // Exchange live-fire naval deck gun bursts while in standoff range!
+        if (d <= 410 * vs) {
+          v.skirmishCd -= dt;
+          if (v.skirmishCd <= 0) {
+            v.skirmishCd = randRange(0.75, 1.15);
+            AudioFX.skirmish();
+            const tx = engagedTarget.x + randRange(-26, 26) * vs;
+            const ty = engagedTarget.y + randRange(-26, 26) * vs;
+            State.skirmishTracers.push({ sx: v.x, sy: v.y, tx, ty, t: 0, dur: 0.22, col: v.color });
+            Particles.ring(v.x, v.y, '#fef08a', 90 * vs, 0.18, 4 * vs);
+            if (Math.random() < 0.42) {
+              Game.damageShip(engagedTarget, v.ownerId, tx, ty, { dmg: 1, isSkirmish: true });
+            } else {
+              Particles.burst(tx, ty, '#bae6fd', 4, 65 * vs, 4, 2.5 * vs);
+            }
+          }
+        }
+      }
+    }
+
+    // Reached cruise waypoint or stuck -> pick a new distant open-sea waypoint
+    if (!engagedTarget) {
+      if (dist(v.x, v.y, v.wpX, v.wpY) < 95 * vs || (v.stuckT += dt) > 14.0) {
+        pickCruiseWaypoint(v);
+        desiredX = v.wpX - v.x; desiredY = v.wpY - v.y;
+      }
+    }
+
+    const dLen = Math.hypot(desiredX, desiredY) || 1;
+    let steerX = desiredX / dLen, steerY = desiredY / dLen;
+
+    // Smooth border & tangential island/base avoidance
+    const margin = hullR + 65 * vs;
+    if (v.x < margin) steerX += 2.4 * ((margin - v.x) / margin);
+    else if (v.x > State.worldW - margin) steerX -= 2.4 * ((v.x - (State.worldW - margin)) / margin);
+    if (v.y < margin) steerY += 2.4 * ((margin - v.y) / margin);
+    else if (v.y > State.worldH - margin) steerY -= 2.4 * ((v.y - (State.worldH - margin)) / margin);
+
+    if (avoidTerrain) {
+      const steerCircle = (ox, oy, obsR, look) => {
+        const dx = v.x - ox, dy = v.y - oy, minD = obsR + hullR + look;
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= minD * minD || d2 < 0.01) return;
+        const d = Math.sqrt(d2), rx = dx / d, ry = dy / d, t = (minD - d) / minD;
+        const tSign = (fx * ry - fy * rx) >= 0 ? -1 : 1;
+        steerX += (rx * 1.4 - ry * tSign * 2.2) * t * 2.2;
+        steerY += (ry * 1.4 + rx * tSign * 2.2) * t * 2.2;
+      };
+      for (const isl of State.islands) if (!isl.destroyed) steerCircle(isl.x, isl.y, isl.r, 56 * vs);
+      for (const b of State.bases) steerCircle(b.x, b.y, b.r, 52 * vs);
+    }
+
+    if (steerX * steerX + steerY * steerY > 0.0004) {
+      let diff = Math.atan2(steerY, steerX) - v.ang;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      const maxTurn = (v.turnRate || 1.2) * dt;
+      v.ang += clamp(diff, -maxTurn, maxTurn);
+    }
+
+    const step = v.speed * speedMult * dt;
+    const edgePad = hullR * 0.85;
+    v.x = clamp(v.x + Math.cos(v.ang) * step, edgePad, State.worldW - edgePad);
+    v.y = clamp(v.y + Math.sin(v.ang) * step, edgePad, State.worldH - edgePad);
+
+    if (avoidTerrain) {
+      const pushCircle = (ox, oy, obsR) => {
+        const dx = v.x - ox, dy = v.y - oy, hardR = obsR + hullR * 0.78;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < hardR * hardR && d2 > 0.0001) {
+          const d = Math.sqrt(d2);
+          v.x = clamp(ox + (dx / d) * hardR, edgePad, State.worldW - edgePad);
+          v.y = clamp(oy + (dy / d) * hardR, edgePad, State.worldH - edgePad);
+        }
+      };
+      for (const isl of State.islands) if (!isl.destroyed) pushCircle(isl.x, isl.y, isl.r);
+      for (const b of State.bases) pushCircle(b.x, b.y, b.r);
+    }
+  }
+
+  function resolveShipCollisions(vs) {
+    const ships = State.ships, n = ships.length;
+    for (let i = 0; i < n; i++) {
+      const a = ships[i]; if (!a.alive) continue;
+      for (let j = i + 1; j < n; j++) {
+        const b = ships[j]; if (!b.alive) continue;
+        const broadR = a.hullR + b.hullR + 10 * vs;
+        if (distSq(a.x, a.y, b.x, b.y) > broadR * broadR) continue;
+
+        const ca = Math.cos(a.ang), sa = Math.sin(a.ang);
+        const cb = Math.cos(b.ang), sb = Math.sin(b.ang);
+        const aOff = a.len * 0.28 * vs, aRad = a.beam * 0.48 * vs;
+        const bOff = b.len * 0.28 * vs, bRad = b.beam * 0.48 * vs;
+        const minD = aRad + bRad, minD2 = minD * minD;
+
+        let deepest = 0, hitNx = 1, hitNy = 0, hitX = (a.x + b.x) * 0.5, hitY = (a.y + b.y) * 0.5;
+        for (let ka = -1; ka <= 1; ka++) {
+          const ax = a.x + ca * aOff * ka, ay = a.y + sa * aOff * ka;
+          for (let kb = -1; kb <= 1; kb++) {
+            const bx = b.x + cb * bOff * kb, by = b.y + sb * bOff * kb;
+            const dx = bx - ax, dy = by - ay, d2 = dx * dx + dy * dy;
+            if (d2 < minD2) {
+              const d = Math.sqrt(d2) || 0.001, pen = minD - d;
+              if (pen > deepest) { deepest = pen; hitNx = dx / d; hitNy = dy / d; hitX = (ax + bx) * 0.5; hitY = (ay + by) * 0.5; }
+            }
+          }
+        }
+        if (deepest <= 0) continue;
+
+        const sep = deepest + 2.5 * vs;
+        a.x = clamp(a.x - hitNx * sep * 0.5, a.hullR, State.worldW - a.hullR);
+        a.y = clamp(a.y - hitNy * sep * 0.5, a.hullR, State.worldH - a.hullR);
+        b.x = clamp(b.x + hitNx * sep * 0.5, b.hullR, State.worldW - b.hullR);
+        b.y = clamp(b.y + hitNy * sep * 0.5, b.hullR, State.worldH - b.hullR);
+
+        if (a.collisionCd <= 0 || b.collisionCd <= 0) {
+          AudioFX.crunch();
+          Particles.burst(hitX, hitY, '#facc15', 14, 145 * vs, 0, 4 * vs);
+          addFloat(hitX, hitY - 18 * vs, '💥 COLLISION!', '#fb923c');
+          if (a.collisionCd <= 0) { a.collisionCd = 2.6; Game.damageShip(a, b.ownerId !== a.ownerId ? b.ownerId : -1, hitX, hitY, { dmg: 1 }); }
+          if (b.alive && b.collisionCd <= 0) { b.collisionCd = 2.6; Game.damageShip(b, a.ownerId !== b.ownerId ? a.ownerId : -1, hitX, hitY, { dmg: 1 }); }
+        }
+      }
+    }
+  }
+
+  let dockRefreshAcc = 0;
+
+  function update(dt) {
+    State.time += dt;
+    const vs = State.vs;
+    if (State.shake > 0) State.shake = Math.max(0, State.shake - dt * 26);
+    if (State.nukeFlash > 0) State.nukeFlash = Math.max(0, State.nukeFlash - dt * 1.4);
+    if (State.stormAnim > 0) State.stormAnim = Math.max(0, State.stormAnim - dt);
+    if (bannerTimer > 0) {
+      bannerTimer -= dt;
+      if (bannerTimer <= 0) { UI.dom.bannerBot.classList.remove('show'); UI.dom.bannerTop.classList.remove('show'); }
+    }
+
+    Particles.update(dt);
+    for (let i = State.floatTexts.length - 1; i >= 0; i--) {
+      State.floatTexts[i].y -= 34 * vs * dt;
+      if ((State.floatTexts[i].life -= dt) <= 0) State.floatTexts.splice(i, 1);
+    }
+    for (let i = State.skirmishTracers.length - 1; i >= 0; i--) {
+      State.skirmishTracers[i].t += dt;
+      if (State.skirmishTracers[i].t >= State.skirmishTracers[i].dur) State.skirmishTracers.splice(i, 1);
+    }
+
+    if (State.mode !== 'PLAYING') return;
+
+    // Chaos Mode
+    const cdMult = State.chaosTimer > 0 && Settings.fireAtWill ? 2.0 : 1.0;
+    if (State.chaosTimer > 0) {
+      State.chaosTimer = Math.max(0, State.chaosTimer - dt);
+      const sec = Math.ceil(State.chaosTimer);
+      if (sec !== State.lastChaosSec) {
+        State.lastChaosSec = sec;
+        UI.dom.chaosPill.style.display = sec > 0 ? 'inline-flex' : 'none';
+        if (sec > 0) UI.dom.chaosPill.textContent = `🌋 CHAOS ${sec}s`;
+      }
+      if (Settings.fireAtWill && (State.chaosEventCd -= dt) <= 0) {
+        State.chaosEventCd = 2.0;
+        const rx = randRange(90 * vs, State.worldW - 90 * vs), ry = randRange(90 * vs, State.worldH - 90 * vs);
+        Particles.ring(rx, ry, '#ff2e55', 220 * vs, 0.55, 10 * vs);
+        Game.resolveImpact(rx, ry, -1, 55 * vs, { dmg: 1 });
+      }
+    } else if (State.lastChaosSec !== 0) {
+      State.lastChaosSec = 0; UI.dom.chaosPill.style.display = 'none';
+    }
+
+    // Real-time timers (Fire At Will + visual shields/overdrive)
+    for (const pl of State.players) {
+      if (!pl.alive) continue;
+      if (pl.shieldTimer > 0) pl.shieldTimer = Math.max(0, pl.shieldTimer - dt);
+      if (pl.overdriveTimer > 0) pl.overdriveTimer = Math.max(0, pl.overdriveTimer - dt);
+      if (Settings.fireAtWill) {
+        if (pl.turretCdS > 0) pl.turretCdS = Math.max(0, pl.turretCdS - dt * cdMult);
+        if (pl.isAI && (pl.aiThinkCd -= dt) <= 0) {
+          pl.aiThinkCd = randRange(1.5, 2.8);
+          Game.runAITurn(pl);
+        }
+      }
+    }
+
+    // Per-base & per-turret timed EMP countdowns (active in both Turn-Based and Fire At Will)
+    let empUiDirty = false;
+    for (const b of State.bases) {
+      if (b.empTimer > 0) {
+        b.empTimer = Math.max(0, b.empTimer - dt);
+        const sec = Math.ceil(b.empTimer);
+        if (sec !== b.lastEmpSec) { b.lastEmpSec = sec; empUiDirty = true; }
+        if (b.empTimer <= 0) {
+          b.empRounds = 0; b.lastEmpSec = 0;
+          AudioFX.repair();
+          Particles.ring(b.x, b.y, '#34d399', 180 * vs, 0.45, 12 * vs);
+          addFloat(b.x, b.y - b.r, '⚡ BASE ONLINE', '#34d399');
+          empUiDirty = true;
+        }
+      }
+    }
+    for (const t of State.turrets) {
+      if (t.empTimer > 0) {
+        t.empTimer = Math.max(0, t.empTimer - dt);
+        if (t.empTimer <= 0) { t.empRounds = 0; }
+      }
+    }
+
+    if (Settings.fireAtWill) {
+      // Real-time Base Charging/Rebuilding & Turret Build/Auto-Fire
+      for (const b of State.bases) {
+        if (b.destroyed) {
+          if ((b.rebuildS -= dt) <= 0) {
+            b.destroyed = false; b.hp = b.maxHp; b.charge = 25;
+            AudioFX.repair(); addFloat(b.x, b.y - b.r, `🏝️ P${b.ownerId + 1} BASE REBUILT!`, '#34d399');
+          }
+        } else b.charge = Math.min(100, b.charge + 3.2 * dt);
+      }
+      for (const t of State.turrets) {
+        if (!t.built) {
+          if ((t.buildS -= dt) <= 0) {
+            t.built = true; t.fireS = 2.5;
+            AudioFX.build(); addFloat(t.x, t.y - t.r * 2, '🗼 TURRET ONLINE!', t.color);
+          }
+        } else if (t.empTimer > 0) {
+          t.empTimer = Math.max(0, t.empTimer - dt);
+        } else if ((t.fireS -= dt) <= 0) {
+          t.fireS = t.fireMaxS;
+          Game.fireTurretMissile(t);
+        }
+      }
+      dockRefreshAcc += dt;
+      if (dockRefreshAcc >= 0.14) { dockRefreshAcc = 0; UI.syncDock(); }
+    }
+
+    // Reveals, Flares & Zones
+    for (let i = State.reveals.length - 1; i >= 0; i--) {
+      if ((State.reveals[i].life -= dt) <= 0) { State.reveals.splice(i, 1); Gfx.fogDirty = true; }
+    }
+    if (Settings.fireAtWill) {
+      for (let i = State.flares.length - 1; i >= 0; i--) {
+        if ((State.flares[i].life -= dt) <= 0) { State.flares.splice(i, 1); Gfx.fogDirty = true; }
+      }
+      for (let i = State.buoys.length - 1; i >= 0; i--) {
+        if ((State.buoys[i].life -= dt) <= 0) State.buoys.splice(i, 1);
+      }
+    }
+    for (let i = State.zones.length - 1; i >= 0; i--) {
+      const z = State.zones[i];
+      if (Settings.fireAtWill && (z.life -= dt) <= 0) { State.zones.splice(i, 1); continue; }
+      if (Math.random() < 0.22) Particles.smokePlume(z.x + randRange(-z.r * 0.5, z.r * 0.5), z.y + randRange(-z.r * 0.5, z.r * 0.5), 0.7 * vs);
+      for (const s of State.ships) {
+        if (!s.alive || dist(s.x, s.y, z.x, z.y) > z.r) continue;
+        if (z.kind === 'CRYO') s.cryoTimer = Math.max(s.cryoTimer, 1.0);
+        else if (s.napalmCd <= 0) { s.napalmCd = 2.0; Game.damageShip(s, z.ownerId, s.x, s.y, { dmg: 1, isSkirmish: true }); }
+      }
+    }
+
+    // Ships Cruising, Cooldowns, Auto-Repair & Solid Collisions
+    const baseSpd = (State.chaosTimer > 0 ? 1.45 : 1.0) * Math.max(1.1, vs * 0.9);
+    for (const s of State.ships) {
+      if (!s.alive) continue;
+      if (s.revealT > 0) s.revealT = Math.max(0, s.revealT - dt);
+      if (s.reefCd > 0) s.reefCd = Math.max(0, s.reefCd - dt);
+      if (s.collisionCd > 0) s.collisionCd = Math.max(0, s.collisionCd - dt);
+      if (s.cryoTimer > 0) s.cryoTimer = Math.max(0, s.cryoTimer - dt);
+      if (s.napalmCd > 0) s.napalmCd = Math.max(0, s.napalmCd - dt);
+
+      // Per-ship automatic EMP timeout countdown
+      if (s.empTimer > 0) {
+        s.empTimer = Math.max(0, s.empTimer - dt);
+        const sec = Math.ceil(s.empTimer);
+        if (sec !== s.lastEmpSec) { s.lastEmpSec = sec; empUiDirty = true; }
+        if (s.empTimer <= 0) {
+          s.empRounds = 0; s.lastEmpSec = 0;
+          AudioFX.repair();
+          Particles.ring(s.x, s.y, '#34d399', 165 * vs, 0.45, 10 * vs);
+          if (isShipVisible(s)) addFloat(s.x, s.y - 20 * vs, '⚡ ONLINE', '#34d399');
+          empUiDirty = true;
+        }
+      }
+
+      if (Settings.fireAtWill) {
+        for (const w of s.weapons) if (s.cdS[w] > 0) s.cdS[w] = Math.max(0, s.cdS[w] - dt * cdMult);
+        if (s.hull < s.maxHull || s.armour < s.maxArmour) {
+          if ((s.safeSec += dt) >= 10.0) {
+            s.safeSec = 0;
+            if (s.hull < s.maxHull) s.hull++; else s.armour++;
+            AudioFX.repair();
+          }
+        }
+      }
+
+      const pl = State.players[s.ownerId];
+      const spd = baseSpd * (s.cryoTimer > 0 ? 0.45 : 1.0) * (pl && pl.overdriveTimer > 0 ? 1.35 : 1.0);
+      steerWaypointVessel(s, dt, spd, vs, true);
+
+      if (s.reefCd <= 0) {
+        for (const rf of State.reefs) {
+          if (distSq(s.x, s.y, rf.x, rf.y) <= rf.r * rf.r) {
+            s.reefCd = 4.5; AudioFX.crunch();
+            addFloat(s.x, s.y - 18 * vs, '🪸 REEF!', '#5eead4');
+            Game.damageShip(s, -1, s.x, s.y, { dmg: 1 });
+            break;
+          }
+        }
+      }
+      if (s.hull < s.maxHull && (s.smokeAcc -= dt) <= 0) {
+        s.smokeAcc = 0.20;
+        Particles.smokePlume(s.x, s.y, vs);
+      }
+    }
+    resolveShipCollisions(vs);
+
+    // Aliens & Ocean Bosses
+    for (const al of State.aliens) {
+      if (!al.alive) continue;
+      steerWaypointVessel(al, dt, 1.0, vs, false);
+      if (Settings.fireAtWill && (al.fireCd -= dt) <= 0) {
+        al.fireCd = al.kind === 'mothership' ? 3.8 : 5.0;
+        const tgt = State.ships.find(s => s.alive && dist(s.x, s.y, al.x, al.y) <= 580 * vs);
+        if (tgt) Game.spawnProj({ kind: 'EMP_ZAP', ownerId: -1, ship: null, x: al.x, y: al.y, tx: tgt.x, ty: tgt.y, speed: 620 * vs, col: '#4ade80', blastR: 48 * vs, overIslands: true, dmg: 1 });
+      }
+    }
+    for (const b of State.bosses) {
+      if (!b.alive) continue;
+      if (b.revealT > 0) b.revealT = Math.max(0, b.revealT - dt);
+      steerWaypointVessel(b, dt, 1.0, vs, true);
+    }
+
+    for (let i = State.sinkingWrecks.length - 1; i >= 0; i--) {
+      if ((State.sinkingWrecks[i].life -= dt) <= 0) State.sinkingWrecks.splice(i, 1);
+    }
+
+    // Projectiles
+    for (let i = State.projectiles.length - 1; i >= 0; i--) {
+      const p = State.projectiles[i];
+      if (p.delay > 0) { p.delay -= dt; continue; }
+
+      if (p.kind === 'RAIL_LASER') {
+        p.t += dt;
+        if (!p.resolved && p.t >= 0.08) {
+          p.resolved = true;
+          const bw = (p.orbital ? 50 : 30) * vs;
+          for (const s of State.ships) {
+            if (!s.alive || s === p.ship || (p.orbital && s.ownerId === p.ownerId)) continue;
+            if (pointToSegDist(s.x, s.y, p.sx, p.sy, p.tx, p.ty) <= s.beam * 0.7 * vs + bw * 0.5) {
+              Game.damageShip(s, p.ownerId, s.x, s.y, { pierceArmour: true, dmg: 3, attackerShip: p.ship });
+            }
+          }
+          if (p.hitBase && !p.hitBase.destroyed) Game.damageBase(p.hitBase, p.ownerId, p.tx, p.ty, 3);
+          for (const al of State.aliens) {
+            if (al.alive && pointToSegDist(al.x, al.y, p.sx, p.sy, p.tx, p.ty) <= al.r + bw * 0.5) {
+              Game.resolveImpact(al.x, al.y, p.ownerId, 38 * vs, { pierceArmour: true, dmg: 3 });
+            }
+          }
+        }
+        if (p.t >= p.dur) State.projectiles.splice(i, 1);
+        continue;
+      }
+
+      if (p.homing) {
+        const lock = State.ships.find(s => s.alive && s.ownerId !== p.ownerId && dist(s.x, s.y, p.x, p.y) <= 340 * vs);
+        if (lock) { p.tx = lock.x; p.ty = lock.y; }
+      }
+
+      p.t += dt;
+      const u = clamp(p.t / p.dur, 0, 1);
+      p.x = p.sx + (p.tx - p.sx) * u;
+      p.y = p.sy + (p.ty - p.sy) * u;
+
+      if (p.kind === 'TURRET_MSL' && Math.random() < 0.7) {
+        const lift = Math.sin(u * Math.PI) * 180 * vs;
+        Particles.add(p.x, p.y - lift, 0, -8 * vs, 4 * vs, 0.35, 1, '#94a3b8');
+      }
+
+      if (!p.overIslands && u > 0.05) {
+        if (State.islands.some(isl => !isl.destroyed && dist(p.x, p.y, isl.x, isl.y) <= isl.r * 0.88)) {
+          AudioFX.crunch();
+          Particles.burst(p.x, p.y, '#cbd5e1', 10, 120 * vs, 0, 3.6 * vs);
+          State.projectiles.splice(i, 1);
+          continue;
+        }
+      }
+
+      if (p.intercept && u > 0.06) {
+        const hitS = findShipAtPoint(p.x, p.y, 12 * vs, p.ship);
+        if (hitS) {
+          Game.resolveImpact(p.x, p.y, p.ownerId, p.blastR, { dmg: p.dmg || 2, attackerShip: p.ship });
+          State.projectiles.splice(i, 1);
+          continue;
+        }
+      }
+
+      if (u >= 1) {
+        Game.resolveImpact(p.tx, p.ty, p.ownerId, p.blastR, {
+          nuke: p.kind === 'NUKE',
+          isEmp: p.kind === 'EMP_ZAP',
+          napalm: p.kind === 'NAPALM',
+          cryo: p.kind === 'CRYO_BOMB',
+          isCryo: p.kind === 'CRYO_BOMB',
+          dmg: p.dmg || 1,
+          attackerShip: p.ship
+        });
+        State.projectiles.splice(i, 1);
+      }
+    }
+
+    // Airstrike Jets
+    for (let i = State.jets.length - 1; i >= 0; i--) {
+      const j = State.jets[i];
+      j.x += Math.cos(j.ang) * j.speed * dt;
+      j.y += Math.sin(j.ang) * j.speed * dt;
+      if (Math.random() < 0.7) Particles.add(j.x, j.y, 0, 0, 3 * vs, 0.3, 1, 'rgba(226,232,240,0.6)');
+      if (j.bombsLeft > 0 && (j.dropCd -= dt) <= 0) {
+        j.dropCd = 0.14; j.bombsLeft--;
+        Game.resolveImpact(j.x, j.y, j.ownerId, 48 * vs, { dmg: 2, attackerShip: j.ship });
+      }
+      if (dist(j.x, j.y, j.endX, j.endY) < 42 * vs) State.jets.splice(i, 1);
+    }
+
+    // Turn-Based Phase Watchdog & AI Turn Trigger (Never Stalls!)
+    if (!Settings.fireAtWill) {
+      if (State.phase === 'ANIMATING') {
+        State.animWatchdog -= dt;
+        if ((State.projectiles.length === 0 && State.jets.length === 0) || State.animWatchdog <= 0) {
+          Game.finishTurnAction();
+        }
+      } else if (State.phase === 'SELECT') {
+        const curPl = State.players[State.turnIdx];
+        if (curPl && curPl.isAI) {
+          State.aiTurnDelay -= dt;
+          if (State.aiTurnDelay <= 0) Game.runAITurn(curPl);
+        }
+      }
+    }
+
+    if (empUiDirty) UI.syncDock();
+
+    Gfx.updateFogCanvas(dt, false);
+  }
+
+  /* =========================================================================
+     11. HIGH-FPS CANVAS 2D RENDERER
+     ========================================================================= */
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  let viewW = 800, viewH = 600, camScale = 0.5, offX = 0, offY = 0;
+
+  function resizeCanvas() {
+    const stage = document.getElementById('stage');
+    if (!stage) return;
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (w < 10 || h < 10) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    viewW = w; viewH = h;
+    canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    camScale = Math.min((viewW - 4) / State.worldW, (viewH - 4) / State.worldH);
+    offX = Math.floor((viewW - State.worldW * camScale) * 0.5);
+    offY = Math.floor((viewH - State.worldH * camScale) * 0.5);
+    State.needsIdleRender = true;
+  }
+
+  function screenToWorld(sx, sy) {
+    const wx = (sx - offX) / camScale, wy = (sy - offY) / camScale;
+    if (wx < 0 || wy < 0 || wx > State.worldW || wy > State.worldH) return null;
+    return { x: wx, y: wy };
+  }
+
+  function render() {
+    const vs = State.vs;
+    ctx.fillStyle = '#020812';
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    const shakeX = State.shake > 0 ? Math.sin(State.time * 58) * State.shake : 0;
+    const shakeY = State.shake > 0 ? Math.cos(State.time * 49) * State.shake : 0;
+
+    ctx.save();
+    ctx.translate(Math.round(offX + shakeX), Math.round(offY + shakeY));
+    ctx.scale(camScale, camScale);
+
+    // 1. Pre-baked Procedural Ocean, Reefs, Craters & Intact Islands
+    ctx.drawImage(Gfx.oceanCanvas, 0, 0, State.worldW, State.worldH);
+
+    // 2. Persistent Zones
+    for (const z of State.zones) {
+      ctx.save();
+      ctx.globalAlpha = 0.34;
+      ctx.fillStyle = z.kind === 'CRYO' ? '#38bdf8' : (z.kind === 'FALLOUT' ? '#a3e635' : '#f97316');
+      ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = z.kind === 'CRYO' ? '#e0f2fe' : '#fef08a';
+      ctx.lineWidth = 3 * vs; ctx.setLineDash([12 * vs, 8 * vs]); ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3. Crates & Visible Mines
+    const propSz = 38 * vs;
+    for (const cr of State.crates) {
+      if (!cr.alive) continue;
+      const bob = Math.sin(State.time * 3.4 + cr.bob) * 3.5 * vs;
+      ctx.drawImage(Gfx.crateSprite, cr.x - propSz * 0.5, cr.y - propSz * 0.5 + bob, propSz, propSz);
+    }
+    for (const mn of State.mines) {
+      if (mn.blown || !isPointVisible(mn.x, mn.y)) continue;
+      ctx.drawImage(Gfx.mineSprite, mn.x - propSz * 0.45, mn.y - propSz * 0.45, propSz * 0.9, propSz * 0.9);
+    }
+
+    // 4. Visible Warships with Hull + Armour Bars
+    for (const s of State.ships) {
+      if (!s.alive || !isShipVisible(s)) continue;
+      const spr = Gfx.shipSprites[`${s.key}_${s.color}`];
+      if (spr) {
+        ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.ang);
+        ctx.drawImage(spr, -spr.width * vs * 0.5, -spr.height * vs * 0.5, spr.width * vs, spr.height * vs);
+        ctx.restore();
+      }
+      const pl = State.players[s.ownerId];
+      if (pl && pl.shieldTimer > 0) {
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3 * vs;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.hullR * 1.12, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (s.empTimer > 0) {
+        const arcR = s.hullR * 0.95;
+        ctx.save();
+        ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 2.4 * vs;
+        for (let k = 0; k < 3; k++) {
+          const a0 = State.time * 7 + k * 2.1;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, arcR, a0, a0 + 0.95);
+          ctx.stroke();
+        }
+        ctx.font = `bold ${Math.round(11 * vs)}px monospace`; ctx.textAlign = 'center';
+        ctx.fillStyle = '#e9d5ff';
+        ctx.fillText(`⚡ EMP ${Math.ceil(s.empTimer)}s`, s.x, s.y - s.beam * 0.8 * vs - 22 * vs);
+        ctx.restore();
+      }
+      const bw = s.len * 0.68 * vs, bh = 5 * vs;
+      const by = s.y - s.beam * 0.8 * vs - 12 * vs;
+      ctx.fillStyle = '#040a14'; ctx.fillRect(s.x - bw * 0.5 - 1, by - 1, bw + 2, bh + 5 * vs);
+      ctx.fillStyle = s.hull / s.maxHull > 0.45 ? '#34d399' : '#ff2e55';
+      ctx.fillRect(s.x - bw * 0.5, by, bw * clamp(s.hull / s.maxHull, 0, 1), bh);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(s.x - bw * 0.5, by + bh + 1, bw * clamp(s.armour / Math.max(1, s.maxArmour), 0, 1), 3 * vs);
+    }
+
+    // 5. Bosses
+    for (const b of State.bosses) {
+      if (!b.alive) continue;
+      if (Settings.fogOfWar && b.revealT <= 0 && !isPointVisible(b.x, b.y)) continue;
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.kind === 'kraken' ? State.time * 0.7 : b.ang);
+      const spr = b.kind === 'kraken' ? Gfx.krakenSprite : Gfx.ghostBossSprite;
+      ctx.drawImage(spr, -spr.width * vs * 0.5, -spr.height * vs * 0.5, spr.width * vs, spr.height * vs);
+      ctx.restore();
+    }
+
+    // 6. Fog of War
+    if (Settings.fogOfWar) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(Gfx.fogCanvas, 0, 0, State.worldW, State.worldH);
+    }
+
+    // 7. Player Island Bases (ABOVE Fog)
+    for (const b of State.bases) {
+      Gfx.drawIslandShape(ctx, b, true, State.scene);
+      ctx.save(); ctx.translate(b.x, b.y);
+      const rRing = b.r * 1.14;
+      if (b.destroyed) {
+        const prog = Settings.fireAtWill ? clamp(1 - b.rebuildS / b.rebuildMaxS, 0, 1) : clamp(1 - b.rebuildR / b.rebuildMaxR, 0, 1);
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 4.5 * vs; ctx.setLineDash([8 * vs, 5 * vs]);
+        ctx.beginPath(); ctx.arc(0, 0, rRing, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * prog); ctx.stroke();
+        ctx.setLineDash([]); ctx.restore();
+        ctx.font = `bold ${Math.round(11 * vs)}px monospace`; ctx.textAlign = 'center'; ctx.fillStyle = '#34d399';
+        const rTxt = Settings.fireAtWill ? `${Math.ceil(b.rebuildS)}s` : `${b.rebuildR}R`;
+        ctx.fillText(`🔧 REBUILD ${rTxt}`, b.x, b.y + b.r + 15 * vs);
+      } else {
+        ctx.strokeStyle = b.charge >= 100 ? '#facc15' : b.color; ctx.lineWidth = 4.5 * vs;
+        ctx.beginPath(); ctx.arc(0, 0, rRing, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * (b.charge / 100)); ctx.stroke();
+        ctx.rotate(b.turretAng);
+        ctx.fillStyle = b.dark; ctx.strokeStyle = b.color; ctx.lineWidth = 2 * vs;
+        ctx.beginPath(); ctx.arc(0, 0, b.r * 0.38, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+        ctx.font = `bold ${Math.round(11 * vs)}px monospace`; ctx.textAlign = 'center'; ctx.fillStyle = b.empTimer > 0 ? '#c084fc' : (b.charge >= 100 ? '#facc15' : b.color);
+        ctx.fillText(b.empTimer > 0 ? `⚡ EMP ${Math.ceil(b.empTimer)}s` : `P${b.ownerId + 1} ${Math.floor(b.charge)}%`, b.x, b.y + b.r + 15 * vs);
+      }
+    }
+
+    // 8. Buildable Neutral Island Highlights & Auto-Firing Island Turrets (ABOVE Fog)
+    const anyBuildMode = State.players.some(p => !p.isAI && p.turretBuildMode);
+    if (anyBuildMode) {
+      const pulse = 0.55 + 0.45 * Math.sin(State.time * 8);
+      ctx.strokeStyle = `rgba(52, 211, 153, ${pulse.toFixed(2)})`;
+      ctx.lineWidth = 5 * vs; ctx.setLineDash([12 * vs, 8 * vs]);
+      for (const isl of State.islands) {
+        if (isl.destroyed || isl.turretId) continue;
+        ctx.beginPath(); ctx.arc(isl.x, isl.y, isl.r * 1.08, 0, Math.PI * 2); ctx.stroke();
+        ctx.font = `bold ${Math.round(12 * vs)}px monospace`; ctx.textAlign = 'center'; ctx.fillStyle = '#34d399';
+        ctx.fillText('BUILD', isl.x, isl.y);
+      }
+      ctx.setLineDash([]);
+    }
+
+    for (const t of State.turrets) {
+      ctx.save(); ctx.translate(t.x, t.y);
+      if (!t.built) {
+        const prog = Settings.fireAtWill ? clamp(1 - t.buildS / t.buildMaxS, 0, 1) : clamp(1 - t.buildR / t.buildMaxR, 0, 1);
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4.5 * vs;
+        ctx.beginPath(); ctx.arc(0, 0, t.r * 1.35, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * prog); ctx.stroke();
+        ctx.fillStyle = '#facc15'; ctx.font = `bold ${Math.round(11 * vs)}px monospace`; ctx.textAlign = 'center';
+        const bTxt = Settings.fireAtWill ? `${Math.ceil(t.buildS)}s` : `${t.buildR}R`;
+        ctx.fillText(`🔧 BUILD ${bTxt}`, 0, t.r * 2.0);
+      } else {
+        // Slow Reload Gauge Ring
+        const rProg = Settings.fireAtWill ? clamp(1 - t.fireS / t.fireMaxS, 0, 1) : clamp(1 - t.fireR / t.fireMaxR, 0, 1);
+        ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 3.5 * vs;
+        ctx.beginPath(); ctx.arc(0, 0, t.r * 1.35, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = t.color; ctx.lineWidth = 3.5 * vs;
+        ctx.beginPath(); ctx.arc(0, 0, t.r * 1.35, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * rProg); ctx.stroke();
+
+        ctx.rotate(t.ang);
+        ctx.fillStyle = t.dark; ctx.strokeStyle = t.color; ctx.lineWidth = 2.5 * vs;
+        ctx.beginPath(); ctx.arc(0, 0, t.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(2 * vs, -6 * vs, t.r * 1.15, 4 * vs);
+        ctx.fillRect(2 * vs,  2 * vs, t.r * 1.15, 4 * vs);
+      }
+      ctx.restore();
+    }
+
+    // 9. Flares, Buoys & Alien UFOs (ABOVE Fog)
+    for (const fl of State.flares) {
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3 * vs;
+      ctx.beginPath(); ctx.arc(fl.x, fl.y, fl.r, 0, Math.PI * 2); ctx.stroke();
+    }
+    for (const al of State.aliens) {
+      if (!al.alive) continue;
+      ctx.save(); ctx.translate(al.x, al.y); ctx.rotate(State.time * 1.4);
+      const spr = al.kind === 'mothership' ? Gfx.ufoMotherSprite : Gfx.ufoScoutSprite;
+      ctx.drawImage(spr, -al.r, -al.r, al.r * 2, al.r * 2);
+      ctx.restore();
+    }
+
+    // 10. Live-Fire Skirmish Tracers, Particles, Projectiles & Jets
+    ctx.lineCap = 'round';
+    for (const tr of State.skirmishTracers) {
+      const u = clamp(tr.t / tr.dur, 0, 1);
+      const x1 = tr.sx + (tr.tx - tr.sx) * Math.max(0, u - 0.35);
+      const y1 = tr.sy + (tr.ty - tr.sy) * Math.max(0, u - 0.35);
+      const x2 = tr.sx + (tr.tx - tr.sx) * u;
+      const y2 = tr.sy + (tr.ty - tr.sy) * u;
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.2 * vs;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    }
+
+    for (let i = 0; i < Particles.count; i++) {
+      const k = Particles.kind[i], a = clamp(Particles.life[i] / Particles.maxLife[i], 0, 1), pr = Particles.r[i];
+      if (k === 1) { ctx.globalAlpha = a * 0.8; ctx.drawImage(Gfx.smokeSprite, Particles.x[i] - pr * 1.4, Particles.y[i] - pr * 1.4, pr * 2.8, pr * 2.8); }
+      else if (k === 3) { ctx.globalAlpha = a; ctx.strokeStyle = Particles.col[i]; ctx.lineWidth = 3 * vs * a; ctx.beginPath(); ctx.arc(Particles.x[i], Particles.y[i], pr, 0, Math.PI * 2); ctx.stroke(); }
+      else { ctx.globalAlpha = a; ctx.fillStyle = Particles.col[i]; ctx.fillRect(Particles.x[i] - pr, Particles.y[i] - pr, pr * 2, pr * 2); }
+    }
+    ctx.globalAlpha = 1;
+
+    for (const p of State.projectiles) {
+      if (p.delay > 0) continue;
+      if (p.kind === 'RAIL_LASER') {
+        const a = clamp(1 - p.t / p.dur, 0, 1);
+        ctx.save(); ctx.lineCap = 'round';
+        ctx.globalAlpha = a * 0.45; ctx.strokeStyle = p.col; ctx.lineWidth = (p.orbital ? 44 : 24) * vs * a;
+        ctx.beginPath(); ctx.moveTo(p.sx, p.sy); ctx.lineTo(p.tx, p.ty); ctx.stroke();
+        ctx.globalAlpha = a; ctx.strokeStyle = '#fff'; ctx.lineWidth = (p.orbital ? 14 : 7) * vs * a;
+        ctx.beginPath(); ctx.moveTo(p.sx, p.sy); ctx.lineTo(p.tx, p.ty); ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+      const u = clamp(p.t / p.dur, 0, 1);
+      const lift = p.highArc ? Math.sin(u * Math.PI) * (p.kind === 'NUKE' ? 280 * vs : 165 * vs) : 0;
+      if (lift > 10 * vs) {
+        ctx.fillStyle = 'rgba(0,0,0,0.38)';
+        ctx.beginPath(); ctx.ellipse(p.x, p.y, 10 * vs, 5 * vs, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = p.col;
+      ctx.beginPath(); ctx.arc(p.x, p.y - lift, (p.kind === 'NUKE' ? 12 : 6) * vs, 0, Math.PI * 2); ctx.fill();
+    }
+
+    const jetSz = 36 * vs;
+    for (const j of State.jets) {
+      const spr = Gfx.jetSprites[j.color];
+      if (!spr) continue;
+      ctx.save(); ctx.translate(j.x, j.y); ctx.rotate(j.ang);
+      ctx.drawImage(spr, -jetSz * 0.5, -jetSz * 0.5, jetSz, jetSz);
+      ctx.restore();
+    }
+
+    // 11. Aiming Reticles (Airstrike Line Preview + Blast Ring)
+    for (const ptr of State.activePointers.values()) {
+      const pl = State.players[ptr.playerId];
+      if (!pl || !pl.alive) continue;
+      const wId = pl.selectedWeapon;
+      const spec = WEAPON_SPECS[wId] || WEAPON_SPECS.LIVE_GUNS;
+      ctx.strokeStyle = pl.color; ctx.lineWidth = 2.6 * vs; ctx.setLineDash([10 * vs, 6 * vs]);
+      if (wId === 'AIRSTRIKE') {
+        const ang = dist(ptr.sx, ptr.sy, ptr.wx, ptr.wy) > 25 * vs ? Math.atan2(ptr.wy - ptr.sy, ptr.wx - ptr.sx) : 0;
+        const half = 270 * vs;
+        ctx.beginPath();
+        ctx.moveTo(ptr.wx - Math.cos(ang) * half, ptr.wy - Math.sin(ang) * half);
+        ctx.lineTo(ptr.wx + Math.cos(ang) * half, ptr.wy + Math.sin(ang) * half);
+        ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(ptr.wx, ptr.wy, spec.blastR * vs, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+
+    // 12. Flashes & Floating Callouts
+    if (State.nukeFlash > 0) {
+      ctx.fillStyle = `rgba(254, 249, 195, ${(State.nukeFlash * 0.65).toFixed(2)})`;
+      ctx.fillRect(0, 0, State.worldW, State.worldH);
+    }
+    if (State.stormAnim > 0) {
+      ctx.fillStyle = `rgba(56, 189, 248, ${(State.stormAnim * 0.14).toFixed(2)})`;
+      ctx.fillRect(0, 0, State.worldW, State.worldH);
+    }
+    if (State.chaosTimer > 0) {
+      ctx.strokeStyle = `rgba(255, 46, 85, ${(0.6 + 0.4 * Math.sin(State.time * 12)).toFixed(2)})`;
+      ctx.lineWidth = 10 * vs; ctx.strokeRect(5 * vs, 5 * vs, State.worldW - 10 * vs, State.worldH - 10 * vs);
+    }
+
+    ctx.font = `bold ${Math.round(14 * vs)}px monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const f of State.floatTexts) {
+      ctx.globalAlpha = clamp(f.life * 1.3, 0, 1);
+      ctx.fillStyle = '#030812'; ctx.fillText(f.text, f.x + 2, f.y + 2);
+      ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  /* =========================================================================
+     12. ULTRA-COMPACT PER-PLAYER UI & TABLETOP POINTER ROUTING
+     ========================================================================= */
+  const UI = {
+    dom: {},
+    init() {
+      this.dom = {
+        topDecks: document.getElementById('top-decks'),
+        bottomDecks: document.getElementById('bottom-decks'),
+        decks: [0, 1, 2, 3].map(i => document.getElementById(`deck-${i}`)),
+        modePill: document.getElementById('hud-mode'),
+        storm: document.getElementById('hud-storm'),
+        scene: document.getElementById('hud-scene'),
+        size: document.getElementById('hud-size'),
+        chaosPill: document.getElementById('hud-chaos'),
+        fps: document.getElementById('hud-fps'),
+        bannerTop: document.getElementById('banner-top'),
+        bannerBot: document.getElementById('banner-bot'),
+        ovSetup: document.getElementById('overlay-setup'),
+        ovPause: document.getElementById('overlay-pause'),
+        ovVictory: document.getElementById('overlay-victory'),
+        vicTitle: document.getElementById('vic-title'),
+        vicSub: document.getElementById('vic-sub'),
+        podiumList: document.getElementById('podium-list'),
+        btnAiHud: document.getElementById('btn-ai-hud'),
+        btnFog: document.getElementById('btn-fog'),
+        btnMute: document.getElementById('btn-mute')
+      };
+
+      const bindSeg = (id, cb) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.querySelectorAll('.seg-btn').forEach(b => b.addEventListener('click', () => {
+          el.querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('active', x === b));
+          cb(b.dataset.val);
+        }));
+      };
+      bindSeg('seg-pacing', v => { Settings.fireAtWill = (v === 'FAW'); this.syncSettingsUI(); });
+      bindSeg('pseg-pacing', v => { Settings.fireAtWill = (v === 'FAW'); this.syncSettingsUI(); this.syncAll(); });
+      bindSeg('seg-humans', v => { Settings.humans = Number(v); if (Settings.totalPlayers < Settings.humans) Settings.totalPlayers = Settings.humans; this.syncSettingsUI(); });
+      bindSeg('seg-total', v => { Settings.totalPlayers = Math.max(Settings.humans, Number(v)); this.syncSettingsUI(); });
+      bindSeg('seg-arena', v => { Settings.arena = v; this.syncSettingsUI(); });
+      bindSeg('pseg-arena', v => { Settings.arena = v; this.syncSettingsUI(); });
+      bindSeg('seg-scene', v => { Settings.scene = v; this.syncSettingsUI(); });
+      bindSeg('seg-streak', v => { Settings.streakCap = Number(v); this.syncSettingsUI(); });
+
+      const bindTog = (ids, key) => {
+        ids.forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.addEventListener('click', () => {
+            Settings[key] = !Settings[key];
+            this.syncSettingsUI();
+            if (key === 'fogOfWar') { Gfx.fogDirty = true; Gfx.updateFogCanvas(0, true); }
+            if (key === 'aiEnabled') this.applyLiveAIToggle();
+          });
+        });
+      };
+      bindTog(['tog-ai', 'ptog-ai'], 'aiEnabled');
+      bindTog(['tog-fog', 'ptog-fog'], 'fogOfWar');
+      bindTog(['tog-aliens', 'ptog-aliens'], 'aliensEnabled');
+      bindTog(['tog-bosses', 'ptog-bosses'], 'bossesEnabled');
+      bindTog(['tog-chaos', 'ptog-chaos'], 'chaosOnSink');
+      bindTog(['tog-mines'], 'minesAndCrates');
+      bindTog(['tog-storm', 'ptog-storm'], 'stormShift');
+      bindTog(['tog-bases'], 'islandBases');
+
+      document.getElementById('btn-launch').addEventListener('click', () => { AudioFX.unlock(); Game.startMatch(); });
+      document.getElementById('btn-rematch').addEventListener('click', () => { AudioFX.unlock(); Game.startMatch(); });
+      document.getElementById('btn-restart').addEventListener('click', () => { AudioFX.unlock(); Game.startMatch(); });
+
+      const openSetup = () => {
+        document.querySelectorAll('.overlay').forEach(o => o.classList.remove('active'));
+        this.dom.ovSetup.classList.add('active'); State.mode = 'SETUP'; State.needsIdleRender = true;
+      };
+      document.getElementById('btn-to-setup').addEventListener('click', openSetup);
+      document.getElementById('btn-vic-menu').addEventListener('click', openSetup);
+      document.getElementById('btn-pause').addEventListener('click', () => {
+        if (State.mode === 'PLAYING') { State.mode = 'PAUSED'; this.syncSettingsUI(); this.dom.ovPause.classList.add('active'); }
+        else if (State.mode === 'PAUSED') { this.dom.ovPause.classList.remove('active'); State.mode = 'PLAYING'; }
+      });
+      document.getElementById('btn-resume').addEventListener('click', () => { this.dom.ovPause.classList.remove('active'); State.mode = 'PLAYING'; });
+      this.dom.btnAiHud.addEventListener('click', () => { Settings.aiEnabled = !Settings.aiEnabled; this.syncSettingsUI(); this.applyLiveAIToggle(); });
+      this.dom.btnFog.addEventListener('click', () => { Settings.fogOfWar = !Settings.fogOfWar; this.syncSettingsUI(); Gfx.fogDirty = true; Gfx.updateFogCanvas(0, true); });
+      this.dom.btnMute.addEventListener('click', () => { AudioFX.muted = !AudioFX.muted; this.dom.btnMute.textContent = AudioFX.muted ? 'MUTE' : 'SFX'; });
+
+      const resolvePointerPlayer = (clientX, clientY, pointerType) => {
+        if (!Settings.fireAtWill) return State.turnIdx;
+        if (pointerType === 'mouse') {
+          const fp = State.players[State.focusedHumanId];
+          if (fp && !fp.isAI && fp.alive) return fp.id;
+        }
+        const humans = State.players.filter(p => !p.isAI && p.alive);
+        if (humans.length <= 1) return humans[0] ? humans[0].id : 0;
+        const isTop = clientY < window.innerHeight * 0.5, isLeft = clientX < window.innerWidth * 0.5;
+        if (State.players.length <= 2) {
+          const targetId = isTop ? 1 : 0;
+          return (State.players[targetId] && !State.players[targetId].isAI) ? targetId : humans[0].id;
+        }
+        const seatId = isTop ? (isLeft ? 2 : 1) : (isLeft ? 0 : 3);
+        return (State.players[seatId] && !State.players[seatId].isAI) ? seatId : humans[0].id;
+      };
+
+      const getWorld = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        return screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+      };
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); AudioFX.unlock();
+        if (State.mode !== 'PLAYING') return;
+        const pt = getWorld(e); if (!pt) return;
+        const pid = resolvePointerPlayer(e.clientX, e.clientY, e.pointerType);
+        if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+        State.activePointers.set(e.pointerId, { playerId: pid, sx: pt.x, sy: pt.y, wx: pt.x, wy: pt.y });
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const ptr = State.activePointers.get(e.pointerId);
+        if (!ptr) return;
+        const pt = getWorld(e);
+        if (pt) { ptr.wx = pt.x; ptr.wy = pt.y; }
+      }, { passive: true });
+
+      const endPtr = (e) => {
+        const ptr = State.activePointers.get(e.pointerId);
+        if (!ptr) return;
+        State.activePointers.delete(e.pointerId);
+        const pt = getWorld(e) || { x: ptr.wx, y: ptr.wy };
+        const pl = State.players[ptr.playerId];
+        if (pl && !pl.isAI) Game.handleOceanAction(pl, pt.x, pt.y, ptr.sx, ptr.sy);
+      };
+      canvas.addEventListener('pointerup', endPtr);
+      canvas.addEventListener('pointercancel', e => State.activePointers.delete(e.pointerId));
+
+      window.addEventListener('keydown', e => {
+        if (e.code === 'Escape') document.getElementById('btn-pause').click();
+        if (e.code === 'KeyF') this.dom.btnFog.click();
+      });
+      this.syncSettingsUI();
+    },
+
+    setupDeckLayout() {
+      const total = State.players.length;
+      if (this.dom.topDecks) this.dom.topDecks.classList.toggle('hidden-band', total < 2);
+      for (let i = 0; i < 4; i++) {
+        const el = this.dom.decks[i], p = State.players[i];
+        el.classList.toggle('hidden-deck', !p);
+        el.classList.toggle('ai-compact', !!(p && p.isAI));
+      }
+      requestAnimationFrame(resizeCanvas);
+    },
+
+    applyLiveAIToggle() {
+      for (const p of State.players) if (p.id >= Settings.humans) p.isAI = Settings.aiEnabled;
+      this.setupDeckLayout();
+      this.syncAll();
+    },
+
+    syncSettingsUI() {
+      const setSeg = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.val === String(val)));
+      };
+      const pVal = Settings.fireAtWill ? 'FAW' : 'TURN';
+      setSeg('seg-pacing', pVal); setSeg('pseg-pacing', pVal);
+      setSeg('seg-humans', Settings.humans); setSeg('seg-total', Settings.totalPlayers);
+      setSeg('seg-arena', Settings.arena); setSeg('pseg-arena', Settings.arena);
+      setSeg('seg-scene', Settings.scene); setSeg('seg-streak', Settings.streakCap);
+
+      const setTog = (ids, val) => ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.toggle('on', val);
+        const st = el.querySelector('strong'); if (st) st.textContent = val ? 'ON' : 'OFF';
+      });
+      setTog(['tog-ai', 'ptog-ai'], Settings.aiEnabled);
+      setTog(['tog-fog', 'ptog-fog'], Settings.fogOfWar);
+      setTog(['tog-aliens', 'ptog-aliens'], Settings.aliensEnabled);
+      setTog(['tog-bosses', 'ptog-bosses'], Settings.bossesEnabled);
+      setTog(['tog-chaos', 'ptog-chaos'], Settings.chaosOnSink);
+      setTog(['tog-mines'], Settings.minesAndCrates);
+      setTog(['tog-storm', 'ptog-storm'], Settings.stormShift);
+      setTog(['tog-bases'], Settings.islandBases);
+
+      if (this.dom.btnAiHud) this.dom.btnAiHud.textContent = Settings.aiEnabled ? 'AI:ON' : 'AI:OFF';
+      if (this.dom.btnFog) this.dom.btnFog.textContent = Settings.fogOfWar ? 'FOG:ON' : 'FOG:OFF';
+    },
+
+    syncAll() {
+      this.dom.modePill.textContent = Settings.fireAtWill ? '🔥 LIVE' : `⏳ R${State.round}`;
+      const stormIn = 5 - ((State.round - 1) % 5);
+      this.dom.storm.textContent = Settings.stormShift ? `STORM:${stormIn}R` : 'CALM';
+      this.dom.scene.textContent = State.scene.short;
+      this.dom.size.textContent = Settings.arena;
+      this.syncDock();
+    },
+
+    syncDock() {
+      for (let i = 0; i < State.players.length; i++) {
+        const p = State.players[i], deckEl = this.dom.decks[i];
+        if (!deckEl) continue;
+
+        const isAct = Settings.fireAtWill ? (p.alive && !p.isAI) : (i === State.turnIdx && p.alive);
+        const locked = !isAct || p.isAI || (!Settings.fireAtWill && State.phase !== 'SELECT');
+        const myShips = Game.getPlayerShips(p.id);
+        const aliveShips = myShips.filter(s => s.alive);
+        let hullSum = 0; for (const s of aliveShips) hullSum += s.hull;
+        const sp = SUPER_POWERS[p.superIdx % SUPER_POWERS.length];
+
+        deckEl.classList.toggle('active-turn', isAct);
+        deckEl.classList.toggle('waiting', !isAct && p.alive);
+        deckEl.classList.toggle('eliminated', !p.alive);
+        deckEl.style.borderColor = isAct ? p.color : 'rgba(148,163,184,0.24)';
+
+        const statusTxt = !p.alive ? 'OUT' : (p.isAI ? 'AI' : (Settings.fireAtWill ? 'LIVE' : (isAct ? (State.streakCount > 0 ? `×${State.streakCount + 1}` : 'YOUR TURN') : 'WAIT')));
+        deckEl.innerHTML = `
+          <div class="deck-header">
+            <div class="p-meta">
+              <span class="p-tag" style="background:${p.color}">${p.isAI ? 'AI' + (p.id + 1) : p.tag}</span>
+              <span>⛵${aliveShips.length}</span>
+              <span style="color:#94a3b8">HP:${hullSum}</span>
+              <span style="color:#facc15">H:${p.hitsLanded}</span>
+              <span style="color:#fda4af">K:${p.shipsSunk}</span>
+            </div>
+            <div class="p-badges">
+              <span class="super-bar-wrap">${sp.icon}<span class="super-fill"><i style="width:${Math.floor(p.superCharge)}%"></i></span></span>
+              <span class="turn-chip ${isAct ? 'live' : ''}" style="${isAct ? `background:${p.color}` : ''}">${statusTxt}</span>
+            </div>
+          </div>
+          <div class="deck-row deck-ships"></div>
+          <div class="deck-row deck-weapons"></div>
+        `;
+
+        if (p.isAI) continue;
+        deckEl.onclick = () => { State.focusedHumanId = p.id; };
+
+        const shipRow = deckEl.querySelector('.deck-ships');
+        const wepRow = deckEl.querySelector('.deck-weapons');
+
+        for (const s of myShips) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `ship-btn ${s.uid === p.selectedShipId ? 'selected' : ''} ${!s.alive ? 'sunk-ship' : ''}`;
+          btn.disabled = !s.alive || locked;
+          const hpPct = Math.round((s.hull / s.maxHull) * 100);
+          const armPct = Math.round((s.armour / Math.max(1, s.maxArmour)) * 100);
+          const hpCls = hpPct <= 35 ? 'low' : (hpPct <= 65 ? 'mid' : '');
+          const empTag = (s.alive && s.empTimer > 0) ? `<span class="emp-badge">⚡${Math.ceil(s.empTimer)}s</span>` : '';
+          btn.innerHTML = `
+            <div class="ship-top">
+              <span style="color:${s.alive ? p.color : '#64748b'}">${s.short}${empTag}</span>
+              <span style="color:#cbd5e1">${s.hull}+${s.armour}</span>
+            </div>
+            <div class="ship-bars">
+              <div class="hp-track"><div class="hp-fill ${hpCls}" style="width:${hpPct}%"></div></div>
+              <div class="arm-track"><div class="arm-fill" style="width:${armPct}%"></div></div>
+            </div>
+          `;
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation(); State.focusedHumanId = p.id;
+            p.selectedShipId = s.uid;
+            if (!s.weapons.includes(p.selectedWeapon)) p.selectedWeapon = 'LIVE_GUNS';
+            p.turretBuildMode = false; p.baseFireMode = false; p.activeCrateMode = null;
+            this.syncDock();
+          });
+          shipRow.appendChild(btn);
+        }
+
+        // Selected Ship's Bespoke Non-Duplicated Weapons with Visible Cooldown & Per-Ship EMP Timers
+        const selShip = myShips.find(s => s.uid === p.selectedShipId && s.alive) || aliveShips[0];
+        if (selShip) {
+          for (const wId of selShip.weapons) {
+            const spec = WEAPON_SPECS[wId];
+            const rem = Settings.fireAtWill ? (selShip.cdS[wId] || 0) : (selShip.cdR[wId] || 0);
+            const maxCd = Settings.fireAtWill ? spec.cdS : spec.cdR;
+            const pct = maxCd > 0 ? clamp((rem / maxCd) * 100, 0, 100) : 0;
+            const isEmpLocked = wId !== 'LIVE_GUNS' && selShip.empTimer > 0;
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.disabled = locked || isEmpLocked;
+            const isSel = !isEmpLocked && p.selectedWeapon === wId && !p.turretBuildMode && !p.baseFireMode && !p.activeCrateMode;
+            b.className = `act-btn ${isSel ? 'selected' : ''} ${(rem > 0 || isEmpLocked) ? 'cooling' : ''}`;
+            const cdTxt = isEmpLocked
+              ? ` <span class="cd-tag" style="color:#e9d5ff">⚡EMP ${Math.ceil(selShip.empTimer)}s</span>`
+              : (rem > 0 ? ` <span class="cd-tag">${Settings.fireAtWill ? Math.ceil(rem) + 's' : rem + 'R'}</span>` : '');
+            b.innerHTML = `${spec.icon} ${spec.label}${cdTxt}<span class="cd-bar" style="width:${pct.toFixed(0)}%"></span>`;
+            b.addEventListener('click', (e) => {
+              e.stopPropagation(); State.focusedHumanId = p.id;
+              if (isEmpLocked) {
+                showBanner(`⚡ ${selShip.name.toUpperCase()} EMP LOCKED (${Math.ceil(selShip.empTimer)}s)!`, 1.6, '#c084fc');
+                return;
+              }
+              if (rem > 0) {
+                showBanner(`⏳ ${spec.label} RELOADING (${Settings.fireAtWill ? Math.ceil(rem) + 's' : rem + 'R'} LEFT)`, 1.6, '#facc15');
+                return;
+              }
+              p.selectedWeapon = wId; p.turretBuildMode = false; p.baseFireMode = false; p.activeCrateMode = null;
+              this.syncDock();
+            });
+            wepRow.appendChild(b);
+          }
+        }
+
+        // Shared Tactical Buttons (Turret, Base, Super, Crates)
+        const tRem = Settings.fireAtWill ? p.turretCdS : p.turretCdR;
+        const tBtn = document.createElement('button');
+        tBtn.type = 'button'; tBtn.disabled = locked;
+        tBtn.className = `act-btn ${p.turretBuildMode ? 'turret-on' : ''} ${tRem > 0 ? 'cooling' : ''}`;
+        tBtn.innerHTML = `🗼 TURRET${tRem > 0 ? ` <span class="cd-tag">${Settings.fireAtWill ? Math.ceil(tRem) + 's' : tRem + 'R'}</span>` : ''}`;
+        tBtn.addEventListener('click', (e) => {
+          e.stopPropagation(); State.focusedHumanId = p.id;
+          if (tRem > 0) { showBanner(`⏳ TURRET COOLDOWN (${Settings.fireAtWill ? Math.ceil(tRem) + 's' : tRem + 'R'})`, 1.5, '#facc15'); return; }
+          p.turretBuildMode = !p.turretBuildMode; p.baseFireMode = false; p.activeCrateMode = null;
+          this.syncDock();
+        });
+        wepRow.appendChild(tBtn);
+
+        const myBase = Game.getPlayerBase(p.id);
+        if (myBase) {
+          const bEmp = myBase.empTimer > 0;
+          const bRdy = !myBase.destroyed && !bEmp && myBase.charge >= 100;
+          const bBtn = document.createElement('button');
+          bBtn.type = 'button'; bBtn.disabled = locked || !bRdy;
+          bBtn.className = `act-btn ${bRdy ? 'base-rdy' : ''} ${bEmp ? 'cooling' : ''} ${p.baseFireMode ? 'selected' : ''}`;
+          bBtn.textContent = myBase.destroyed
+            ? `🔧 ${Settings.fireAtWill ? Math.ceil(myBase.rebuildS) + 's' : myBase.rebuildR + 'R'}`
+            : (bEmp ? `⚡EMP ${Math.ceil(myBase.empTimer)}s` : (bRdy ? '🏝️ BASE×8' : `🏝️ ${Math.floor(myBase.charge)}%`));
+          bBtn.addEventListener('click', (e) => {
+            e.stopPropagation(); State.focusedHumanId = p.id;
+            p.baseFireMode = !p.baseFireMode; p.turretBuildMode = false; p.activeCrateMode = null;
+            this.syncDock();
+          });
+          wepRow.appendChild(bBtn);
+        }
+
+        const sBtn = document.createElement('button');
+        sBtn.type = 'button'; sBtn.disabled = locked || p.superCharge < 100;
+        sBtn.className = `act-btn ${p.superCharge >= 100 ? 'super-rdy' : ''}`;
+        sBtn.textContent = `⭐ ${Math.floor(p.superCharge)}%`;
+        sBtn.addEventListener('click', (e) => {
+          e.stopPropagation(); State.focusedHumanId = p.id;
+          Game.triggerSuperPower(p);
+        });
+        wepRow.appendChild(sBtn);
+
+        for (const pk of p.powerups) {
+          const spc = CRATE_SPECS[pk]; if (!spc) continue;
+          const pb = document.createElement('button');
+          pb.type = 'button'; pb.disabled = locked;
+          pb.className = `act-btn powerup ${p.activeCrateMode === pk ? 'selected' : ''}`;
+          pb.textContent = `${spc.icon} ${spc.label}`;
+          pb.addEventListener('click', (e) => {
+            e.stopPropagation(); State.focusedHumanId = p.id;
+            Game.useCratePowerup(p, pk);
+          });
+          wepRow.appendChild(pb);
+        }
+      }
+    }
+  };
+
+  /* =========================================================================
+     13. BOOTSTRAP & MAIN LOOP
+     ========================================================================= */
+  let lastTs = 0, fpsFrames = 0, fpsAccum = 0;
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000 || 0.016));
+    lastTs = ts;
+
+    if (State.mode === 'SETUP' || State.mode === 'PAUSED') {
+      if (State.needsIdleRender) { State.needsIdleRender = false; render(); }
+      return;
+    }
+
+    fpsFrames++; fpsAccum += dt;
+    if (fpsAccum >= 0.5) {
+      if (UI.dom.fps) UI.dom.fps.textContent = `${Math.round(fpsFrames / fpsAccum)} FPS`;
+      fpsFrames = 0; fpsAccum = 0;
+    }
+
+    update(dt);
+    render();
+  }
+
+  function boot() {
+    Gfx.init();
+    UI.init();
+    const dims = computeScreenFitWorldDims(ARENA_PRESETS.MASSIVE);
+    State.worldW = dims.w; State.worldH = dims.h; State.vs = dims.vs;
+    resizeCanvas();
+    Gfx.bakeOcean(State.worldW, State.worldH);
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
+    const stage = document.getElementById('stage');
+    if (stage && typeof ResizeObserver !== 'undefined') new ResizeObserver(resizeCanvas).observe(stage);
+    lastTs = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  if (document.readyState === 'complete') boot();
+  else window.addEventListener('load', boot);
+})();
+</script>
+</body>
+</html>
