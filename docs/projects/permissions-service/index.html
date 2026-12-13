@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 
-<head>
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload" data-no-instant defer></script>
   <title>
   Permissions Application Suite · Mark Cooper
 </title>
@@ -32,7 +32,7 @@ The Permissions Admin serves as the modular, responsive frontend interface, enab
 	<meta name="twitter:description" content="The Permissions Application Suite is a cutting-edge solution that enables efficient and scalable permission, directory group, and management group handling in modern enterprise systems. It consists of two complementary components, the Permissions Admin and the Permissions Service, combined with a focus on leveraging Angular, React design principles, and TypeScript. This suite provides an advanced framework for handling complex workflows, ensuring precise access control and improving developer efficiency.
 Overview of Permissions Application Suite Link to heading The Permissions Admin serves as the modular, responsive frontend interface, enabling administrators to manage permissions dynamically through an interactive and user-friendly Angular-based interface. It empowers enterprise teams to configure roles and groups intuitively.">
 
-<meta property="og:url" content="https://mdcooper-mc.github.io/projects/permissions-service/">
+<meta property="og:url" content="http://localhost:1313/projects/permissions-service/">
 	<meta property="og:site_name" content="Mark Cooper">
 	<meta property="og:title" content="Permissions Application Suite">
 	<meta property="og:description" content="The Permissions Application Suite is a cutting-edge solution that enables efficient and scalable permission, directory group, and management group handling in modern enterprise systems. It consists of two complementary components, the Permissions Admin and the Permissions Service, combined with a focus on leveraging Angular, React design principles, and TypeScript. This suite provides an advanced framework for handling complex workflows, ensuring precise access control and improving developer efficiency.
@@ -51,7 +51,7 @@ Overview of Permissions Application Suite Link to heading The Permissions Admin 
 
 
 
-<link rel="canonical" href="https://mdcooper-mc.github.io/projects/permissions-service/">
+<link rel="canonical" href="http://localhost:1313/projects/permissions-service/">
 
 
 <link rel="preload" href="/fonts/fa-brands-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -61,7 +61,7 @@ Overview of Permissions Application Suite Link to heading The Permissions Admin 
 
   
   
-  <link rel="stylesheet" href="/css/coder.min.93bb7bae61530330efdd59944e5685127287cde4d4ba6837ae7f7dda27109818.css" integrity="sha256-k7t7rmFTAzDv3VmUTlaFEnKHzeTUumg3rn992icQmBg=" crossorigin="anonymous" media="screen" />
+  <link rel="stylesheet" href="/css/coder.css" media="screen">
 
 
 
@@ -71,7 +71,7 @@ Overview of Permissions Application Suite Link to heading The Permissions Admin 
   
     
     
-    <link rel="stylesheet" href="/css/coder-dark.min.ad48f476275974885bdc03d5251e3cdbe1678c54a63ff772376b0ed2adc468dd.css" integrity="sha256-rUj0didZdIhb3APVJR482&#43;FnjFSmP/dyN2sO0q3EaN0=" crossorigin="anonymous" media="screen" />
+    <link rel="stylesheet" href="/css/coder-dark.css" media="screen">
   
 
 
@@ -242,6 +242,45 @@ Overview of Permissions Application Suite Link to heading The Permissions Admin 
     background: rgba(128, 128, 128, 0.15);
   }
 
+  .games-tabs {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.6rem 1.25rem 0;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+  }
+
+  .games-tab {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: inherit;
+    font-size: 0.95rem;
+    font-weight: 500;
+    padding: 0.45rem 0.75rem;
+    cursor: pointer;
+    opacity: 0.65;
+    transition: opacity 0.15s ease, border-color 0.15s ease;
+  }
+
+  .games-tab:hover {
+    opacity: 0.9;
+  }
+
+  .games-tab.is-active {
+    opacity: 1;
+    font-weight: 600;
+    border-bottom-color: currentColor;
+  }
+
+  .games-tab-panel {
+    display: none;
+    overflow-y: auto;
+  }
+
+  .games-tab-panel.is-active {
+    display: block;
+  }
+
   .games-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
@@ -329,7 +368,12 @@ Overview of Permissions Application Suite Link to heading The Permissions Admin 
       </h2>
       <button type="button" class="games-modal-close" id="gamesModalClose" aria-label="Close Games">&times;</button>
     </div>
-    <p style="margin: 0 1.25rem 0.75rem; font-size: 0.85rem; opacity: 0.75;">Best played on a tablet device.</p>
+    <div class="games-tabs" role="tablist">
+      <button type="button" class="games-tab is-active" data-games-tab="games" role="tab" aria-selected="true">Games</button>
+      <button type="button" class="games-tab" data-games-tab="retro" role="tab" aria-selected="false">Retro</button>
+    </div>
+    <p style="margin: 0.65rem 1.25rem 0; font-size: 0.85rem; opacity: 0.75;">Best played on a tablet device.</p>
+    <div class="games-tab-panel is-active" data-games-panel="games" role="tabpanel">
     <div class="games-grid">
       
       
@@ -622,6 +666,49 @@ Overview of Permissions Application Suite Link to heading The Permissions Admin 
       </a>
       
     </div>
+    </div>
+    <div class="games-tab-panel" data-games-panel="retro" role="tabpanel">
+    <div class="games-grid">
+      
+      
+      <a
+        class="game-card"
+        href="/games/retro/lemmings.html"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <img
+          class="game-card-img"
+          src="/games/retro/lemmings.html.jpg"
+          alt="Lemmings"
+          loading="lazy"
+        >
+        <div class="game-card-body">
+          <span class="game-card-title">Lemmings</span>
+          <span class="game-card-play" aria-hidden="true">&#8599;</span>
+        </div>
+      </a>
+      
+      <a
+        class="game-card"
+        href="/games/retro/swiv.html"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <img
+          class="game-card-img"
+          src="/games/retro/swiv.html.jpg"
+          alt="SWIV"
+          loading="lazy"
+        >
+        <div class="game-card-body">
+          <span class="game-card-title">SWIV</span>
+          <span class="game-card-play" aria-hidden="true">&#8599;</span>
+        </div>
+      </a>
+      
+    </div>
+    </div>
   </div>
 </div>
 
@@ -650,6 +737,22 @@ Overview of Permissions Application Suite Link to heading The Permissions Admin 
         closeModal();
       }
     });
+
+    var tabs = backdrop.querySelectorAll("[data-games-tab]");
+    var panels = backdrop.querySelectorAll("[data-games-panel]");
+    tabs.forEach(function(tab) {
+      tab.addEventListener("click", function() {
+        var target = tab.getAttribute("data-games-tab");
+        tabs.forEach(function(t) {
+          var active = t === tab;
+          t.classList.toggle("is-active", active);
+          t.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        panels.forEach(function(p) {
+          p.classList.toggle("is-active", p.getAttribute("data-games-panel") === target);
+        });
+      });
+    });
   })();
 </script>
 
@@ -657,7 +760,7 @@ Overview of Permissions Application Suite Link to heading The Permissions Admin 
     <nav class="navigation">
   <section class="container">
     
-    <a class="navigation-title" href="https://mdcooper-mc.github.io/">
+    <a class="navigation-title" href="http://localhost:1313/">
       Mark Cooper
     </a>
     
@@ -703,7 +806,7 @@ Overview of Permissions Application Suite Link to heading The Permissions Admin 
   <article>
     <header>
       <h1 class="title">
-        <a class="title-link" href="https://mdcooper-mc.github.io/projects/permissions-service/">
+        <a class="title-link" href="http://localhost:1313/projects/permissions-service/">
           Permissions Application Suite
         </a>
       </h1>
@@ -856,7 +959,7 @@ Overview of Permissions Application Suite Link to heading The Permissions Admin 
 
   
   
-  <script src="/js/coder.min.6ae284be93d2d19dad1f02b0039508d9aab3180a12a06dcc71b0b0ef7825a317.js" integrity="sha256-auKEvpPS0Z2tHwKwA5UI2aqzGAoSoG3McbCw73gloxc="></script>
+  <script src="/js/coder.js"></script>
   
 
   

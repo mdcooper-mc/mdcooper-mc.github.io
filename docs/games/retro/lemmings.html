@@ -1,0 +1,3506 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>LEMMINGS (1991) // Modern HD Pixel-Mask Edition</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: #060911;
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: radial-gradient(circle at 50% 25%, #111b33 0%, #050810 100%);
+      overflow: hidden;
+    }
+
+    /* Top Compact Dirty-Checked Status Strip */
+    #top-hud {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: max(6px, env(safe-area-inset-top, 6px)) 12px 6px 12px;
+      background: rgba(9, 13, 24, 0.92);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+      z-index: 15;
+      font-variant-numeric: tabular-nums;
+      flex-wrap: wrap;
+    }
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .level-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #6ee7b7;
+    }
+    .level-badge .tier {
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #10b981;
+      color: #04100b;
+      font-size: 10px;
+      text-transform: uppercase;
+    }
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      font-size: 12px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+    .stat-pill .lbl {
+      font-size: 10px;
+      color: #94a3b8;
+      letter-spacing: 0.06em;
+    }
+    .stat-pill .val { color: #f8fafc; font-weight: 800; }
+    .stat-pill.good .val { color: #34d399; }
+    .stat-pill.warn .val { color: #facc15; }
+    .stat-pill.danger .val { color: #fb7185; }
+
+    .hover-pill {
+      min-width: 120px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(14, 165, 233, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 11px;
+      font-weight: 800;
+      color: #7dd3fc;
+      text-align: center;
+      letter-spacing: 0.04em;
+    }
+
+    .top-btn {
+      padding: 5px 9px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      color: #f1f5f9;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .top-btn:hover { border-color: #38bdf8; color: #38bdf8; }
+    .top-btn.active { background: #34d399; color: #04100b; border-color: #a7f3d0; }
+    .top-btn:active { transform: scale(0.96); }
+
+    /* Main Playfield Stage */
+    #stage-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #04070e;
+    }
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    #gameCanvas.retro-px {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    #scanlines {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.22) 3px,
+        rgba(0, 0, 0, 0.22) 4px
+      );
+      opacity: 0.48;
+    }
+    #scanlines.off { display: none; }
+
+    /* Edge Pan Buttons for Effortless Tablet & Mouse Scrolling */
+    .pan-edge {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 12;
+      width: 34px;
+      height: 68px;
+      border-radius: 10px;
+      background: rgba(9, 13, 24, 0.56);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #cbd5e1;
+      font-size: 16px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+    }
+    .pan-edge:hover, .pan-edge.pressed {
+      background: rgba(16, 185, 129, 0.35);
+      border-color: #34d399;
+      color: #fff;
+    }
+    #panLeftBtn { left: 8px; }
+    #panRightBtn { right: 8px; }
+
+    /* Bottom Modern Arcpan1p Skill Dock & Live Minimap */
+    #skill-dock {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px max(7px, env(safe-area-inset-bottom, 7px)) 10px;
+      background: linear-gradient(180deg, #111827 0%, #090d16 100%);
+      border-top: 2px solid #263248;
+      z-index: 15;
+      overflow-x: auto;
+      touch-action: pan-x;
+    }
+    .dock-cluster {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .skill-btn {
+      position: relative;
+      width: clamp(50px, 6.2vw, 66px);
+      height: clamp(56px, 7.6vh, 68px);
+      border-radius: 10px;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border: 2px solid #334155;
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px;
+      cursor: pointer;
+      font-family: inherit;
+      flex-shrink: 0;
+      transition: transform 0.08s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    .skill-btn:hover { border-color: #64748b; }
+    .skill-btn:active { transform: scale(0.94); }
+    .skill-btn.selected {
+      border-color: #ffffff;
+      background: linear-gradient(180deg, #065f46 0%, #064e3b 100%);
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.55), inset 0 0 0 1px #34d399;
+    }
+    .skill-btn.empty {
+      opacity: 0.4;
+      border-color: #1e293b;
+    }
+    .skill-btn.danger-btn {
+      background: linear-gradient(180deg, #450a0a 0%, #1c070a 100%);
+      border-color: #991b1b;
+    }
+    .skill-btn.danger-btn.armed {
+      background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+      border-color: #fef08a;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.7);
+    }
+    .skill-key {
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      font-size: 9px;
+      font-weight: 800;
+      color: #94a3b8;
+    }
+    .skill-count {
+      font-size: 13px;
+      font-weight: 900;
+      color: #facc15;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .skill-icon {
+      width: 22px;
+      height: 22px;
+      display: block;
+    }
+    .skill-name {
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+      line-height: 1;
+    }
+
+    /* Rate Control Pair */
+    .rate-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      width: 58px;
+      height: clamp(56px, 7.6vh, 68px);
+      padding: 4px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      flex-shrink: 0;
+    }
+    .rate-label { font-size: 8.5px; font-weight: 800; color: #94a3b8; letter-spacing: 0.05em; }
+    .rate-val { font-size: 15px; font-weight: 900; color: #38bdf8; line-height: 1; }
+    .rate-btns { display: flex; gap: 3px; width: 100%; }
+    .rate-mini {
+      flex: 1;
+      height: 20px;
+      border-radius: 5px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .rate-mini:active { background: #38bdf8; color: #04070f; }
+
+    /* Live Interactive Minimap */
+    #minimap-wrap {
+      position: relative;
+      flex-shrink: 0;
+      width: clamp(148px, 20vw, 224px);
+      height: clamp(54px, 7.2vh, 66px);
+      border-radius: 8px;
+      border: 2px solid #334155;
+      background: #04070e;
+      overflow: hidden;
+      cursor: pointer;
+      touch-action: none;
+    }
+    #minimapCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .minimap-tag {
+      position: absolute;
+      bottom: 2px;
+      right: 4px;
+      font-size: 8px;
+      font-weight: 800;
+      color: rgba(148, 163, 184, 0.75);
+      pointer-events: none;
+      letter-spacing: 0.06em;
+    }
+
+    /* Non-Blocking 4-Overlay Neo-Arcade Contract */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(4, 7, 15, 0.66);
+      backdrop-filter: blur(8px);
+      text-align: center;
+    }
+    .overlay.hidden {
+      display: none !important;
+      pointer-events: none !important;
+    }
+    .panel {
+      width: min(94vw, 600px);
+      background: linear-gradient(180deg, rgba(16, 23, 42, 0.95) 0%, rgba(8, 12, 24, 0.98) 100%);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 20px 24px;
+    }
+    .tag-line {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      color: #34d399;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    h1 {
+      font-size: clamp(34px, 6vw, 52px);
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      background: linear-gradient(180deg, #a7f3d0 0%, #10b981 45%, #38bdf8 55%, #facc15 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 12px rgba(16, 185, 129, 0.3));
+      margin-bottom: 4px;
+    }
+    h2 {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #34d399;
+      margin-bottom: 10px;
+    }
+    .subtitle {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 14px;
+    }
+    .option-group {
+      margin-bottom: 12px;
+      text-align: left;
+    }
+    .option-label {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      color: #94a3b8;
+      letter-spacing: 0.1em;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    @media (max-width: 560px) {
+      .level-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .lvl-card {
+      padding: 7px 6px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(100, 116, 139, 0.4);
+      color: #e2e8f0;
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .lvl-card.active {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: #34d399;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.3);
+    }
+    .lvl-card .l-tier {
+      font-size: 9px;
+      font-weight: 800;
+      color: #facc15;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+    }
+    .lvl-card .l-name {
+      font-size: 11px;
+      font-weight: 700;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .seg-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .seg-btn {
+      flex: 1 1 auto;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      color: #cbd5e1;
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid rgba(100, 116, 139, 0.45);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      color: #04100b;
+      background: #34d399;
+      border-color: #a7f3d0;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .btn-primary {
+      padding: 12px 26px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #04100b;
+      background: linear-gradient(180deg, #6ee7b7 0%, #10b981 100%);
+      border: 1px solid #d1fae5;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.38);
+    }
+    .btn-secondary {
+      padding: 11px 18px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #f1f5f9;
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .btn-primary:active, .btn-secondary:active { transform: scale(0.97); }
+
+    .modal-body {
+      max-height: 58dvh;
+      overflow-y: auto;
+      touch-action: pan-y;
+      text-align: left;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #e2e8f0;
+      padding-right: 4px;
+    }
+    .legend-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    @media (max-width: 560px) { .legend-grid { grid-template-columns: 1fr; } }
+    .legend-card {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(100, 116, 139, 0.35);
+      border-radius: 10px;
+      padding: 9px;
+    }
+    .legend-card strong { color: #34d399; display: block; margin-bottom: 2px; }
+
+    .result-bar-wrap {
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      overflow: hidden;
+      position: relative;
+      margin: 10px 0 14px;
+    }
+    .result-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+      width: 0%;
+      transition: width 0.5s ease;
+    }
+    .result-bar-req {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #facc15;
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .stat-box {
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid rgba(100, 116, 139, 0.35);
+      border-radius: 10px;
+      padding: 8px;
+    }
+    .stat-box span { display: block; font-size: 9.5px; color: #94a3b8; letter-spacing: 0.06em; }
+    .stat-box strong { font-size: 18px; color: #facc15; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Top Compact Dirty-Checked HUD -->
+    <header id="top-hud">
+      <div class="hud-group">
+        <div class="level-badge">
+          <span id="hudTier" class="tier">FUN</span>
+          <span id="hudLevelName">1. JUST DIG!</span>
+        </div>
+        <div class="stat-pill"><span class="lbl">OUT</span><span id="hudOut" class="val">0</span></div>
+        <div id="hudInPill" class="stat-pill"><span class="lbl">IN</span><span id="hudIn" class="val">0%</span></div>
+        <div id="hudTimePill" class="stat-pill"><span class="lbl">TIME</span><span id="hudTime" class="val">04:00</span></div>
+      </div>
+
+      <div class="hud-group">
+        <div id="hudHover" class="hover-pill">SELECT A SKILL</div>
+        <button id="hudSpeedBtn" class="top-btn" type="button">1×</button>
+        <button id="hudMusicBtn" class="top-btn active" type="button">MUSIC: ON</button>
+        <button id="hudAudioBtn" class="top-btn active" type="button">SFX: ON</button>
+        <button id="hudRestartBtn" class="top-btn" type="button">RETRY</button>
+        <button id="hudPauseBtn" class="top-btn" type="button">PAUSE</button>
+      </div>
+    </header>
+
+    <!-- Playfield Stage -->
+    <main id="stage-wrap">
+      <canvas id="gameCanvas" tabindex="0"></canvas>
+      <div id="scanlines" class="off"></div>
+      <button id="panLeftBtn" class="pan-edge" type="button" aria-label="Pan Left">&#9664;</button>
+      <button id="panRightBtn" class="pan-edge" type="button" aria-label="Pan Right">&#9654;</button>
+    </main>
+
+    <!-- Modernised Bottom Arcpan1p Skill Bar & Interactive Minimap -->
+    <footer id="skill-dock">
+      <div class="dock-cluster">
+        <div class="rate-box">
+          <span class="rate-label">RATE</span>
+          <span id="hudRate" class="rate-val">50</span>
+          <div class="rate-btns">
+            <button id="rateDownBtn" class="rate-mini" type="button">&minus;</button>
+            <button id="rateUpBtn" class="rate-mini" type="button">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="skillButtonsRow" class="dock-cluster"></div>
+
+      <div class="dock-cluster">
+        <button id="nukeBtn" class="skill-btn danger-btn" type="button" title="Double-click or press F12 to Nuke all Lemmings">
+          <span class="skill-key">F12</span>
+          <span class="skill-count" style="color:#fda4af">&#9762;</span>
+          <svg class="skill-icon" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="3" fill="#facc15"/>
+            <path d="M12 3a9 9 0 0 1 7.8 4.5l-4.5 2.6A3.8 3.8 0 0 0 12 8.2V3zM4.2 7.5A9 9 0 0 1 12 3v5.2a3.8 3.8 0 0 0-3.3 1.9L4.2 7.5zM12 21a9 9 0 0 1-7.8-4.5l4.5-2.6a3.8 3.8 0 0 0 6.6 0l4.5 2.6A9 9 0 0 1 12 21z" fill="#ef4444"/>
+          </svg>
+          <span id="nukeStatus" class="skill-name">NUKE</span>
+        </button>
+      </div>
+
+      <div id="minimap-wrap" title="Click or drag to pan camera">
+        <canvas id="minimapCanvas" width="224" height="66"></canvas>
+        <span class="minimap-tag">MINIMAP</span>
+      </div>
+    </footer>
+
+    <!-- 1. Start / Mission Select Overlay -->
+    <div id="start-overlay" class="overlay">
+      <div class="panel">
+        <div class="tag-line">DMA DESIGN &bull; KRISALIS // MODERN HD REMASTER</div>
+        <h1>LEMMINGS</h1>
+        <p class="subtitle">50 Hz Pixel-Mask Terrain &bull; 3× HD Parallax Biomes &bull; 48 kHz Studio Synth</p>
+
+        <div class="option-group">
+          <span class="option-label">Select Mission (Fun &rarr; Tricky &rarr; Taxing &rarr; Mayhem &rarr; Special)</span>
+          <div id="startLevelGrid" class="level-grid"></div>
+        </div>
+
+        <div class="option-group">
+          <span class="option-label">Display &amp; Audio</span>
+          <div class="seg-row">
+            <button id="optVisualBtn" class="seg-btn active" type="button">STYLE: HD REMASTER</button>
+            <button id="optCrtBtn" class="seg-btn" type="button">CRT: OFF</button>
+            <button id="optMusicBtn" class="seg-btn active" type="button">MUSIC: ON</button>
+            <button id="optAudioBtn" class="seg-btn active" type="button">SFX: ON</button>
+          </div>
+        </div>
+
+        <div class="cta-row">
+          <button id="startBtn" class="btn-primary" type="button">LET&apos;S GO!</button>
+          <button id="openLegendBtn" class="btn-secondary" type="button">SKILLS &amp; CONTROLS</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Pause / Settings Overlay -->
+    <div id="pause-overlay" class="overlay hidden">
+      <div class="panel">
+        <h2>MISSION PAUSED</h2>
+        <p id="pauseLevelInfo" class="subtitle">FUN // 1. JUST DIG!</p>
+        <div class="option-group">
+          <span class="option-label">Live Settings</span>
+          <div class="seg-row">
+            <button id="pauseVisualBtn" class="seg-btn active" type="button">STYLE: HD REMASTER</button>
+            <button id="pauseCrtBtn" class="seg-btn" type="button">CRT: OFF</button>
+            <button id="pauseMusicBtn" class="seg-btn active" type="button">MUSIC: ON</button>
+            <button id="pauseAudioBtn" class="seg-btn active" type="button">SFX: ON</button>
+          </div>
+        </div>
+        <div class="cta-row">
+          <button id="resumeBtn" class="btn-primary" type="button">RESUME [SPACE]</button>
+          <button id="restartBtn" class="btn-secondary" type="button">RESTART LEVEL</button>
+          <button id="pauseLegendBtn" class="btn-secondary" type="button">SKILLS</button>
+          <button id="mainMenuBtn" class="btn-secondary" type="button">LEVEL SELECT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Victory / Mission Failed Overlay -->
+    <div id="victory-overlay" class="overlay hidden">
+      <div class="panel">
+        <div id="victoryTag" class="tag-line">MISSION REPORT</div>
+        <h2 id="victoryTitle">YIPPEE! LEVEL CLEARED</h2>
+        <p id="victorySubtitle" class="subtitle">Outstanding leadership!</p>
+        <div class="result-bar-wrap">
+          <div id="resultBarFill" class="result-bar-fill"></div>
+          <div id="resultBarReq" class="result-bar-req"></div>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-box"><span>RESCUED</span><strong id="statRescued">100%</strong></div>
+          <div class="stat-box"><span>REQUIRED</span><strong id="statRequired">60%</strong></div>
+          <div class="stat-box"><span>TIME LEFT</span><strong id="statTimeLeft">03:12</strong></div>
+        </div>
+        <div class="cta-row">
+          <button id="nextLevelBtn" class="btn-primary" type="button">NEXT MISSION</button>
+          <button id="retryLevelBtn" class="btn-secondary" type="button">RETRY LEVEL</button>
+          <button id="victoryMenuBtn" class="btn-secondary" type="button">LEVEL SELECT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Legend / Skills & Controls Modal -->
+    <div id="legend-overlay" class="overlay hidden">
+      <div class="panel">
+        <h2>THE 8 CLASSIC SKILLS &amp; CONTROLS</h2>
+        <div class="modal-body">
+          <div class="legend-grid">
+            <div class="legend-card">
+              <strong>1. Climber &amp; 2. Floater</strong>
+              Permanent upgrades! <b>Climbers</b> scale vertical walls. <b>Floaters</b> deploy a striped umbrella to survive lethal drops (&ge; 63 px).
+            </div>
+            <div class="legend-card">
+              <strong>3. Bomber &amp; 4. Blocker</strong>
+              <b>Bombers</b> count down 5&hellip;1 and blast an oval crater through non-steel terrain. <b>Blockers</b> turn other Lemmings around.
+            </div>
+            <div class="legend-card">
+              <strong>5. Builder (12 Steps)</strong>
+              Builds a 12-brick diagonal staircase upward (previewed on hover!). Plays a <i>&ldquo;chink!&rdquo;</i> warning on the final 3 bricks.
+            </div>
+            <div class="legend-card">
+              <strong>6. Basher, 7. Miner &amp; 8. Digger</strong>
+              Carve horizontal tunnels, 2:1 diagonal shafts, or straight vertical pits. Indestructible <b>Steel</b> stops tools with a metallic <i>&ldquo;ting!&rdquo;</i>.
+            </div>
+          </div>
+          <div class="legend-card" style="margin-top: 8px;">
+            <strong>Desktop &amp; Tablet Controls</strong>
+            Tap/Click a skill (or press <b>1&ndash;8</b>), then click any Lemming. Hold <b>Shift</b> or <b>Right-Click</b> to target Walkers only. Drag the playfield, scrub the <b>Minimap</b>, or press <b>A/D</b> or <b>Arrows</b> to pan. Press <b>F</b> for 2&times;/4&times; Fast-Forward, <b>Space/P</b> to Pause, and double-click <b>NUKE</b> (or <b>F12</b>) for Armageddon.
+          </div>
+        </div>
+        <div class="cta-row">
+          <button id="closeLegendBtn" class="btn-primary" type="button">BACK TO GAME</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // =========================================================================
+    // 1. CORE 50 HZ PAL CONSTANTS, MATERIAL MASKS, SKILLS & BIOME PALETTES
+    // =========================================================================
+    const PAL_STEP_MS = 20; // Exact 50 Hz PAL VSync (OS_Byte 19)
+    const MAX_LEMMINGS = 100;
+    const LETHAL_FALL_PX = 63; // Frame-exact 1991 Archimedes lethal fall threshold
+
+    // Pixel-Mask Material IDs
+    const MAT_EMPTY = 0;
+    const MAT_DIRT = 1;
+    const MAT_ONEWAY_L = 2;
+    const MAT_ONEWAY_R = 3;
+    const MAT_STEEL = 4;
+
+    // Lemming State IDs
+    const ST_NONE = 0;
+    const ST_WALK = 1;
+    const ST_FALL = 2;
+    const ST_FLOAT = 3;
+    const ST_CLIMB = 4;
+    const ST_BLOCK = 5;
+    const ST_BUILD = 6;
+    const ST_BASH = 7;
+    const ST_MINE = 8;
+    const ST_DIG = 9;
+    const ST_OHNO = 10;
+    const ST_SPLAT = 11;
+    const ST_DROWN = 12;
+    const ST_EXIT = 13;
+
+    const STATE_LABELS = [
+      '', 'WALKER', 'FALLER', 'FLOATER', 'CLIMBER', 'BLOCKER',
+      'BUILDER', 'BASHER', 'MINER', 'DIGGER', 'OH NO!', 'SPLAT', 'DROWN', 'EXITING'
+    ];
+
+    const SKILLS = [
+      {
+        id: 'CLIMBER', label: 'CLIMB', key: '1',
+        svg: '<path d="M16 4v16M16 4h4M16 9h4M16 14h4" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="8" r="2.6" fill="#22c55e"/><path d="M10 11v5m0-4l4-2m-4 6l-2 3m2-3l3 2" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>'
+      },
+      {
+        id: 'FLOATER', label: 'FLOAT', key: '2',
+        svg: '<path d="M4 11a8 8 0 0 1 16 0H4z" fill="#ef4444" stroke="#fff" stroke-width="1.4"/><path d="M12 11v6" stroke="#e2e8f0" stroke-width="1.8"/><circle cx="12" cy="18.5" r="2.2" fill="#22c55e"/>'
+      },
+      {
+        id: 'BOMBER', label: 'BOMB', key: '3',
+        svg: '<circle cx="11" cy="14" r="6" fill="#334155" stroke="#f87171" stroke-width="1.8"/><path d="M15 9l3-3" stroke="#facc15" stroke-width="2" stroke-linecap="round"/><circle cx="19" cy="5" r="2" fill="#fde047"/>'
+      },
+      {
+        id: 'BLOCKER', label: 'BLOCK', key: '4',
+        svg: '<circle cx="12" cy="7" r="2.6" fill="#22c55e"/><path d="M4 12h16M12 10v8m-3 3l3-3 3 3" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/><rect x="3" y="9.5" width="2" height="5" rx="1" fill="#ef4444"/><rect x="19" y="9.5" width="2" height="5" rx="1" fill="#ef4444"/>'
+      },
+      {
+        id: 'BUILDER', label: 'BUILD', key: '5',
+        svg: '<path d="M4 18h6v-3h5v-3h5v-3" stroke="#facc15" stroke-width="2.4" stroke-linecap="square"/><rect x="4" y="16.5" width="5" height="2.4" fill="#f59e0b"/><rect x="9" y="13.5" width="5" height="2.4" fill="#f59e0b"/><rect x="14" y="10.5" width="5" height="2.4" fill="#f59e0b"/>'
+      },
+      {
+        id: 'BASHER', label: 'BASH', key: '6',
+        svg: '<path d="M4 12h13m0 0l-4-4m4 4l-4 4" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 6v12" stroke="#f59e0b" stroke-width="2.4" stroke-dasharray="2 2"/>'
+      },
+      {
+        id: 'MINER', label: 'MINE', key: '7',
+        svg: '<path d="M6 18L17 7" stroke="#d97706" stroke-width="2.4" stroke-linecap="round"/><path d="M12 4c3 1 6 4 7 7" stroke="#e2e8f0" stroke-width="2.6" stroke-linecap="round"/>'
+      },
+      {
+        id: 'DIGGER', label: 'DIG', key: '8',
+        svg: '<path d="M12 4v14m0 0l-4-4m4 4l4-4" stroke="#facc15" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 20h14" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>'
+      }
+    ];
+
+    // Five Classic Archimedes Biomes (ArcGrn1P–5P) + Special Theme
+    const THEMES = {
+      DIRT: {
+        skyTop: '#0b1838', skyMid: '#1b3360', skyBot: '#314e78',
+        mountainFar: '#16284c', mountainNear: '#1e3556',
+        dirtBase: '#784725', dirtMid: '#9e6234', dirtLight: '#ba7a47', dirtDark: '#472610',
+        topCap: '#15803d', topCapMid: '#22c55e', topCapHi: '#86efac',
+        brick: '#f59e0b', brickHi: '#fef08a', hazard: 'water',
+        ambientCol: '#bef264', style: 'alpine'
+      },
+      FIRE: {
+        skyTop: '#14050a', skyMid: '#2f0a14', skyBot: '#5c1419',
+        mountainFar: '#26080f', mountainNear: '#3b0e15',
+        dirtBase: '#3f3239', dirtMid: '#5a4750', dirtLight: '#755e68', dirtDark: '#20181d',
+        topCap: '#991b1b', topCapMid: '#ea580c', topCapHi: '#fde047',
+        brick: '#fb923c', brickHi: '#fef08a', hazard: 'lava',
+        ambientCol: '#fb923c', style: 'volcano'
+      },
+      MARBLE: {
+        skyTop: '#071b24', skyMid: '#123845', skyBot: '#245863',
+        mountainFar: '#0d2934', mountainNear: '#163f4c',
+        dirtBase: '#647d7a', dirtMid: '#85a19d', dirtLight: '#b2ccc7', dirtDark: '#3c4f4d',
+        topCap: '#34d399', topCapMid: '#6ee7b7', topCapHi: '#ecfdf5',
+        brick: '#facc15', brickHi: '#fef9c3', hazard: 'water',
+        ambientCol: '#fde68a', style: 'temple'
+      },
+      PILLAR: {
+        skyTop: '#09112b', skyMid: '#172554', skyBot: '#1e3a8a',
+        mountainFar: '#111d42', mountainNear: '#1a2d61',
+        dirtBase: '#9c784c', dirtMid: '#c49d68', dirtLight: '#e3c08d', dirtDark: '#5c4223',
+        topCap: '#0284c7', topCapMid: '#38bdf8', topCapHi: '#e0f2fe',
+        brick: '#fbbf24', brickHi: '#fef08a', hazard: 'water',
+        ambientCol: '#7dd3fc', style: 'citadel'
+      },
+      CRYSTAL: {
+        skyTop: '#04091a', skyMid: '#0d1b3e', skyBot: '#172b5e',
+        mountainFar: '#0b1635', mountainNear: '#142654',
+        dirtBase: '#1d4ed8', dirtMid: '#38bdf8', dirtLight: '#93c5fd', dirtDark: '#172554',
+        topCap: '#7dd3fc', topCapMid: '#e0f2fe', topCapHi: '#ffffff',
+        brick: '#f472b6', brickHi: '#fbcfe8', hazard: 'plasma',
+        ambientCol: '#a5f3fc', style: 'aurora'
+      },
+      SPECIAL: {
+        skyTop: '#160726', skyMid: '#34104f', skyBot: '#611d58',
+        mountainFar: '#240b38', mountainNear: '#39124d',
+        dirtBase: '#5c3f34', dirtMid: '#875f4d', dirtLight: '#b3856f', dirtDark: '#2e1d18',
+        topCap: '#b45309', topCapMid: '#f59e0b', topCapHi: '#fde68a',
+        brick: '#38bdf8', brickHi: '#bae6fd', hazard: 'lava',
+        ambientCol: '#f5d0fe', style: 'beast'
+      }
+    };
+
+    // =========================================================================
+    // 2. SEEDED PRNG & MODERNISED 48 KHZ STUDIO-SYNTH + FORMANT AUDIO ENGINE
+    // =========================================================================
+    let rngState = 0x19910214;
+    function rand() {
+      rngState |= 0;
+      rngState = (rngState + 0x6D2B79F5) | 0;
+      let t = Math.imul(rngState ^ (rngState >>> 15), 1 | rngState);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+
+    const AudioEngine = (() => {
+      let actx = null;
+      let masterGain = null;
+      let comp = null;
+      let musicBus = null;
+      let musicReverbSend = null;
+      let reverbNode = null;
+      let sfxBus = null;
+      let noiseBuf = null;
+      let unlocked = false;
+      let sfxEnabled = true;
+      let musicEnabled = true;
+      let trackMode = 0; // 0 = Meadow March, 1 = Magma Drive, 2 = Astral Cavern
+      let trackerTick = 0;
+      let trackerRow = 0;
+      const lastCue = Object.create(null);
+
+      // Track 0: Modernised LEMMUS0 ("Meadow March") — Upbeat classical/synth-pop in C Major
+      const T0_LEAD = [
+        72, 0, 76, 79, 84, 0, 81, 79,   76, 0, 74, 72, 74, 0, 79, 0,
+        72, 0, 76, 79, 84, 86, 84, 81,  79, 0, 76, 74, 72, 0, 0, 0,
+        77, 0, 81, 84, 81, 0, 79, 76,   74, 0, 77, 79, 76, 0, 72, 0,
+        74, 76, 77, 79, 81, 79, 77, 74, 72, 0, 79, 0, 72, 0, 0, 0
+      ];
+      const T0_BASS = [
+        48, 0, 55, 0, 48, 0, 55, 48,    45, 0, 52, 0, 43, 0, 50, 43,
+        48, 0, 55, 0, 41, 0, 48, 41,    43, 0, 50, 43, 48, 0, 55, 43,
+        41, 0, 48, 0, 48, 0, 55, 48,    43, 0, 50, 0, 45, 0, 52, 45,
+        41, 0, 48, 41, 43, 0, 50, 43,   48, 0, 43, 0, 48, 0, 0, 0
+      ];
+      const T0_CHORDS = [
+        [60, 64, 67], [60, 64, 67], [57, 60, 64], [55, 59, 62],
+        [60, 64, 67], [53, 57, 60], [55, 59, 62], [60, 64, 67],
+        [53, 57, 60], [60, 64, 67], [55, 59, 62], [57, 60, 64],
+        [53, 57, 60], [55, 59, 62], [60, 64, 67], [60, 64, 67]
+      ];
+
+      // Track 1: Modernised LEMMUS1 ("Magma Drive") — Punchy synth-house/rock in A Minor
+      const T1_LEAD = [
+        69, 0, 72, 76, 79, 0, 76, 74,   72, 0, 74, 72, 69, 0, 67, 0,
+        69, 72, 76, 81, 79, 0, 76, 74,  76, 0, 74, 71, 69, 0, 0, 0,
+        77, 0, 76, 72, 74, 0, 71, 67,   72, 0, 71, 69, 64, 0, 67, 0,
+        69, 71, 72, 76, 79, 76, 74, 71, 69, 0, 76, 0, 69, 0, 0, 0
+      ];
+      const T1_BASS = [
+        45, 45, 57, 45, 48, 48, 60, 48, 43, 43, 55, 43, 45, 45, 52, 43,
+        41, 41, 53, 41, 43, 43, 55, 43, 40, 40, 52, 40, 45, 45, 52, 45,
+        41, 41, 53, 41, 43, 43, 55, 43, 48, 48, 60, 48, 45, 45, 52, 43,
+        41, 41, 53, 41, 43, 43, 55, 43, 45, 45, 57, 45, 45, 0, 43, 0
+      ];
+      const T1_CHORDS = [
+        [57, 60, 64], [60, 64, 67], [55, 59, 62], [57, 60, 64],
+        [53, 57, 60], [55, 59, 62], [52, 56, 59], [57, 60, 64],
+        [53, 57, 60], [55, 59, 62], [60, 64, 67], [57, 60, 64],
+        [53, 57, 60], [55, 59, 62], [57, 60, 64], [57, 60, 64]
+      ];
+
+      // Track 2: "Astral Cavern" — Shimmering modern synthwave pads & crystalline bells
+      const T2_LEAD = [
+        74, 0, 77, 81, 86, 0, 84, 81,   79, 0, 77, 74, 76, 0, 72, 0,
+        74, 0, 77, 81, 88, 0, 86, 81,   79, 81, 77, 76, 74, 0, 0, 0,
+        82, 0, 81, 77, 79, 0, 76, 72,   77, 0, 76, 74, 72, 0, 69, 0,
+        74, 77, 81, 84, 86, 84, 81, 79, 77, 0, 76, 0, 74, 0, 0, 0
+      ];
+      const T2_BASS = [
+        38, 0, 50, 38, 41, 0, 53, 41,   43, 0, 55, 43, 45, 0, 57, 45,
+        38, 0, 50, 38, 46, 0, 58, 46,   43, 0, 55, 43, 38, 0, 50, 45,
+        46, 0, 58, 46, 48, 0, 60, 48,   41, 0, 53, 41, 45, 0, 57, 45,
+        46, 0, 58, 46, 48, 0, 60, 48,   38, 0, 50, 0, 38, 0, 0, 0
+      ];
+      const T2_CHORDS = [
+        [50, 57, 62], [53, 57, 60], [55, 58, 62], [57, 61, 64],
+        [50, 57, 62], [58, 62, 65], [55, 58, 62], [50, 57, 62],
+        [58, 62, 65], [60, 64, 67], [53, 57, 60], [57, 61, 64],
+        [58, 62, 65], [60, 64, 67], [50, 57, 62], [50, 57, 62]
+      ];
+
+      function midiToFreq(m) {
+        return 440 * Math.pow(2, (m - 69) / 12);
+      }
+
+      function buildReverbIR(audioCtx) {
+        try {
+          const sr = audioCtx.sampleRate || 48000;
+          const len = Math.floor(sr * 1.15);
+          const ir = audioCtx.createBuffer(2, len, sr);
+          for (let c = 0; c < 2; c++) {
+            const data = ir.getChannelData(c);
+            for (let i = 0; i < len; i++) {
+              const env = Math.pow(1 - i / len, 2.8);
+              data[i] = (Math.random() * 2 - 1) * env * 0.45;
+            }
+          }
+          return ir;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function init() {
+        try {
+          if (!actx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return false;
+            actx = new Ctx();
+            const sr = actx.sampleRate || 48000;
+
+            masterGain = actx.createGain();
+            masterGain.gain.value = 0.95;
+
+            if (actx.createDynamicsCompressor) {
+              comp = actx.createDynamicsCompressor();
+              comp.threshold.value = -14;
+              comp.knee.value = 18;
+              comp.ratio.value = 3.5;
+              comp.attack.value = 0.004;
+              comp.release.value = 0.14;
+              masterGain.connect(comp);
+              comp.connect(actx.destination);
+            } else {
+              masterGain.connect(actx.destination);
+            }
+
+            // Music Bus + Lush Stereo Convolution Reverb Send
+            musicBus = actx.createGain();
+            musicBus.gain.value = musicEnabled ? 0.44 : 0.0001;
+            musicBus.connect(masterGain);
+
+            if (actx.createConvolver) {
+              const ir = buildReverbIR(actx);
+              if (ir) {
+                reverbNode = actx.createConvolver();
+                reverbNode.buffer = ir;
+                musicReverbSend = actx.createGain();
+                musicReverbSend.gain.value = 0.28;
+                musicBus.connect(musicReverbSend);
+                musicReverbSend.connect(reverbNode);
+                reverbNode.connect(masterGain);
+              }
+            }
+
+            // SFX Bus
+            sfxBus = actx.createGain();
+            sfxBus.gain.value = sfxEnabled ? 0.92 : 0.0001;
+            sfxBus.connect(masterGain);
+
+            // Standard native sample-rate white noise buffer
+            const len = Math.floor(sr * 1.0);
+            noiseBuf = actx.createBuffer(1, len, sr);
+            const ch = noiseBuf.getChannelData(0);
+            for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+          }
+
+          if (actx.state === 'suspended') {
+            actx.resume().catch(() => {});
+          }
+
+          // Synchronous 1-sample silent buffer kick unlocks Safari / iOS / sandboxed iframes immediately
+          if (!unlocked && actx) {
+            try {
+              const silent = actx.createBuffer(1, 1, actx.sampleRate || 48000);
+              const src = actx.createBufferSource();
+              src.buffer = silent;
+              src.connect(actx.destination);
+              src.start(0);
+              unlocked = true;
+            } catch (_) {}
+          }
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function canPlay(key, ms) {
+        if (!sfxEnabled) return false;
+        if (!actx) init();
+        if (!actx || !sfxBus) return false;
+        if (actx.state === 'suspended') actx.resume().catch(() => {});
+        const now = performance.now();
+        if (lastCue[key] && now - lastCue[key] < ms) return false;
+        lastCue[key] = now;
+        return true;
+      }
+
+      function connectBus(node, bus, pan) {
+        try {
+          if (actx.createStereoPanner) {
+            const p = actx.createStereoPanner();
+            p.pan.setValueAtTime(Math.max(-0.85, Math.min(0.85, pan || 0)), actx.currentTime);
+            node.connect(p);
+            p.connect(bus);
+            return;
+          }
+        } catch (_) {}
+        node.connect(bus);
+      }
+
+      function synthVoice(bus, f0, f1, dur, type, amp, pan = 0, delay = 0, filterCut = 0, detune = 0) {
+        if (!actx || !bus) return;
+        try {
+          const t = actx.currentTime + delay;
+          const o = actx.createOscillator();
+          const g = actx.createGain();
+          o.type = type;
+          o.detune.value = detune;
+          o.frequency.setValueAtTime(Math.max(20, f0), t);
+          if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(amp, t + Math.min(0.012, dur * 0.2));
+          g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+
+          if (filterCut > 0 && actx.createBiquadFilter) {
+            const flt = actx.createBiquadFilter();
+            flt.type = 'lowpass';
+            flt.Q.value = 1.6;
+            flt.frequency.setValueAtTime(filterCut, t);
+            flt.frequency.exponentialRampToValueAtTime(Math.max(180, filterCut * 0.28), t + dur);
+            o.connect(flt);
+            flt.connect(g);
+          } else {
+            o.connect(g);
+          }
+          connectBus(g, bus, pan);
+          o.start(t);
+          o.stop(t + dur + 0.03);
+        } catch (_) {}
+      }
+
+      function noiseBurst(bus, dur, f0, f1, amp, pan = 0, filterType = 'lowpass', delay = 0) {
+        if (!actx || !bus || !noiseBuf) return;
+        try {
+          const t = actx.currentTime + delay;
+          const s = actx.createBufferSource();
+          s.buffer = noiseBuf;
+          const flt = actx.createBiquadFilter();
+          flt.type = filterType;
+          flt.frequency.setValueAtTime(f0, t);
+          if (f1 !== f0) flt.frequency.exponentialRampToValueAtTime(Math.max(60, f1), t + dur);
+          const g = actx.createGain();
+          g.gain.setValueAtTime(amp, t);
+          g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+          s.connect(flt);
+          flt.connect(g);
+          connectBus(g, bus, pan);
+          s.start(t);
+          s.stop(t + dur + 0.03);
+        } catch (_) {}
+      }
+
+      // Expressive Formant-Filtered Lemming Voice Synth ("Let's go!", "Oh no!", "Yippee!")
+      function voiceFormant(f0, f1, dur, formantFreq, amp, pan, delay = 0) {
+        if (!actx || !sfxBus) return;
+        try {
+          const t = actx.currentTime + delay;
+          const o = actx.createOscillator();
+          const flt = actx.createBiquadFilter();
+          const g = actx.createGain();
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(f0, t);
+          o.frequency.exponentialRampToValueAtTime(Math.max(60, f1), t + dur);
+          flt.type = 'bandpass';
+          flt.frequency.setValueAtTime(formantFreq, t);
+          flt.Q.value = 3.2;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(amp, t + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+          o.connect(flt);
+          flt.connect(g);
+          connectBus(g, sfxBus, pan);
+          o.start(t);
+          o.stop(t + dur + 0.02);
+        } catch (_) {}
+      }
+
+      function cue(name, pan = 0) {
+        if (name === 'click') {
+          if (!canPlay('click', 35)) return;
+          synthVoice(sfxBus, 980, 680, 0.045, 'triangle', 0.22, pan);
+        } else if (name === 'assign') {
+          if (!canPlay('assign', 45)) return;
+          synthVoice(sfxBus, 587, 880, 0.07, 'triangle', 0.24, pan);
+          synthVoice(sfxBus, 880, 1318, 0.09, 'sine', 0.2, pan, 0.04);
+        } else if (name === 'letsgo') {
+          if (!canPlay('letsgo', 350)) return;
+          synthVoice(sfxBus, 160, 95, 0.16, 'sawtooth', 0.14, 0, 0, 600);
+          voiceFormant(540, 660, 0.12, 1650, 0.34, -0.15, 0.08);
+          voiceFormant(680, 960, 0.22, 2100, 0.38, 0.15, 0.21);
+          synthVoice(sfxBus, 523.25, 523.25, 0.12, 'triangle', 0.18, -0.2, 0.08);
+          synthVoice(sfxBus, 783.99, 1046.5, 0.26, 'triangle', 0.22, 0.2, 0.21);
+        } else if (name === 'ohno') {
+          if (!canPlay('ohno', 85)) return;
+          voiceFormant(780, 680, 0.11, 1400, 0.36, pan, 0);
+          voiceFormant(610, 340, 0.24, 980, 0.38, pan, 0.11);
+        } else if (name === 'bomber') {
+          if (!canPlay('bomber', 70)) return;
+          synthVoice(sfxBus, 140, 28, 0.34, 'sawtooth', 0.34, pan, 0, 520);
+          synthVoice(sfxBus, 85, 24, 0.36, 'sine', 0.36, pan);
+          noiseBurst(sfxBus, 0.30, 2400, 140, 0.32, pan);
+        } else if (name === 'yippee') {
+          if (!canPlay('yippee', 60)) return;
+          voiceFormant(680, 940, 0.09, 2200, 0.32, pan, 0);
+          voiceFormant(960, 1380, 0.16, 2600, 0.34, pan, 0.08);
+          synthVoice(sfxBus, 1046.5, 1568, 0.15, 'sine', 0.18, pan, 0.06);
+        } else if (name === 'ting') {
+          if (!canPlay('ting', 85)) return;
+          synthVoice(sfxBus, 2093, 2060, 0.18, 'sine', 0.26, pan);
+          synthVoice(sfxBus, 4186, 4120, 0.12, 'triangle', 0.14, pan);
+        } else if (name === 'chink') {
+          if (!canPlay('chink', 110)) return;
+          synthVoice(sfxBus, 1318, 1760, 0.08, 'triangle', 0.24, pan);
+        } else if (name === 'splat') {
+          if (!canPlay('splat', 80)) return;
+          synthVoice(sfxBus, 240, 52, 0.15, 'sawtooth', 0.28, pan, 0, 900);
+          noiseBurst(sfxBus, 0.12, 1600, 220, 0.26, pan);
+        } else if (name === 'splash') {
+          if (!canPlay('splash', 90)) return;
+          noiseBurst(sfxBus, 0.24, 1900, 340, 0.24, pan, 'bandpass');
+          synthVoice(sfxBus, 380, 160, 0.18, 'sine', 0.2, pan);
+        } else if (name === 'nuke') {
+          synthVoice(sfxBus, 880, 440, 0.18, 'sawtooth', 0.26, -0.4, 0, 2200);
+          synthVoice(sfxBus, 880, 440, 0.18, 'sawtooth', 0.26, 0.4, 0.19, 2200);
+        }
+      }
+
+      // Runs at steady 50 Hz independent of Fast-Forward so music stays locked in tempo
+      function tickMusic50Hz(mode) {
+        if (!musicEnabled || !actx || !musicBus) return;
+        if (actx.state !== 'running') return;
+        if (mode !== 'PLAYING' && mode !== 'START') return;
+
+        const targetGain = mode === 'PLAYING' ? 0.44 : 0.22;
+        if (Math.abs(musicBus.gain.value - targetGain) > 0.02) {
+          musicBus.gain.setTargetAtTime(targetGain, actx.currentTime, 0.12);
+        }
+
+        trackerTick++;
+        const stepTicks = trackMode === 1 ? 6 : 7;
+        if (trackerTick < stepTicks) return;
+        trackerTick = 0;
+
+        const row = trackerRow & 63;
+        trackerRow++;
+
+        const leadSeq = trackMode === 2 ? T2_LEAD : trackMode === 1 ? T1_LEAD : T0_LEAD;
+        const bassSeq = trackMode === 2 ? T2_BASS : trackMode === 1 ? T1_BASS : T0_BASS;
+        const chords = trackMode === 2 ? T2_CHORDS : trackMode === 1 ? T1_CHORDS : T0_CHORDS;
+
+        // 1. Punchy Modern Sub + Filtered Saw Bass
+        const bMidi = bassSeq[row];
+        if (bMidi > 0) {
+          const bf = midiToFreq(bMidi);
+          synthVoice(musicBus, bf, bf, 0.17, 'sawtooth', 0.22, -0.22, 0, 680);
+          synthVoice(musicBus, bf * 0.5, bf * 0.5, 0.18, 'sine', 0.24, 0);
+        }
+
+        // 2. Modern Electronic Drums
+        if (mode === 'PLAYING') {
+          if ((row & 3) === 0) {
+            synthVoice(musicBus, 145, 42, 0.11, 'sine', 0.36, 0);
+          } else if ((row & 3) === 2) {
+            synthVoice(musicBus, 210, 120, 0.06, 'triangle', 0.16, 0.1);
+            noiseBurst(musicBus, 0.095, 4400, 1100, 0.16, 0.25, 'bandpass');
+          } else {
+            noiseBurst(musicBus, 0.032, 8500, 5200, 0.065, (row & 2) ? 0.42 : -0.42, 'highpass');
+          }
+        }
+
+        // 3. Lush Warm Lead Melody
+        const mMidi = leadSeq[row];
+        if (mMidi > 0) {
+          const mf = midiToFreq(mMidi);
+          const leadType = trackMode === 1 ? 'sawtooth' : 'triangle';
+          synthVoice(musicBus, mf, mf, 0.24, leadType, 0.17, 0.22, 0, 2600, -7);
+          synthVoice(musicBus, mf, mf, 0.24, 'sine', 0.15, -0.18, 0, 0, 7);
+          if (trackMode === 2) {
+            synthVoice(musicBus, mf * 2, mf * 2, 0.28, 'sine', 0.07, 0.38);
+          }
+        }
+
+        // 4. Warm Stereo Chord Pad & Sparkling Arpeggio Pluck
+        const chord = chords[(row >> 2) & 15];
+        if ((row & 3) === 0) {
+          for (let c = 0; c < chord.length; c++) {
+            const cf = midiToFreq(chord[c]);
+            synthVoice(musicBus, cf, cf, 0.52, 'triangle', 0.065, (c - 1) * 0.45, 0, 1400);
+          }
+        }
+        if ((row & 1) === 0) {
+          const arpNote = chord[(row >> 1) % 3] + 12;
+          synthVoice(musicBus, midiToFreq(arpNote), midiToFreq(arpNote), 0.12, 'sine', 0.085, -0.35);
+        }
+      }
+
+      return {
+        init,
+        cue,
+        tickMusic50Hz,
+        setTrackMode(m) { trackMode = m; trackerRow = 0; trackerTick = 0; },
+        setSfx(v) {
+          sfxEnabled = !!v;
+          if (sfxEnabled) init();
+          if (actx && sfxBus) sfxBus.gain.setTargetAtTime(sfxEnabled ? 0.92 : 0.0001, actx.currentTime, 0.02);
+        },
+        setMusic(v) {
+          musicEnabled = !!v;
+          if (musicEnabled) init();
+          if (actx && musicBus) musicBus.gain.setTargetAtTime(musicEnabled ? 0.44 : 0.0001, actx.currentTime, 0.02);
+        }
+      };
+    })();
+
+    // Global capture-phase gesture unlock so Web Audio unlocks on the very first click/tap/key
+    ['pointerdown', 'touchstart', 'mousedown', 'keydown'].forEach((ev) => {
+      window.addEventListener(ev, () => { AudioEngine.init(); }, { capture: true, passive: true });
+    });
+
+    function haptic(ms) {
+      if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (_) {} }
+    }
+
+    // =========================================================================
+    // 3. EIGHT HANDCRAFTED, PLAYTESTED LEVELS ACROSS ALL 5 BIOMES + SPECIAL
+    // =========================================================================
+    const LEVELS = [
+      {
+        id: 0, tier: 'FUN', name: '1. JUST DIG!', theme: 'DIRT', track: 0,
+        worldW: 900, worldH: 180, startCamX: 160,
+        totalLemmings: 15, requiredPct: 60, releaseRate: 50, timeLimitSec: 240,
+        skills: { CLIMBER: 2, FLOATER: 2, BOMBER: 2, BLOCKER: 2, BUILDER: 4, BASHER: 4, MINER: 4, DIGGER: 10 },
+        build(api) {
+          api.addDirt(220, 48, 360, 26, true);
+          api.addDirt(150, 126, 520, 42, true);
+          api.addDirt(150, 74, 24, 54, true);
+          api.addDirt(646, 74, 24, 54, true);
+          api.addTrapdoor(355, 16);
+          api.addExit(460, 126);
+          api.addHazard(0, 164, 150, 16, 'water');
+          api.addHazard(670, 164, 230, 16, 'water');
+        }
+      },
+      {
+        id: 1, tier: 'FUN', name: '2. ONLY FLOATERS SURVIVE', theme: 'DIRT', track: 0,
+        worldW: 900, worldH: 180, startCamX: 170,
+        totalLemmings: 12, requiredPct: 75, releaseRate: 35, timeLimitSec: 240,
+        skills: { CLIMBER: 0, FLOATER: 15, BOMBER: 0, BLOCKER: 2, BUILDER: 2, BASHER: 0, MINER: 0, DIGGER: 0 },
+        build(api) {
+          api.addDirt(210, 44, 150, 18, true);
+          api.addDirt(210, 22, 16, 24, true);
+          api.addDirt(280, 146, 360, 30, true);
+          api.addDirt(620, 110, 20, 40, true);
+          api.addTrapdoor(275, 14);
+          api.addExit(520, 146);
+          api.addHazard(0, 162, 280, 18, 'water');
+          api.addHazard(640, 162, 260, 18, 'water');
+        }
+      },
+      {
+        id: 2, tier: 'FUN', name: '3. TAILOR-MADE BLOCKERS', theme: 'PILLAR', track: 0,
+        worldW: 1080, worldH: 180, startCamX: 140,
+        totalLemmings: 20, requiredPct: 70, releaseRate: 45, timeLimitSec: 300,
+        skills: { CLIMBER: 4, FLOATER: 4, BOMBER: 6, BLOCKER: 8, BUILDER: 10, BASHER: 4, MINER: 2, DIGGER: 4 },
+        build(api) {
+          api.addDirt(180, 82, 220, 28, true);
+          api.addDirt(452, 92, 180, 30, true);
+          api.addDirt(540, 52, 34, 42, true);
+          api.addDirt(680, 102, 220, 34, true);
+          api.addDirt(884, 62, 16, 44, true);
+          api.addHazard(0, 158, 1080, 22, 'water');
+          api.addTrapdoor(260, 32);
+          api.addExit(810, 102);
+        }
+      },
+      {
+        id: 3, tier: 'TRICKY', name: '4. MARBLE TEMPLE RUN', theme: 'MARBLE', track: 0,
+        worldW: 1200, worldH: 180, startCamX: 80,
+        totalLemmings: 25, requiredPct: 72, releaseRate: 48, timeLimitSec: 300,
+        skills: { CLIMBER: 6, FLOATER: 6, BOMBER: 4, BLOCKER: 5, BUILDER: 10, BASHER: 6, MINER: 4, DIGGER: 4 },
+        build(api) {
+          api.addDirt(80, 118, 260, 36, true);
+          api.addDirt(80, 62, 18, 60, true);
+          api.addOneWay(310, 56, 36, 62, MAT_ONEWAY_R);
+          api.addDirt(346, 56, 170, 20, true);
+          api.addDirt(346, 118, 220, 36, true);
+          api.addDirt(625, 112, 170, 38, true);
+          api.addSteel(730, 96, 40, 18);
+          api.addDirt(730, 62, 40, 34, true);
+          api.addDirt(848, 118, 240, 36, true);
+          api.addDirt(1070, 74, 18, 48, true);
+          api.addHazard(0, 160, 1200, 20, 'water');
+          api.addTrapdoor(165, 64);
+          api.addExit(980, 118);
+        }
+      },
+      {
+        id: 4, tier: 'TRICKY', name: '5. MAGMA CROSSING', theme: 'FIRE', track: 1,
+        worldW: 1260, worldH: 180, startCamX: 90,
+        totalLemmings: 30, requiredPct: 75, releaseRate: 52, timeLimitSec: 300,
+        skills: { CLIMBER: 5, FLOATER: 5, BOMBER: 5, BLOCKER: 6, BUILDER: 14, BASHER: 8, MINER: 6, DIGGER: 4 },
+        build(api) {
+          api.addDirt(100, 62, 260, 24, true);
+          api.addDirt(100, 24, 16, 42, true);
+          api.addSteel(120, 86, 200, 12);
+          api.addDirt(385, 86, 190, 36, true);
+          api.addDirt(490, 48, 38, 40, true);
+          api.addDirt(630, 108, 130, 30, true);
+          api.addDirt(815, 108, 120, 30, true);
+          api.addDirt(985, 120, 210, 36, true);
+          api.addDirt(1178, 72, 18, 52, true);
+          api.addHazard(0, 158, 1260, 22, 'lava');
+          api.addTrapdoor(175, 18);
+          api.addExit(1110, 120);
+        }
+      },
+      {
+        id: 5, tier: 'TAXING', name: '6. PRISM SHAFT', theme: 'CRYSTAL', track: 2,
+        worldW: 1280, worldH: 180, startCamX: 120,
+        totalLemmings: 35, requiredPct: 80, releaseRate: 55, timeLimitSec: 300,
+        skills: { CLIMBER: 8, FLOATER: 8, BOMBER: 4, BLOCKER: 6, BUILDER: 12, BASHER: 8, MINER: 8, DIGGER: 6 },
+        build(api) {
+          api.addDirt(160, 54, 420, 22, true);
+          api.addDirt(160, 16, 16, 42, true);
+          api.addDirt(564, 16, 16, 42, true);
+          api.addDirt(220, 104, 480, 22, true);
+          api.addSteel(340, 104, 100, 22);
+          api.addOneWay(260, 74, 34, 30, MAT_ONEWAY_L);
+          api.addDirt(160, 146, 940, 26, true);
+          api.addDirt(160, 114, 16, 36, true);
+          api.addDirt(1084, 106, 16, 44, true);
+          api.addTrap(760, 146, 'shredder');
+          api.addDirt(720, 122, 22, 24, true);
+          api.addHazard(0, 164, 160, 16, 'plasma');
+          api.addHazard(1100, 164, 180, 16, 'plasma');
+          api.addTrapdoor(250, 14);
+          api.addExit(960, 146);
+        }
+      },
+      {
+        id: 6, tier: 'MAYHEM', name: '7. STEEL GAUNTLET', theme: 'PILLAR', track: 1,
+        worldW: 1360, worldH: 180, startCamX: 100,
+        totalLemmings: 40, requiredPct: 82, releaseRate: 58, timeLimitSec: 330,
+        skills: { CLIMBER: 6, FLOATER: 6, BOMBER: 5, BLOCKER: 6, BUILDER: 14, BASHER: 8, MINER: 6, DIGGER: 6 },
+        build(api) {
+          api.addDirt(120, 64, 210, 22, true);
+          api.addDirt(120, 20, 16, 48, true);
+          api.addDirt(400, 64, 210, 22, true);
+          api.addSteel(170, 86, 120, 10);
+          api.addSteel(440, 86, 120, 10);
+          api.addDirt(320, 116, 440, 26, true);
+          api.addDirt(640, 74, 42, 44, true);
+          api.addSteel(640, 116, 42, 26);
+          api.addDirt(825, 116, 150, 26, true);
+          api.addTrap(895, 116, 'shredder');
+          api.addDirt(1030, 126, 240, 32, true);
+          api.addDirt(1252, 78, 18, 52, true);
+          api.addHazard(0, 160, 1360, 20, 'water');
+          api.addTrapdoor(205, 18);
+          api.addTrapdoor(495, 18);
+          api.addExit(1170, 126);
+        }
+      },
+      {
+        id: 7, tier: 'SPECIAL', name: '8. SHADOW OF THE BEAST', theme: 'SPECIAL', track: 2,
+        worldW: 1320, worldH: 180, startCamX: 120,
+        totalLemmings: 40, requiredPct: 80, releaseRate: 55, timeLimitSec: 360,
+        skills: { CLIMBER: 8, FLOATER: 8, BOMBER: 6, BLOCKER: 6, BUILDER: 16, BASHER: 10, MINER: 8, DIGGER: 8 },
+        build(api) {
+          api.addDirt(120, 78, 220, 68, true);
+          api.addDirt(120, 32, 18, 48, true);
+          api.addDirt(400, 56, 260, 94, true);
+          api.carveEllipse(485, 86, 16, 10);
+          api.carveEllipse(575, 86, 16, 10);
+          api.carveRect(465, 114, 130, 16);
+          api.addDirt(420, 26, 26, 34, true);
+          api.addDirt(614, 26, 26, 34, true);
+          api.addSteel(480, 132, 100, 14);
+          api.addDirt(725, 112, 140, 42, true);
+          api.addDirt(925, 96, 270, 54, true);
+          api.addDirt(1010, 56, 34, 42, true);
+          api.addDirt(1176, 48, 18, 52, true);
+          api.addHazard(0, 158, 1320, 22, 'lava');
+          api.addTrapdoor(210, 26);
+          api.addExit(1120, 96);
+        }
+      }
+    ];
+
+    // =========================================================================
+    // 4. PIXEL-MASK TERRAIN BUFFER & 3X HD TEXTURED BIOME CANVAS
+    // =========================================================================
+    const TERRAIN_HD_SCALE = 3;
+    let worldW = 900;
+    let worldH = 180;
+    let maskBuf = new Uint8Array(1600 * 180);
+
+    const terrainCanvas = document.createElement('canvas');
+    const terrainCtx = terrainCanvas.getContext('2d');
+    const minimapCanvas = document.getElementById('minimapCanvas');
+    const minimapCtx = minimapCanvas.getContext('2d');
+
+    let trapdoors = [];
+    let exits = [];
+    let hazards = [];
+    let traps = [];
+    let oneWayZones = [];
+    let currentTheme = THEMES.DIRT;
+
+    function maskAt(x, y) {
+      const ix = x | 0;
+      const iy = y | 0;
+      if (ix < 0 || ix >= worldW) return MAT_STEEL;
+      if (iy < 0 || iy >= worldH) return MAT_EMPTY;
+      return maskBuf[iy * worldW + ix];
+    }
+
+    function setMaskPixel(x, y, mat) {
+      const ix = x | 0;
+      const iy = y | 0;
+      if (ix < 0 || ix >= worldW || iy < 0 || iy >= worldH) return;
+      maskBuf[iy * worldW + ix] = mat;
+    }
+
+    function eraseTerrainPixel(x, y, allowOneWayDir = 0) {
+      const ix = x | 0;
+      const iy = y | 0;
+      if (ix < 0 || ix >= worldW || iy < 0 || iy >= worldH) return false;
+      const m = maskBuf[iy * worldW + ix];
+      if (m === MAT_EMPTY || m === MAT_STEEL) return false;
+      if (m === MAT_ONEWAY_L && allowOneWayDir === 1) return false;
+      if (m === MAT_ONEWAY_R && allowOneWayDir === -1) return false;
+      maskBuf[iy * worldW + ix] = MAT_EMPTY;
+      terrainCtx.clearRect(ix * TERRAIN_HD_SCALE, iy * TERRAIN_HD_SCALE, TERRAIN_HD_SCALE, TERRAIN_HD_SCALE);
+      return true;
+    }
+
+    function paintBrickPixel(x, y, colour) {
+      const ix = x | 0;
+      const iy = y | 0;
+      if (ix < 0 || ix >= worldW || iy < 0 || iy >= worldH) return;
+      if (maskBuf[iy * worldW + ix] === MAT_STEEL) return;
+      maskBuf[iy * worldW + ix] = MAT_DIRT;
+      terrainCtx.fillStyle = colour;
+      terrainCtx.fillRect(ix * TERRAIN_HD_SCALE, iy * TERRAIN_HD_SCALE, TERRAIN_HD_SCALE, TERRAIN_HD_SCALE);
+      terrainCtx.fillStyle = currentTheme.brickHi || 'rgba(255,255,255,0.45)';
+      terrainCtx.fillRect(ix * TERRAIN_HD_SCALE, iy * TERRAIN_HD_SCALE, TERRAIN_HD_SCALE, 1);
+      terrainCtx.fillStyle = 'rgba(0,0,0,0.28)';
+      terrainCtx.fillRect(ix * TERRAIN_HD_SCALE, (iy + 1) * TERRAIN_HD_SCALE - 1, TERRAIN_HD_SCALE, 1);
+    }
+
+    function buildLevelGeometry(lvl) {
+      worldW = lvl.worldW;
+      worldH = lvl.worldH;
+      currentTheme = THEMES[lvl.theme] || THEMES.DIRT;
+      maskBuf = new Uint8Array(worldW * worldH);
+      terrainCanvas.width = worldW * TERRAIN_HD_SCALE;
+      terrainCanvas.height = worldH * TERRAIN_HD_SCALE;
+      terrainCtx.clearRect(0, 0, terrainCanvas.width, terrainCanvas.height);
+
+      trapdoors = [];
+      exits = [];
+      hazards = [];
+      traps = [];
+      oneWayZones = [];
+
+      const g = terrainCtx;
+      const S = TERRAIN_HD_SCALE;
+      const th = currentTheme;
+
+      const api = {
+        addDirt(x, y, w, h, withCap = true) {
+          for (let py = y; py < y + h; py++) {
+            for (let px = x; px < x + w; px++) setMaskPixel(px, py, MAT_DIRT);
+          }
+          g.save();
+          g.scale(S, S);
+
+          const grad = g.createLinearGradient(x, y, x, y + h);
+          grad.addColorStop(0, th.dirtMid);
+          grad.addColorStop(0.55, th.dirtBase);
+          grad.addColorStop(1, th.dirtDark);
+          g.fillStyle = grad;
+          g.fillRect(x, y, w, h);
+
+          // Bevelled biome stone/crystal masonry & organic strata
+          const rowStep = lvl.theme === 'CRYSTAL' ? 8 : 6;
+          for (let ry = y; ry < y + h; ry += rowStep) {
+            const offset = (((ry / rowStep) | 0) % 2 === 0) ? 0 : 7;
+            for (let rx = x - offset; rx < x + w; rx += 14) {
+              const bx = Math.max(x, rx);
+              const bw = Math.min(x + w, rx + 13) - bx;
+              const bh = Math.min(y + h, ry + rowStep - 1) - ry;
+              if (bw <= 1 || bh <= 1) continue;
+              const hash = ((rx * 37 + ry * 17) & 15);
+              g.fillStyle = hash < 4 ? th.dirtLight : hash < 10 ? th.dirtMid : th.dirtDark;
+              g.globalAlpha = 0.38;
+              g.fillRect(bx, ry, bw, bh);
+              g.globalAlpha = 1;
+              g.fillStyle = 'rgba(255,255,255,0.12)';
+              g.fillRect(bx, ry, bw, 0.8);
+              g.fillRect(bx, ry, 0.8, bh);
+              g.fillStyle = 'rgba(0,0,0,0.28)';
+              g.fillRect(bx, ry + bh - 0.8, bw, 0.8);
+            }
+          }
+
+          // Biome micro-details
+          for (let i = 0; i < Math.floor((w * h) / 65); i++) {
+            const dx = x + ((i * 53 + x * 7) % Math.max(4, w - 4)) + 2;
+            const dy = y + ((i * 29 + y * 11) % Math.max(4, h - 6)) + 4;
+            if (lvl.theme === 'FIRE' || lvl.theme === 'SPECIAL') {
+              g.fillStyle = 'rgba(249, 115, 22, 0.35)';
+              g.fillRect(dx, dy, 3.2, 1.1);
+            } else if (lvl.theme === 'CRYSTAL') {
+              g.fillStyle = 'rgba(224, 242, 254, 0.42)';
+              g.beginPath();
+              g.moveTo(dx, dy); g.lineTo(dx + 3, dy + 1.5); g.lineTo(dx, dy + 3); g.closePath(); g.fill();
+            } else {
+              g.fillStyle = (i & 1) ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.22)';
+              g.fillRect(dx, dy, 2.2, 1.4);
+            }
+          }
+
+          // Lush overhanging biome cap
+          if (withCap && h >= 8) {
+            g.fillStyle = th.topCap;
+            g.fillRect(x, y, w, 4.2);
+            g.fillStyle = th.topCapMid;
+            g.fillRect(x, y, w, 2.6);
+            g.fillStyle = th.topCapHi;
+            g.fillRect(x, y, w, 1.1);
+            for (let gx = x; gx < x + w - 2; gx += 3.5) {
+              const drop = ((gx * 13) % 4) + 1.4;
+              g.fillStyle = th.topCap;
+              g.fillRect(gx, y + 3.2, 2.2, drop);
+              if (((gx * 7) | 0) % 3 === 0) {
+                g.fillStyle = th.topCapHi;
+                g.fillRect(gx + 0.4, y - 0.8, 1.0, 1.2);
+              }
+            }
+          }
+
+          g.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+          g.lineWidth = 0.8;
+          g.strokeRect(x + 0.4, y + 0.4, w - 0.8, h - 0.8);
+          g.restore();
+        },
+
+        addSteel(x, y, w, h) {
+          for (let py = y; py < y + h; py++) {
+            for (let px = x; px < x + w; px++) setMaskPixel(px, py, MAT_STEEL);
+          }
+          g.save();
+          g.scale(S, S);
+          for (let sy = y; sy < y + h; sy += 12) {
+            for (let sx = x; sx < x + w; sx += 12) {
+              const pw = Math.min(12, x + w - sx);
+              const ph = Math.min(12, y + h - sy);
+              const mGrad = g.createLinearGradient(sx, sy, sx + pw, sy + ph);
+              mGrad.addColorStop(0, '#64748b');
+              mGrad.addColorStop(0.5, '#475569');
+              mGrad.addColorStop(1, '#1e293b');
+              g.fillStyle = mGrad;
+              g.fillRect(sx, sy, pw, ph);
+              g.fillStyle = '#cbd5e1';
+              g.fillRect(sx, sy, pw, 1.2);
+              g.fillRect(sx, sy, 1.2, ph);
+              g.fillStyle = '#0f172a';
+              g.fillRect(sx, sy + ph - 1.2, pw, 1.2);
+              g.fillRect(sx + pw - 1.2, sy, 1.2, ph);
+              if (pw >= 8 && ph >= 8) {
+                g.fillStyle = '#e2e8f0';
+                g.beginPath();
+                g.arc(sx + 3, sy + 3, 0.9, 0, Math.PI * 2);
+                g.arc(sx + pw - 3, sy + 3, 0.9, 0, Math.PI * 2);
+                g.arc(sx + 3, sy + ph - 3, 0.9, 0, Math.PI * 2);
+                g.arc(sx + pw - 3, sy + ph - 3, 0.9, 0, Math.PI * 2);
+                g.fill();
+              }
+            }
+          }
+          g.restore();
+        },
+
+        addOneWay(x, y, w, h, mat) {
+          this.addDirt(x, y, w, h, true);
+          for (let py = y; py < y + h; py++) {
+            for (let px = x; px < x + w; px++) setMaskPixel(px, py, mat);
+          }
+          oneWayZones.push({ x, y, w, h, dir: mat === MAT_ONEWAY_R ? 1 : -1 });
+        },
+
+        carveRect(x, y, w, h) {
+          for (let py = y; py < y + h; py++) {
+            for (let px = x; px < x + w; px++) eraseTerrainPixel(px, py, 0);
+          }
+        },
+
+        carveEllipse(cx, cy, rx, ry) {
+          for (let dy = -ry; dy <= ry; dy++) {
+            for (let dx = -rx; dx <= rx; dx++) {
+              if ((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) <= 1) {
+                eraseTerrainPixel(cx + dx, cy + dy, 0);
+              }
+            }
+          }
+        },
+
+        addTrapdoor(x, y) { trapdoors.push({ x, y, openAnim: 0 }); },
+        addExit(x, y) { exits.push({ x, y }); },
+        addHazard(x, y, w, h, kind) { hazards.push({ x, y, w, h, kind }); },
+        addTrap(x, y, kind) { traps.push({ x, y, kind, cooldown: 0 }); }
+      };
+
+      lvl.build(api);
+    }
+
+    // =========================================================================
+    // 5. 100-ENTITY FIXED POOL, PARTICLE POOL, CALLOUTS & GAME STATE
+    // =========================================================================
+    const Settings = {
+      hdMode: true,
+      crt: false,
+      music: true,
+      sfx: true
+    };
+
+    const State = {
+      screen: 'START',
+      levelIdx: 0,
+      completedLevels: new Set(),
+      tick: 0,
+      speedMult: 1,
+      selectedSkill: 'DIGGER',
+      releaseRate: 50,
+      minReleaseRate: 20,
+      totalLemmings: 15,
+      spawned: 0,
+      rescued: 0,
+      lost: 0,
+      requiredPct: 60,
+      timeLeftTicks: 240 * 50,
+      spawnTimer: 35,
+      trapdoorCursor: 0,
+      nukeArmedTick: 0,
+      nukeActive: false,
+      nukeCursor: 0,
+      skillCounts: Object.create(null),
+      camX: 0,
+      viewW: 420,
+      viewH: 180,
+      hoverLemIdx: -1,
+      pointerWorldX: -1,
+      pointerWorldY: -1,
+      screenShake: 0,
+      bannerText: '',
+      bannerTimer: 0
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem('lemmings_arch_cleared') || '[]');
+      if (Array.isArray(saved)) saved.forEach((id) => State.completedLevels.add(id));
+    } catch (_) {}
+
+    const lemmings = Array.from({ length: MAX_LEMMINGS }, () => ({
+      active: false,
+      x: 0, y: 0, prevX: 0, prevY: 0,
+      dir: 1,
+      state: ST_NONE,
+      fallDist: 0,
+      hasClimber: false,
+      hasFloater: false,
+      bomberTicks: 0,
+      buildLeft: 0,
+      animTick: 0,
+      stateTick: 0
+    }));
+
+    const MAX_PARTICLES = 360;
+    const particles = Array.from({ length: MAX_PARTICLES }, () => ({
+      active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 1, size: 1.5, colour: '#fff', gravity: 0.08
+    }));
+
+    const MAX_CALLOUTS = 24;
+    const callouts = Array.from({ length: MAX_CALLOUTS }, () => ({
+      active: false, text: '', x: 0, y: 0, life: 0, maxLife: 44, colour: '#ffffff'
+    }));
+
+    function spawnCallout(text, x, y, colour = '#ffffff') {
+      for (let i = 0; i < MAX_CALLOUTS; i++) {
+        const c = callouts[i];
+        if (!c.active) {
+          c.active = true;
+          c.text = text;
+          c.x = x;
+          c.y = y;
+          c.life = 44;
+          c.maxLife = 44;
+          c.colour = colour;
+          return;
+        }
+      }
+    }
+
+    function spawnParticle(x, y, vx, vy, life, size, colour, gravity = 0.08) {
+      for (let i = 0; i < MAX_PARTICLES; i++) {
+        const p = particles[i];
+        if (!p.active) {
+          p.active = true;
+          p.x = x; p.y = y; p.vx = vx; p.vy = vy;
+          p.life = life; p.maxLife = life;
+          p.size = size; p.colour = colour; p.gravity = gravity;
+          return;
+        }
+      }
+    }
+
+    function spawnBomberConfetti(x, y) {
+      const cols = ['#34d399', '#38bdf8', '#facc15', '#f87171', '#ffffff', '#fb923c'];
+      for (let i = 0; i < 80; i++) {
+        const a = rand() * Math.PI * 2;
+        const spd = 0.5 + rand() * 3.4;
+        spawnParticle(x, y - 4, Math.cos(a) * spd, Math.sin(a) * spd - 1.1,
+          24 + ((rand() * 28) | 0), 1.4 + rand() * 1.4, cols[i % cols.length], 0.09);
+      }
+    }
+
+    function spawnDebris(x, y, count, colour) {
+      for (let i = 0; i < count; i++) {
+        spawnParticle(x + (rand() - 0.5) * 4, y + (rand() - 0.5) * 4,
+          (rand() - 0.5) * 1.8, -0.5 - rand() * 1.4, 14 + ((rand() * 12) | 0), 1.3, colour, 0.1);
+      }
+    }
+
+    // =========================================================================
+    // 6. LEVEL BOOT, ATTRACT MODE & EXACT 50 HZ STATE MACHINE
+    // =========================================================================
+    function loadLevel(idx, isAttract = false) {
+      const lvl = LEVELS[idx] || LEVELS[0];
+      State.levelIdx = lvl.id;
+      State.tick = 0;
+      State.speedMult = 1;
+      State.releaseRate = lvl.releaseRate;
+      State.minReleaseRate = Math.max(1, lvl.releaseRate - 15);
+      State.totalLemmings = lvl.totalLemmings;
+      State.spawned = 0;
+      State.rescued = 0;
+      State.lost = 0;
+      State.requiredPct = lvl.requiredPct;
+      State.timeLeftTicks = lvl.timeLimitSec * 50;
+      State.spawnTimer = 42;
+      State.trapdoorCursor = 0;
+      State.nukeArmedTick = 0;
+      State.nukeActive = false;
+      State.nukeCursor = 0;
+      State.screenShake = 0;
+      State.hoverLemIdx = -1;
+
+      for (let i = 0; i < SKILLS.length; i++) {
+        const id = SKILLS[i].id;
+        State.skillCounts[id] = lvl.skills[id] || 0;
+      }
+      State.selectedSkill = SKILLS.find((s) => State.skillCounts[s.id] > 0)?.id || 'DIGGER';
+
+      for (let i = 0; i < MAX_LEMMINGS; i++) lemmings[i].active = false;
+      for (let i = 0; i < MAX_PARTICLES; i++) particles[i].active = false;
+      for (let i = 0; i < MAX_CALLOUTS; i++) callouts[i].active = false;
+
+      buildLevelGeometry(lvl);
+      State.camX = Math.max(0, Math.min(Math.max(0, worldW - State.viewW), lvl.startCamX));
+      AudioEngine.setTrackMode(lvl.track || 0);
+
+      if (!isAttract) {
+        State.bannerText = lvl.name + ' — RESCUE ' + lvl.requiredPct + '%';
+        State.bannerTimer = 115;
+      } else {
+        State.bannerTimer = 0;
+      }
+      syncSkillButtonsUI();
+      updateHudDOM(true);
+    }
+
+    function spawnOneLemming() {
+      if (State.spawned >= State.totalLemmings || trapdoors.length === 0) return;
+      for (let i = 0; i < MAX_LEMMINGS; i++) {
+        const l = lemmings[i];
+        if (!l.active) {
+          const td = trapdoors[State.trapdoorCursor % trapdoors.length];
+          State.trapdoorCursor++;
+          l.active = true;
+          l.x = td.x;
+          l.y = td.y + 8;
+          l.prevX = l.x;
+          l.prevY = l.y;
+          l.dir = 1;
+          l.state = ST_FALL;
+          l.fallDist = 0;
+          l.hasClimber = false;
+          l.hasFloater = false;
+          l.bomberTicks = 0;
+          l.buildLeft = 0;
+          l.animTick = 0;
+          l.stateTick = 0;
+          State.spawned++;
+          return;
+        }
+      }
+    }
+
+    function panForX(worldX) {
+      const rel = (worldX - State.camX) / Math.max(1, State.viewW);
+      return Math.max(-0.8, Math.min(0.8, (rel - 0.5) * 1.5));
+    }
+
+    function assignSkillToLemming(idx, skillId) {
+      const l = lemmings[idx];
+      if (!l || !l.active) return false;
+      if ((State.skillCounts[skillId] || 0) <= 0) return false;
+      if (l.state === ST_OHNO || l.state === ST_SPLAT || l.state === ST_DROWN || l.state === ST_EXIT) return false;
+
+      if (skillId === 'CLIMBER') {
+        if (l.hasClimber) return false;
+        l.hasClimber = true;
+      } else if (skillId === 'FLOATER') {
+        if (l.hasFloater) return false;
+        l.hasFloater = true;
+      } else if (skillId === 'BOMBER') {
+        if (l.bomberTicks > 0) return false;
+        l.bomberTicks = 80;
+      } else {
+        if (l.state === ST_FALL || l.state === ST_FLOAT || l.state === ST_CLIMB) return false;
+        if (skillId === 'BLOCKER') {
+          if (l.state === ST_BLOCK) return false;
+          l.state = ST_BLOCK;
+        } else if (skillId === 'BUILDER') {
+          if (l.state === ST_BUILD && l.buildLeft > 3) return false;
+          l.state = ST_BUILD;
+          l.buildLeft = 12;
+          l.stateTick = 0;
+        } else if (skillId === 'BASHER') {
+          if (l.state === ST_BASH) return false;
+          l.state = ST_BASH;
+          l.stateTick = 0;
+        } else if (skillId === 'MINER') {
+          if (l.state === ST_MINE) return false;
+          l.state = ST_MINE;
+          l.stateTick = 0;
+        } else if (skillId === 'DIGGER') {
+          if (l.state === ST_DIG) return false;
+          l.state = ST_DIG;
+          l.stateTick = 0;
+        }
+      }
+
+      State.skillCounts[skillId]--;
+      AudioEngine.cue('assign', panForX(l.x));
+      haptic(14);
+      spawnDebris(l.x, l.y - 6, 6, '#34d399');
+      syncSkillButtonsUI();
+      return true;
+    }
+
+    function checkBlockerCollision(l) {
+      for (let i = 0; i < MAX_LEMMINGS; i++) {
+        const b = lemmings[i];
+        if (!b.active || b === l || b.state !== ST_BLOCK) continue;
+        if (Math.abs(l.x - b.x) <= 6 && Math.abs(l.y - b.y) <= 8) {
+          if (l.x < b.x && l.dir === 1) { l.dir = -1; return true; }
+          if (l.x > b.x && l.dir === -1) { l.dir = 1; return true; }
+          if (l.x === b.x) { l.dir = -l.dir; return true; }
+        }
+      }
+      return false;
+    }
+
+    function checkHazardsAndExits(l) {
+      if (l.state !== ST_FALL && l.state !== ST_FLOAT && l.state !== ST_CLIMB && l.state !== ST_BLOCK) {
+        for (let i = 0; i < exits.length; i++) {
+          const ex = exits[i];
+          if (Math.abs(l.x - ex.x) <= 7 && Math.abs(l.y - ex.y) <= 8) {
+            l.state = ST_EXIT;
+            l.stateTick = 0;
+            l.bomberTicks = 0;
+            AudioEngine.cue('yippee', panForX(l.x));
+            spawnCallout('YIPPEE!', l.x, l.y - 14, '#6ee7b7');
+            return true;
+          }
+        }
+      }
+
+      for (let i = 0; i < hazards.length; i++) {
+        const hz = hazards[i];
+        if (l.x >= hz.x && l.x <= hz.x + hz.w && l.y >= hz.y + 2) {
+          l.state = ST_DROWN;
+          l.stateTick = 0;
+          l.bomberTicks = 0;
+          AudioEngine.cue('splash', panForX(l.x));
+          spawnDebris(l.x, hz.y + 2, 10, hz.kind === 'lava' ? '#f97316' : '#38bdf8');
+          return true;
+        }
+      }
+
+      for (let i = 0; i < traps.length; i++) {
+        const tr = traps[i];
+        if (tr.cooldown <= 0 && Math.abs(l.x - tr.x) <= 8 && Math.abs(l.y - tr.y) <= 8) {
+          tr.cooldown = 28;
+          l.active = false;
+          State.lost++;
+          AudioEngine.cue('splat', panForX(l.x));
+          spawnDebris(l.x, l.y - 4, 16, '#f87171');
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function stepLemming50Hz(l) {
+      l.prevX = l.x;
+      l.prevY = l.y;
+      l.animTick++;
+
+      // Handle Bomber Countdown
+      if (l.bomberTicks > 0 && l.state !== ST_OHNO && l.state !== ST_EXIT && l.state !== ST_SPLAT && l.state !== ST_DROWN) {
+        l.bomberTicks--;
+        if (l.bomberTicks === 0) {
+          l.state = ST_OHNO;
+          l.stateTick = 0;
+          AudioEngine.cue('ohno', panForX(l.x));
+          spawnCallout('OH NO!', l.x, l.y - 14, '#fda4af');
+        }
+      }
+
+      if (l.state === ST_OHNO) {
+        l.stateTick++;
+        if (l.stateTick >= 18) {
+          const rx = 9, ry = 12;
+          for (let dy = -ry; dy <= ry; dy++) {
+            for (let dx = -rx; dx <= rx; dx++) {
+              if ((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) <= 1) {
+                eraseTerrainPixel(l.x + dx, l.y - 4 + dy, 0);
+              }
+            }
+          }
+          spawnBomberConfetti(l.x, l.y);
+          State.screenShake = Math.max(State.screenShake, 7);
+          AudioEngine.cue('bomber', panForX(l.x));
+          haptic(35);
+          l.active = false;
+          State.lost++;
+        }
+        return;
+      }
+
+      if (l.state === ST_EXIT) {
+        l.stateTick++;
+        if (l.stateTick >= 16) {
+          l.active = false;
+          State.rescued++;
+          spawnDebris(l.x, l.y - 8, 8, '#34d399');
+        }
+        return;
+      }
+
+      if (l.state === ST_SPLAT || l.state === ST_DROWN) {
+        l.stateTick++;
+        if (l.stateTick >= 18) {
+          l.active = false;
+          State.lost++;
+        }
+        return;
+      }
+
+      if (checkHazardsAndExits(l)) return;
+
+      if (l.y >= worldH + 4) {
+        l.active = false;
+        State.lost++;
+        return;
+      }
+
+      // ---- FALLER / FLOATER ----
+      if (l.state === ST_FALL || l.state === ST_FLOAT) {
+        if (l.state === ST_FALL && l.hasFloater && l.fallDist >= 16) {
+          l.state = ST_FLOAT;
+        }
+        const fallStep = l.state === ST_FLOAT ? 1.5 : 3;
+        const steps = Math.ceil(fallStep);
+        let landed = false;
+        for (let s = 0; s < steps; s++) {
+          if (maskAt(l.x, l.y + 1) !== MAT_EMPTY) {
+            landed = true;
+            break;
+          }
+          l.y += (fallStep / steps);
+          l.fallDist += (fallStep / steps);
+        }
+        if (landed) {
+          l.y = Math.round(l.y);
+          if (l.fallDist >= LETHAL_FALL_PX && !l.hasFloater) {
+            l.state = ST_SPLAT;
+            l.stateTick = 0;
+            l.bomberTicks = 0;
+            AudioEngine.cue('splat', panForX(l.x));
+            spawnDebris(l.x, l.y - 2, 10, '#f87171');
+          } else {
+            l.fallDist = 0;
+            l.state = ST_WALK;
+          }
+        }
+        return;
+      }
+
+      // ---- BLOCKER ----
+      if (l.state === ST_BLOCK) {
+        if (maskAt(l.x, l.y + 1) === MAT_EMPTY && maskAt(l.x, l.y + 2) === MAT_EMPTY) {
+          l.state = ST_FALL;
+          l.fallDist = 0;
+        }
+        return;
+      }
+
+      // ---- CLIMBER ----
+      if (l.state === ST_CLIMB) {
+        l.stateTick++;
+        if ((l.stateTick & 1) === 0) {
+          if (maskAt(l.x, l.y - 9) !== MAT_EMPTY || maskAt(l.x - l.dir, l.y - 9) !== MAT_EMPTY) {
+            l.dir = -l.dir;
+            l.state = ST_FALL;
+            l.fallDist = 0;
+            return;
+          }
+          l.y -= 1;
+          if (maskAt(l.x + l.dir, l.y - 4) === MAT_EMPTY && maskAt(l.x + l.dir, l.y - 1) === MAT_EMPTY) {
+            l.x += l.dir * 2;
+            l.y -= 1;
+            l.state = ST_WALK;
+          }
+        }
+        return;
+      }
+
+      // ---- BUILDER (12 Diagonal 6x2 Steps) ----
+      if (l.state === ST_BUILD) {
+        l.stateTick++;
+        if (l.stateTick >= 15) {
+          l.stateTick = 0;
+          if (l.buildLeft <= 0) {
+            l.state = ST_WALK;
+            return;
+          }
+          if (l.buildLeft <= 3) {
+            AudioEngine.cue('chink', panForX(l.x));
+            if (l.buildLeft === 3) spawnCallout('CHINK!', l.x, l.y - 13, '#fde047');
+          }
+
+          for (let bx = 0; bx < 6; bx++) {
+            paintBrickPixel(l.x + l.dir * bx, l.y, currentTheme.brick);
+            paintBrickPixel(l.x + l.dir * bx, l.y - 1, currentTheme.brick);
+          }
+          l.buildLeft--;
+
+          const nx = l.x + l.dir * 2;
+          const ny = l.y - 1;
+          if (maskAt(nx, ny - 9) !== MAT_EMPTY || maskAt(nx + l.dir * 2, ny - 4) !== MAT_EMPTY) {
+            l.dir = -l.dir;
+            l.state = ST_WALK;
+            return;
+          }
+          l.x = nx;
+          l.y = ny;
+          if (l.buildLeft <= 0) {
+            l.state = ST_WALK;
+          }
+        }
+        return;
+      }
+
+      // ---- BASHER (Horizontal Tunnel) ----
+      if (l.state === ST_BASH) {
+        l.stateTick++;
+        if (maskAt(l.x, l.y + 1) === MAT_EMPTY && maskAt(l.x, l.y + 2) === MAT_EMPTY && maskAt(l.x, l.y + 3) === MAT_EMPTY) {
+          l.state = ST_FALL;
+          l.fallDist = 0;
+          return;
+        }
+        if (l.stateTick % 3 === 0) {
+          let hitSteel = false;
+          for (let dy = -8; dy <= 0; dy++) {
+            const m = maskAt(l.x + l.dir * 4, l.y + dy);
+            if (m === MAT_STEEL || (m === MAT_ONEWAY_L && l.dir === 1) || (m === MAT_ONEWAY_R && l.dir === -1)) {
+              hitSteel = true;
+              break;
+            }
+          }
+          if (hitSteel) {
+            AudioEngine.cue('ting', panForX(l.x));
+            spawnCallout('TING!', l.x + l.dir * 4, l.y - 12, '#cbd5e1');
+            spawnDebris(l.x + l.dir * 4, l.y - 4, 6, '#e2e8f0');
+            l.dir = -l.dir;
+            l.state = ST_WALK;
+            return;
+          }
+
+          let carved = false;
+          for (let dx = 1; dx <= 5; dx++) {
+            for (let dy = -9; dy <= 0; dy++) {
+              if (eraseTerrainPixel(l.x + l.dir * dx, l.y + dy, l.dir)) carved = true;
+            }
+          }
+          l.x += l.dir;
+          if (carved) spawnDebris(l.x + l.dir * 3, l.y - 4, 2, currentTheme.dirtMid);
+
+          let anyAhead = false;
+          for (let dx = 1; dx <= 8; dx++) {
+            for (let dy = -7; dy <= -1; dy++) {
+              if (maskAt(l.x + l.dir * dx, l.y + dy) !== MAT_EMPTY) { anyAhead = true; break; }
+            }
+            if (anyAhead) break;
+          }
+          if (!anyAhead && l.stateTick > 10) {
+            l.state = ST_WALK;
+          }
+        }
+        return;
+      }
+
+      // ---- MINER (Diagonal 2:1 Shaft) ----
+      if (l.state === ST_MINE) {
+        l.stateTick++;
+        if (l.stateTick % 6 === 0) {
+          let hitSteel = false;
+          for (let dx = 1; dx <= 5; dx++) {
+            for (let dy = -7; dy <= 2; dy++) {
+              const m = maskAt(l.x + l.dir * dx, l.y + dy);
+              if (m === MAT_STEEL || (m === MAT_ONEWAY_L && l.dir === 1) || (m === MAT_ONEWAY_R && l.dir === -1)) {
+                hitSteel = true;
+                break;
+              }
+            }
+          }
+          if (hitSteel) {
+            AudioEngine.cue('ting', panForX(l.x));
+            spawnCallout('TING!', l.x + l.dir * 3, l.y - 12, '#cbd5e1');
+            spawnDebris(l.x + l.dir * 3, l.y - 2, 6, '#e2e8f0');
+            l.dir = -l.dir;
+            l.state = ST_WALK;
+            return;
+          }
+
+          for (let dx = -2; dx <= 6; dx++) {
+            for (let dy = -9; dy <= 1; dy++) {
+              eraseTerrainPixel(l.x + l.dir * dx, l.y + dy, l.dir);
+            }
+          }
+          spawnDebris(l.x + l.dir * 4, l.y, 3, currentTheme.dirtMid);
+          l.x += l.dir * 2;
+          l.y += 1;
+
+          if (maskAt(l.x, l.y + 1) === MAT_EMPTY && maskAt(l.x, l.y + 2) === MAT_EMPTY && maskAt(l.x, l.y + 3) === MAT_EMPTY) {
+            l.state = ST_FALL;
+            l.fallDist = 0;
+          }
+        }
+        return;
+      }
+
+      // ---- DIGGER (9px Wide Vertical Shaft) ----
+      if (l.state === ST_DIG) {
+        l.stateTick++;
+        if (l.stateTick % 5 === 0) {
+          for (let dx = -4; dx <= 4; dx++) {
+            if (maskAt(l.x + dx, l.y + 1) === MAT_STEEL) {
+              AudioEngine.cue('ting', panForX(l.x));
+              spawnCallout('TING!', l.x, l.y - 12, '#cbd5e1');
+              spawnDebris(l.x, l.y, 6, '#e2e8f0');
+              l.state = ST_WALK;
+              return;
+            }
+          }
+          for (let dx = -4; dx <= 4; dx++) {
+            eraseTerrainPixel(l.x + dx, l.y, 0);
+            eraseTerrainPixel(l.x + dx, l.y + 1, 0);
+          }
+          l.y += 1;
+          spawnDebris(l.x, l.y, 3, currentTheme.dirtMid);
+
+          let floorPresent = false;
+          for (let dx = -4; dx <= 4; dx++) {
+            if (maskAt(l.x + dx, l.y + 1) !== MAT_EMPTY || maskAt(l.x + dx, l.y + 2) !== MAT_EMPTY) {
+              floorPresent = true;
+              break;
+            }
+          }
+          if (!floorPresent) {
+            l.state = ST_FALL;
+            l.fallDist = 0;
+          }
+        }
+        return;
+      }
+
+      // ---- WALKER ----
+      if ((l.animTick & 1) === 0) {
+        checkBlockerCollision(l);
+
+        if (maskAt(l.x, l.y + 1) === MAT_EMPTY) {
+          let snapped = false;
+          for (let dy = 1; dy <= 3; dy++) {
+            if (maskAt(l.x, l.y + dy + 1) !== MAT_EMPTY) {
+              l.y += dy;
+              snapped = true;
+              break;
+            }
+          }
+          if (!snapped) {
+            l.state = ST_FALL;
+            l.fallDist = 0;
+            return;
+          }
+        }
+
+        let climbed = false;
+        for (let dy = 0; dy <= 6; dy++) {
+          if (maskAt(l.x + l.dir, l.y - dy) === MAT_EMPTY && maskAt(l.x + l.dir, l.y - dy - 4) === MAT_EMPTY) {
+            l.x += l.dir;
+            l.y -= dy;
+            climbed = true;
+            break;
+          }
+        }
+
+        if (!climbed) {
+          if (l.hasClimber && l.x + l.dir > 2 && l.x + l.dir < worldW - 2) {
+            l.state = ST_CLIMB;
+            l.stateTick = 0;
+          } else {
+            l.dir = -l.dir;
+          }
+        }
+      }
+    }
+
+    function updateAttractDemoAI() {
+      for (let i = 0; i < MAX_LEMMINGS; i++) {
+        const l = lemmings[i];
+        if (!l.active || l.state !== ST_WALK) continue;
+        if (l.x >= 456 && l.x <= 464 && l.y < 80 && State.skillCounts.DIGGER > 0) {
+          assignSkillToLemming(i, 'DIGGER');
+          break;
+        }
+      }
+      if (State.spawned >= State.totalLemmings && countActiveLemmings() === 0) {
+        loadLevel(0, true);
+      }
+    }
+
+    function countActiveLemmings() {
+      let c = 0;
+      for (let i = 0; i < MAX_LEMMINGS; i++) if (lemmings[i].active) c++;
+      return c;
+    }
+
+    function finishLevel() {
+      const pct = Math.round((State.rescued / Math.max(1, State.totalLemmings)) * 100);
+      const passed = pct >= State.requiredPct;
+      if (passed) {
+        State.completedLevels.add(State.levelIdx);
+        try {
+          localStorage.setItem('lemmings_arch_cleared', JSON.stringify(Array.from(State.completedLevels)));
+        } catch (_) {}
+      }
+
+      document.getElementById('victoryTag').textContent = passed ? 'MISSION ACCOMPLISHED' : 'MISSION FAILED';
+      document.getElementById('victoryTitle').textContent = passed ? 'YIPPEE! LEVEL CLEARED' : 'OH NO! TOO MANY LOST';
+      document.getElementById('victoryTitle').style.color = passed ? '#34d399' : '#fb7185';
+      document.getElementById('victorySubtitle').textContent = passed
+        ? 'Brilliant routing! Your Lemmings made it safely to the exit.'
+        : 'Adjust your skill timing or release rate and give it another crack!';
+      document.getElementById('statRescued').textContent = pct + '%';
+      document.getElementById('statRequired').textContent = State.requiredPct + '%';
+      document.getElementById('statTimeLeft').textContent = formatTime(State.timeLeftTicks);
+
+      document.getElementById('resultBarFill').style.width = Math.min(100, pct) + '%';
+      document.getElementById('resultBarFill').style.background = passed
+        ? 'linear-gradient(90deg, #10b981, #34d399)'
+        : 'linear-gradient(90deg, #dc2626, #fb7185)';
+      document.getElementById('resultBarReq').style.left = State.requiredPct + '%';
+
+      const nextBtn = document.getElementById('nextLevelBtn');
+      nextBtn.style.display = (passed && State.levelIdx < LEVELS.length - 1) ? 'inline-block' : 'none';
+
+      renderStartLevelGrid();
+      setScreen('VICTORY');
+    }
+
+    function update50Hz() {
+      const isAttract = State.screen === 'START';
+      if (State.screen !== 'PLAYING' && !isAttract) return;
+
+      State.tick++;
+      if (State.screenShake > 0) State.screenShake = Math.max(0, State.screenShake - 0.5);
+      if (State.bannerTimer > 0) State.bannerTimer--;
+      if (State.nukeArmedTick > 0) State.nukeArmedTick--;
+
+      for (let i = 0; i < traps.length; i++) {
+        if (traps[i].cooldown > 0) traps[i].cooldown--;
+      }
+
+      for (let i = 0; i < trapdoors.length; i++) {
+        if (State.tick === 20 && i === 0 && State.screen === 'PLAYING') {
+          AudioEngine.cue('letsgo', 0);
+          spawnCallout("LET'S GO!", trapdoors[i].x, trapdoors[i].y + 16, '#fde047');
+        }
+        if (State.tick >= 20 && trapdoors[i].openAnim < 1) {
+          trapdoors[i].openAnim = Math.min(1, trapdoors[i].openAnim + 0.06);
+        }
+      }
+
+      if (!isAttract && State.timeLeftTicks > 0) {
+        State.timeLeftTicks--;
+        if (State.timeLeftTicks === 0) {
+          finishLevel();
+          return;
+        }
+      }
+
+      if (State.tick >= 38 && State.spawned < State.totalLemmings && !State.nukeActive) {
+        State.spawnTimer--;
+        if (State.spawnTimer <= 0) {
+          spawnOneLemming();
+          State.spawnTimer = Math.max(4, Math.floor((104 - State.releaseRate) * 0.55));
+        }
+      }
+
+      if (State.nukeActive && State.tick % 2 === 0) {
+        while (State.nukeCursor < MAX_LEMMINGS) {
+          const l = lemmings[State.nukeCursor++];
+          if (l.active && l.bomberTicks === 0 && l.state !== ST_OHNO && l.state !== ST_EXIT) {
+            l.bomberTicks = 80;
+            break;
+          }
+        }
+      }
+
+      for (let i = 0; i < MAX_LEMMINGS; i++) {
+        if (lemmings[i].active) stepLemming50Hz(lemmings[i]);
+      }
+
+      for (let i = 0; i < MAX_PARTICLES; i++) {
+        const p = particles[i];
+        if (!p.active) continue;
+        p.life--;
+        if (p.life <= 0) { p.active = false; continue; }
+        p.vy += p.gravity;
+        p.x += p.vx;
+        p.y += p.vy;
+      }
+
+      for (let i = 0; i < MAX_CALLOUTS; i++) {
+        const c = callouts[i];
+        if (!c.active) continue;
+        c.life--;
+        c.y -= 0.28;
+        if (c.life <= 0) c.active = false;
+      }
+
+      if (keys.has('ArrowLeft') || keys.has('KeyA') || panHoldDir === -1) {
+        State.camX = Math.max(0, State.camX - 4.5);
+      }
+      if (keys.has('ArrowRight') || keys.has('KeyD') || panHoldDir === 1) {
+        State.camX = Math.min(Math.max(0, worldW - State.viewW), State.camX + 4.5);
+      }
+
+      if (isAttract) {
+        updateAttractDemoAI();
+      } else if ((State.spawned >= State.totalLemmings || State.nukeActive) && countActiveLemmings() === 0) {
+        finishLevel();
+      }
+    }
+
+    // =========================================================================
+    // 7. HD EXPRESSIVE LEMMING & ENVIRONMENT RENDERER + LIVE MINIMAP
+    // =========================================================================
+    const stageWrap = document.getElementById('stage-wrap');
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const scanlinesEl = document.getElementById('scanlines');
+
+    let canvasPixelW = 960;
+    let canvasPixelH = 420;
+    let renderScale = 2;
+
+    function resizeViewport() {
+      const rect = stageWrap.getBoundingClientRect();
+      const cssW = Math.max(320, rect.width || window.innerWidth);
+      const cssH = Math.max(200, rect.height || 360);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvasPixelW = Math.round(cssW * dpr);
+      canvasPixelH = Math.round(cssH * dpr);
+      canvas.width = canvasPixelW;
+      canvas.height = canvasPixelH;
+
+      renderScale = canvasPixelH / worldH;
+      State.viewH = worldH;
+      State.viewW = Math.min(worldW, canvasPixelW / renderScale);
+      State.camX = Math.max(0, Math.min(Math.max(0, worldW - State.viewW), State.camX));
+
+      canvas.classList.toggle('retro-px', !Settings.hdMode);
+      ctx.imageSmoothingEnabled = Settings.hdMode;
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(resizeViewport).observe(stageWrap);
+    }
+    window.addEventListener('resize', resizeViewport);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeViewport);
+    window.addEventListener('orientationchange', () => setTimeout(resizeViewport, 120));
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+
+    function drawParallaxBackdrop(g, th) {
+      const sky = g.createLinearGradient(0, 0, 0, worldH);
+      sky.addColorStop(0, th.skyTop);
+      sky.addColorStop(0.55, th.skyMid);
+      sky.addColorStop(1, th.skyBot);
+      g.fillStyle = sky;
+      g.fillRect(0, 0, State.viewW + 2, worldH + 2);
+
+      if (th.style === 'aurora') {
+        g.save();
+        g.globalAlpha = 0.22;
+        for (let r = 0; r < 3; r++) {
+          g.strokeStyle = r === 0 ? '#38bdf8' : r === 1 ? '#34d399' : '#c084fc';
+          g.lineWidth = 8;
+          g.beginPath();
+          for (let x = -10; x <= State.viewW + 10; x += 24) {
+            const y = 26 + r * 14 + Math.sin(x * 0.018 + State.tick * 0.02 + r * 1.4) * 10;
+            if (x === -10) g.moveTo(x, y);
+            else g.lineTo(x, y);
+          }
+          g.stroke();
+        }
+        g.restore();
+      } else if (th.style === 'beast') {
+        const mx = State.viewW * 0.72 - State.camX * 0.05;
+        const mGrad = g.createRadialGradient(mx, 38, 4, mx, 38, 38);
+        mGrad.addColorStop(0, 'rgba(251, 113, 133, 0.85)');
+        mGrad.addColorStop(0.45, 'rgba(225, 29, 72, 0.45)');
+        mGrad.addColorStop(1, 'rgba(225, 29, 72, 0)');
+        g.fillStyle = mGrad;
+        g.beginPath(); g.arc(mx, 38, 38, 0, Math.PI * 2); g.fill();
+      } else if (th.style === 'alpine' || th.style === 'temple') {
+        const sx = State.viewW * 0.28 - State.camX * 0.04;
+        const sGrad = g.createRadialGradient(sx, 30, 2, sx, 30, 48);
+        sGrad.addColorStop(0, 'rgba(254, 240, 138, 0.35)');
+        sGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        g.fillStyle = sGrad;
+        g.beginPath(); g.arc(sx, 30, 48, 0, Math.PI * 2); g.fill();
+      }
+
+      // Far Parallax Silhouette (0.14x Scroll)
+      g.fillStyle = th.mountainFar;
+      g.beginPath();
+      g.moveTo(-10, worldH);
+      const farOff = State.camX * 0.14;
+      for (let x = -20; x <= State.viewW + 40; x += 36) {
+        const wx = x + farOff;
+        const peak = 72 + Math.sin(wx * 0.015) * 24 + Math.cos(wx * 0.037) * 14;
+        g.lineTo(x, peak);
+      }
+      g.lineTo(State.viewW + 40, worldH);
+      g.closePath();
+      g.fill();
+
+      // Mid Parallax Biome Architecture (0.32x Scroll)
+      const nearOff = State.camX * 0.32;
+      g.fillStyle = th.mountainNear;
+      if (th.style === 'temple' || th.style === 'citadel') {
+        const step = 64;
+        const startX = -((nearOff % step + step) % step);
+        for (let x = startX; x < State.viewW + step; x += step) {
+          g.fillRect(x, 42, 12, worldH - 42);
+          g.fillRect(x - 3, 39, 18, 4);
+          if (th.style === 'citadel') {
+            g.strokeStyle = 'rgba(56, 189, 248, 0.12)';
+            g.lineWidth = 2;
+            g.beginPath();
+            g.arc(x + 32, 68, 16, 0, Math.PI * 2);
+            g.stroke();
+          }
+        }
+      } else {
+        g.beginPath();
+        g.moveTo(-10, worldH);
+        for (let x = -20; x <= State.viewW + 40; x += 28) {
+          const wx = x + nearOff;
+          const ridge = 104 + Math.sin(wx * 0.025 + 1.2) * 18 + Math.cos(wx * 0.06) * 9;
+          g.lineTo(x, ridge);
+        }
+        g.lineTo(State.viewW + 40, worldH);
+        g.closePath();
+        g.fill();
+      }
+
+      // Floating Atmospheric Motes (Fireflies / Embers / Sparkles)
+      g.fillStyle = th.ambientCol;
+      for (let s = 0; s < 28; s++) {
+        const driftX = State.tick * (th.style === 'volcano' ? 0.08 : 0.14);
+        const driftY = th.style === 'volcano' ? -State.tick * 0.25 : Math.sin(State.tick * 0.03 + s) * 8;
+        const sx = (((s * 83 + driftX - State.camX * 0.45) % (State.viewW + 30)) + State.viewW + 30) % (State.viewW + 30) - 15;
+        const sy = (((s * 47 + driftY) % (worldH - 24)) + (worldH - 24)) % (worldH - 24) + 8;
+        g.globalAlpha = 0.22 + 0.3 * (0.5 + 0.5 * Math.sin(State.tick * 0.08 + s * 2.1));
+        g.beginPath();
+        g.arc(sx, sy, (s % 3 === 0) ? 1.3 : 0.85, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.globalAlpha = 1;
+    }
+
+    function drawLemming(g, l, lx, ly) {
+      const dir = l.dir;
+      const frame = (l.animTick >> 2) & 7;
+      const walkBob = l.state === ST_WALK ? Math.abs(Math.sin(l.animTick * 0.26)) * 0.85 : 0;
+
+      g.save();
+      g.translate(lx, ly);
+
+      // Soft ground contact shadow
+      if (l.state !== ST_FALL && l.state !== ST_FLOAT && l.state !== ST_DROWN) {
+        g.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        g.beginPath();
+        g.ellipse(0, 0.3, 3.6, 1.1, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+
+      if (l.state === ST_SPLAT) {
+        g.fillStyle = '#1d4ed8';
+        g.beginPath(); g.ellipse(0, -1.2, 5.2, 1.5, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#22c55e';
+        g.beginPath(); g.ellipse(0, -2.1, 3.8, 1.0, 0, 0, Math.PI * 2); g.fill();
+        g.restore();
+        return;
+      }
+
+      if (l.state === ST_DROWN) {
+        const sink = Math.min(6, l.stateTick * 0.35);
+        g.fillStyle = '#16a34a';
+        g.beginPath(); g.arc(0, -5 + sink, 3.0, Math.PI, 0); g.fill();
+        g.fillStyle = '#fde68a';
+        g.fillRect(-1.8, -4.5 + sink, 3.6, 2.2);
+        g.restore();
+        return;
+      }
+
+      // Blocker Holographic Stop-Field Aura
+      if (l.state === ST_BLOCK) {
+        const pulse = 0.25 + 0.2 * Math.sin(l.animTick * 0.2);
+        g.strokeStyle = `rgba(56, 189, 248, ${pulse.toFixed(2)})`;
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(-6, -10); g.lineTo(-6, 0);
+        g.moveTo(6, -10); g.lineTo(6, 0);
+        g.stroke();
+      }
+
+      // Modern Striped Floater Umbrella with Gentle Pendulum Sway
+      if (l.state === ST_FLOAT) {
+        const sway = Math.sin(l.animTick * 0.14) * 0.12;
+        g.save();
+        g.translate(0, -8);
+        g.rotate(sway);
+        g.strokeStyle = '#e2e8f0';
+        g.lineWidth = 0.9;
+        g.beginPath(); g.moveTo(0, -6.5); g.lineTo(0, 1.5); g.stroke();
+        g.fillStyle = '#ef4444';
+        g.beginPath(); g.arc(0, -6.5, 7.2, Math.PI, 0); g.closePath(); g.fill();
+        g.fillStyle = '#ffffff';
+        g.beginPath(); g.arc(0, -6.5, 7.2, Math.PI * 1.32, Math.PI * 1.68); g.lineTo(0, -6.5); g.closePath(); g.fill();
+        g.strokeStyle = '#0f172a';
+        g.lineWidth = 0.7;
+        g.beginPath(); g.arc(0, -6.5, 7.2, Math.PI, 0); g.stroke();
+        g.restore();
+      }
+
+      g.translate(0, -walkBob);
+
+      // Permanent Skill Badge Indicator
+      if (l.hasClimber || l.hasFloater) {
+        g.fillStyle = l.hasClimber && l.hasFloater ? '#facc15' : l.hasClimber ? '#34d399' : '#38bdf8';
+        g.beginPath(); g.arc(0, -12.2, 1.3, 0, Math.PI * 2); g.fill();
+      }
+
+      // Articulated Boots / Legs
+      const stride = l.state === ST_WALK ? Math.sin(frame * Math.PI * 0.5) * 2.0 : 0;
+      g.fillStyle = '#090b10';
+      g.fillRect(-2.7 + stride, -2.1, 2.4, 2.3);
+      g.fillRect(0.3 - stride, -2.1, 2.4, 2.3);
+      g.fillStyle = '#f8fafc';
+      g.fillRect(-2.3 + stride, -1.7, 1.6, 1.6);
+      g.fillRect(0.7 - stride, -1.7, 1.6, 1.6);
+
+      // Royal-Blue Shaded Tunic with Dark Ink Silhouette
+      g.fillStyle = '#090b10';
+      g.beginPath();
+      g.moveTo(-2.5, -7.2); g.lineTo(2.5, -7.2); g.lineTo(3.4, -1.3); g.lineTo(-3.4, -1.3);
+      g.closePath(); g.fill();
+
+      const tunicGrad = g.createLinearGradient(-3, -7, 3, -1);
+      tunicGrad.addColorStop(0, '#60a5fa');
+      tunicGrad.addColorStop(0.45, '#2563eb');
+      tunicGrad.addColorStop(1, '#1e3a8a');
+      g.fillStyle = tunicGrad;
+      g.beginPath();
+      g.moveTo(-2.0, -6.8); g.lineTo(2.0, -6.8); g.lineTo(2.8, -1.7); g.lineTo(-2.8, -1.7);
+      g.closePath(); g.fill();
+
+      // Head & Expressive Blinking Face
+      g.fillStyle = '#090b10';
+      g.beginPath(); g.arc(dir * 0.3, -8.3, 2.9, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fde68a';
+      g.beginPath(); g.arc(dir * 0.4, -8.2, 2.2, 0, Math.PI * 2); g.fill();
+      if ((l.animTick % 90) > 4) {
+        g.fillStyle = '#0f172a';
+        g.fillRect(dir * 1.2 - 0.3, -8.7, 0.9, 1.1);
+      }
+
+      // Lush Shaded Emerald Hair Tuft
+      g.fillStyle = '#15803d';
+      g.beginPath(); g.arc(0, -9.8, 3.0, Math.PI * 0.95, Math.PI * 2.05); g.fill();
+      g.fillStyle = '#22c55e';
+      g.beginPath(); g.arc(dir * 0.5, -10.2, 2.4, Math.PI * 0.9, Math.PI * 2.1); g.fill();
+      g.fillStyle = '#86efac';
+      g.beginPath(); g.arc(dir * 0.8, -10.9, 1.1, 0, Math.PI * 2); g.fill();
+
+      // Role-Specific Tools & Poses
+      if (l.state === ST_BLOCK) {
+        const wave = (l.animTick >> 3) & 1 ? -0.9 : 0.9;
+        g.fillStyle = '#fde68a';
+        g.fillRect(-5.4, -6.6 + wave, 2.8, 1.8);
+        g.fillRect(2.6, -6.6 - wave, 2.8, 1.8);
+        g.fillStyle = '#ef4444';
+        g.fillRect(-5.8, -7.2 + wave, 1.0, 2.8);
+        g.fillRect(4.8, -7.2 - wave, 1.0, 2.8);
+      } else if (l.state === ST_OHNO) {
+        g.fillStyle = '#fde68a';
+        g.fillRect(-4.2, -11.2, 1.6, 4.4);
+        g.fillRect(2.6, -11.2, 1.6, 4.4);
+      } else if (l.state === ST_BUILD) {
+        g.fillStyle = '#d97706';
+        g.fillRect(-dir * 3.8 - 1.3, -7.2, 2.8, 3.8);
+        g.fillStyle = currentTheme.brick;
+        g.fillRect(dir * 2.6 - 1.2, -4.4, 3.6, 1.7);
+        g.fillStyle = currentTheme.brickHi || '#fef08a';
+        g.fillRect(dir * 2.6 - 1.2, -4.4, 3.6, 0.6);
+      } else if (l.state === ST_MINE) {
+        const swing = Math.sin(l.animTick * 0.38) * 0.95;
+        g.save();
+        g.translate(dir * 1.4, -6);
+        g.rotate(dir * (0.4 + swing));
+        g.strokeStyle = '#b45309';
+        g.lineWidth = 1.3;
+        g.beginPath(); g.moveTo(0, 0); g.lineTo(dir * 6.0, -3.8); g.stroke();
+        g.strokeStyle = '#f8fafc';
+        g.lineWidth = 1.6;
+        g.beginPath(); g.moveTo(dir * 3.8, -6.0); g.lineTo(dir * 7.2, -1.5); g.stroke();
+        g.restore();
+      } else if (l.state === ST_BASH) {
+        const punch = (l.animTick & 4) ? 3.0 : 0.8;
+        g.fillStyle = '#fde68a';
+        g.fillRect(dir * (2 + punch) - 1, -6.6, 2.8, 2.2);
+      } else if (l.state === ST_DIG) {
+        const digOff = (l.animTick & 4) ? 1.4 : -0.6;
+        g.fillStyle = '#fde68a';
+        g.fillRect(-3.8, -3.5 + digOff, 1.8, 2.2);
+        g.fillRect(2.0, -3.5 - digOff, 1.8, 2.2);
+      } else if (l.state === ST_EXIT) {
+        g.fillStyle = '#fde047';
+        g.fillRect(-3.8, -11.6, 1.6, 3.8);
+        g.fillRect(2.2, -11.6, 1.6, 3.8);
+      }
+
+      // Floating Bomber Countdown Pill (5..1)
+      if (l.bomberTicks > 0) {
+        const digit = Math.min(5, Math.ceil(l.bomberTicks / 16));
+        g.fillStyle = 'rgba(9, 13, 24, 0.85)';
+        g.beginPath(); g.arc(0, -16.2, 4.6, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = digit <= 2 ? '#f87171' : '#facc15';
+        g.lineWidth = 1;
+        g.stroke();
+        g.font = '900 7px Inter, system-ui, sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillStyle = digit <= 2 ? '#fda4af' : '#fef08a';
+        g.fillText(String(digit), 0, -16.0);
+      }
+
+      g.restore();
+    }
+
+    function updateMinimap() {
+      const mw = minimapCanvas.width;
+      const mh = minimapCanvas.height;
+      const sx = mw / worldW;
+      const sy = mh / worldH;
+
+      minimapCtx.fillStyle = '#070b14';
+      minimapCtx.fillRect(0, 0, mw, mh);
+      minimapCtx.drawImage(terrainCanvas, 0, 0, mw, mh);
+
+      for (let i = 0; i < hazards.length; i++) {
+        const hz = hazards[i];
+        minimapCtx.fillStyle = hz.kind === 'lava' ? '#ea580c' : '#2563eb';
+        minimapCtx.fillRect(hz.x * sx, hz.y * sy, hz.w * sx, hz.h * sy);
+      }
+
+      for (let i = 0; i < exits.length; i++) {
+        minimapCtx.fillStyle = '#facc15';
+        minimapCtx.fillRect(exits[i].x * sx - 2, exits[i].y * sy - 5, 4, 5);
+      }
+
+      minimapCtx.fillStyle = '#4ade80';
+      for (let i = 0; i < MAX_LEMMINGS; i++) {
+        const l = lemmings[i];
+        if (!l.active) continue;
+        minimapCtx.fillRect(l.x * sx - 1, l.y * sy - 2, 2.2, 2.2);
+      }
+
+      minimapCtx.strokeStyle = '#ffffff';
+      minimapCtx.lineWidth = 1.6;
+      minimapCtx.strokeRect(State.camX * sx + 0.8, 0.8, State.viewW * sx - 1.6, mh - 1.6);
+    }
+
+    function render(alpha) {
+      const th = currentTheme;
+      ctx.save();
+      ctx.scale(renderScale, renderScale);
+
+      // 1. Rich Multi-Layer Parallax Biome Backdrop
+      drawParallaxBackdrop(ctx, th);
+
+      // Camera World Transform + Optional Bomber Screen Shake
+      let shakeX = 0, shakeY = 0;
+      if (State.screenShake > 0) {
+        shakeX = (rand() - 0.5) * State.screenShake * 0.7;
+        shakeY = (rand() - 0.5) * State.screenShake * 0.7;
+      }
+      ctx.translate(-State.camX + shakeX, shakeY);
+
+      // 2. Destructible 3X HD Terrain Canvas
+      ctx.drawImage(terrainCanvas, 0, 0, worldW, worldH);
+
+      // 2b. Animated Glowing One-Way Energy Chevrons
+      for (let i = 0; i < oneWayZones.length; i++) {
+        const z = oneWayZones[i];
+        const phase = ((State.tick * 0.35) % 10) * z.dir;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(z.x, z.y, z.w, z.h); ctx.clip();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.5;
+        ctx.globalAlpha = 0.78;
+        for (let ry = z.y + 8; ry < z.y + z.h - 4; ry += 11) {
+          for (let rx = z.x - 6; rx < z.x + z.w + 6; rx += 11) {
+            const cx = rx + phase;
+            if (maskAt(cx, ry) !== MAT_ONEWAY_L && maskAt(cx, ry) !== MAT_ONEWAY_R) continue;
+            ctx.beginPath();
+            ctx.moveTo(cx - z.dir * 2.8, ry - 3.2);
+            ctx.lineTo(cx + z.dir * 2.4, ry);
+            ctx.lineTo(cx - z.dir * 2.8, ry + 3.2);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      // 3. Animated Ornate Trapdoors + Volumetric Drop Light Beam
+      for (let i = 0; i < trapdoors.length; i++) {
+        const td = trapdoors[i];
+        if (td.openAnim > 0.2) {
+          const beam = ctx.createLinearGradient(td.x, td.y + 2, td.x, td.y + 38);
+          beam.addColorStop(0, `rgba(254, 240, 138, ${(0.28 * td.openAnim).toFixed(2)})`);
+          beam.addColorStop(1, 'rgba(254, 240, 138, 0)');
+          ctx.fillStyle = beam;
+          ctx.beginPath();
+          ctx.moveTo(td.x - 11, td.y + 2);
+          ctx.lineTo(td.x + 11, td.y + 2);
+          ctx.lineTo(td.x + 20, td.y + 38);
+          ctx.lineTo(td.x - 20, td.y + 38);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(td.x - 17, td.y - 7, 34, 10);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(td.x - 17, td.y - 7, 34, 10);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(td.x - 13, td.y - 5, 26, 2);
+        const ang = td.openAnim * 1.45;
+        ctx.save();
+        ctx.translate(td.x - 14, td.y + 2.5);
+        ctx.rotate(ang);
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(0, -1.6, 14, 3.2);
+        ctx.restore();
+        ctx.save();
+        ctx.translate(td.x + 14, td.y + 2.5);
+        ctx.rotate(-ang);
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(-14, -1.6, 14, 3.2);
+        ctx.restore();
+      }
+
+      // 4. Glowing Torch-Lit Sanctuary Exits with Swirling Rescue Vortex
+      for (let i = 0; i < exits.length; i++) {
+        const ex = exits[i];
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(ex.x - 15, ex.y - 24, 30, 24);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(ex.x - 17, ex.y - 26, 34, 3.5);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(ex.x - 17, ex.y - 26, 34, 1.2);
+        ctx.fillStyle = '#03060c';
+        ctx.beginPath();
+        ctx.arc(ex.x, ex.y - 11, 8, Math.PI, 0);
+        ctx.lineTo(ex.x + 8, ex.y);
+        ctx.lineTo(ex.x - 8, ex.y);
+        ctx.closePath();
+        ctx.fill();
+
+        const glowR = 11 + Math.sin(State.tick * 0.14) * 2.2;
+        const grad = ctx.createRadialGradient(ex.x, ex.y - 8, 1, ex.x, ex.y - 8, glowR);
+        grad.addColorStop(0, 'rgba(167, 243, 208, 0.92)');
+        grad.addColorStop(0.5, 'rgba(16, 185, 129, 0.45)');
+        grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(ex.x, ex.y - 8, glowR, 0, Math.PI * 2); ctx.fill();
+
+        const flk = 2.4 + Math.sin(State.tick * 0.45) * 0.6;
+        [-12.5, 12.5].forEach((ox) => {
+          const tGlow = ctx.createRadialGradient(ex.x + ox, ex.y - 17, 0.5, ex.x + ox, ex.y - 17, 10);
+          tGlow.addColorStop(0, 'rgba(251, 146, 60, 0.65)');
+          tGlow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+          ctx.fillStyle = tGlow;
+          ctx.beginPath(); ctx.arc(ex.x + ox, ex.y - 17, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath(); ctx.arc(ex.x + ox, ex.y - 17, flk, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath(); ctx.arc(ex.x + ox, ex.y - 17.4, flk * 0.5, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+
+      // 5. Spinning Shredder Traps
+      for (let i = 0; i < traps.length; i++) {
+        const tr = traps[i];
+        ctx.save();
+        ctx.translate(tr.x, tr.y - 4);
+        ctx.rotate(State.tick * 0.28);
+        ctx.fillStyle = '#cbd5e1';
+        for (let b = 0; b < 4; b++) {
+          ctx.rotate(Math.PI * 0.5);
+          ctx.beginPath();
+          ctx.moveTo(0, -2); ctx.lineTo(8.5, 0); ctx.lineTo(0, 2);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(0, 0, 2.8, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      // 6. All Active Lemmings (Interpolated smoothly between 50 Hz steps)
+      for (let i = 0; i < MAX_LEMMINGS; i++) {
+        const l = lemmings[i];
+        if (!l.active) continue;
+        const lx = lerp(l.prevX, l.x, alpha);
+        const ly = lerp(l.prevY, l.y, alpha);
+        if (lx < State.camX - 16 || lx > State.camX + State.viewW + 16) continue;
+        drawLemming(ctx, l, lx, ly);
+      }
+
+      // 7. Interactive Hover Target Reticle + 12-Step Builder Trajectory Preview
+      if (State.screen === 'PLAYING' && State.hoverLemIdx >= 0 && lemmings[State.hoverLemIdx].active) {
+        const hl = lemmings[State.hoverLemIdx];
+        const hx = lerp(hl.prevX, hl.x, alpha);
+        const hy = lerp(hl.prevY, hl.y, alpha);
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(hx - 6.5, hy - 13, 13, 14);
+
+        if (State.selectedSkill === 'BUILDER' && (State.skillCounts.BUILDER || 0) > 0) {
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.45)';
+          for (let step = 0; step < 12; step++) {
+            const bx = hx + hl.dir * (step * 2);
+            const by = hy - step;
+            ctx.fillRect(hl.dir === 1 ? bx : bx - 5, by - 1, 6, 1.5);
+          }
+        }
+      }
+
+      // 8. Animated Reflective Water / Lava / Plasma Pools (Foreground Layer)
+      for (let i = 0; i < hazards.length; i++) {
+        const hz = hazards[i];
+        const hGrad = ctx.createLinearGradient(0, hz.y, 0, hz.y + hz.h);
+        if (hz.kind === 'lava') {
+          hGrad.addColorStop(0, '#f97316');
+          hGrad.addColorStop(0.4, '#dc2626');
+          hGrad.addColorStop(1, '#7f1d1d');
+        } else if (hz.kind === 'plasma') {
+          hGrad.addColorStop(0, '#38bdf8');
+          hGrad.addColorStop(0.4, '#7c3aed');
+          hGrad.addColorStop(1, '#2e1065');
+        } else {
+          hGrad.addColorStop(0, '#38bdf8');
+          hGrad.addColorStop(0.4, '#1d4ed8');
+          hGrad.addColorStop(1, '#1e1b4b');
+        }
+        ctx.fillStyle = hGrad;
+        ctx.fillRect(hz.x, hz.y, hz.w, hz.h);
+
+        if (hz.kind === 'lava' || hz.kind === 'plasma') {
+          const sGlow = ctx.createLinearGradient(0, hz.y - 14, 0, hz.y);
+          sGlow.addColorStop(0, 'rgba(0,0,0,0)');
+          sGlow.addColorStop(1, hz.kind === 'lava' ? 'rgba(249,115,22,0.32)' : 'rgba(56,189,248,0.3)');
+          ctx.fillStyle = sGlow;
+          ctx.fillRect(hz.x, hz.y - 14, hz.w, 14);
+        }
+
+        ctx.fillStyle = hz.kind === 'lava' ? '#fef08a' : '#e0f2fe';
+        for (let wx = hz.x; wx < hz.x + hz.w; wx += 9) {
+          const wy = Math.sin(State.tick * 0.14 + wx * 0.16) * 1.4;
+          ctx.fillRect(wx, hz.y + wy, 5.5, 1.5);
+        }
+      }
+
+      // 9. Particles & Floating In-World Callouts
+      for (let i = 0; i < MAX_PARTICLES; i++) {
+        const p = particles[i];
+        if (!p.active) continue;
+        ctx.globalAlpha = Math.min(1, (p.life / p.maxLife) * 1.4);
+        ctx.fillStyle = p.colour;
+        ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
+        ctx.globalAlpha = 1;
+      }
+
+      for (let i = 0; i < MAX_CALLOUTS; i++) {
+        const c = callouts[i];
+        if (!c.active) continue;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, (c.life / c.maxLife) * 1.8);
+        ctx.font = '900 6.5px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+        ctx.fillText(c.text, c.x + 0.5, c.y + 0.5);
+        ctx.fillStyle = c.colour;
+        ctx.fillText(c.text, c.x, c.y);
+        ctx.restore();
+      }
+
+      ctx.restore();
+
+      // Screen-Space Mission Banner Callout
+      if (State.bannerTimer > 0 && State.screen === 'PLAYING') {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, State.bannerTimer / 25);
+        ctx.font = `800 ${Math.round(canvasPixelH * 0.04)}px Inter, system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        const tw = ctx.measureText(State.bannerText).width + 36;
+        const bx = (canvasPixelW - tw) * 0.5;
+        const by = 16;
+        const bh = Math.round(canvasPixelH * 0.085);
+        ctx.fillStyle = 'rgba(9, 13, 24, 0.85)';
+        ctx.fillRect(bx, by, tw, bh);
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx, by, tw, bh);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(State.bannerText, canvasPixelW * 0.5, by + bh * 0.68);
+        ctx.restore();
+      }
+
+      updateMinimap();
+      updateHudDOM(false);
+    }
+
+    // =========================================================================
+    // 8. DIRTY-CHECKED DOM HUD & INTERACTIVE SKILL BAR BUILDER
+    // =========================================================================
+    const hudCache = Object.create(null);
+    function setTxt(key, id, text) {
+      if (hudCache[key] === text) return;
+      hudCache[key] = text;
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+
+    function formatTime(ticks) {
+      const secs = Math.max(0, Math.ceil(ticks / 50));
+      const m = Math.floor(secs / 60);
+      const s = secs % 60;
+      return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+
+    function updateHudDOM(force) {
+      if (force) for (const k in hudCache) delete hudCache[k];
+      const lvl = LEVELS[State.levelIdx];
+      setTxt('tier', 'hudTier', lvl.tier);
+      setTxt('name', 'hudLevelName', lvl.name);
+      setTxt('out', 'hudOut', String(countActiveLemmings()));
+      const pct = Math.round((State.rescued / Math.max(1, State.totalLemmings)) * 100);
+      setTxt('in', 'hudIn', `${pct}% / ${State.requiredPct}%`);
+      setTxt('time', 'hudTime', formatTime(State.timeLeftTicks));
+      setTxt('rate', 'hudRate', String(State.releaseRate));
+      setTxt('speed', 'hudSpeedBtn', State.speedMult + '×');
+
+      const inPill = document.getElementById('hudInPill');
+      inPill.className = 'stat-pill ' + (pct >= State.requiredPct ? 'good' : '');
+      const tPill = document.getElementById('hudTimePill');
+      tPill.className = 'stat-pill ' + (State.timeLeftTicks < 30 * 50 ? 'danger' : '');
+
+      let hoverTxt = State.selectedSkill + ' READY';
+      if (State.hoverLemIdx >= 0 && lemmings[State.hoverLemIdx].active) {
+        const hl = lemmings[State.hoverLemIdx];
+        const flags = (hl.hasClimber ? 'C' : '') + (hl.hasFloater ? 'F' : '');
+        hoverTxt = STATE_LABELS[hl.state] + (flags ? ' [' + flags + ']' : '') + (hl.dir === 1 ? ' →' : ' ←');
+      }
+      setTxt('hover', 'hudHover', hoverTxt);
+
+      const nukeBtn = document.getElementById('nukeBtn');
+      const nukeArmed = State.nukeArmedTick > 0 || State.nukeActive;
+      nukeBtn.classList.toggle('armed', nukeArmed);
+      setTxt('nuke', 'nukeStatus', State.nukeActive ? 'BOOM!' : State.nukeArmedTick > 0 ? 'SURE?' : 'NUKE');
+    }
+
+    function buildSkillDock() {
+      const row = document.getElementById('skillButtonsRow');
+      row.innerHTML = '';
+      SKILLS.forEach((sk) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'skill-btn';
+        btn.dataset.skill = sk.id;
+        btn.innerHTML = `
+          <span class="skill-key">${sk.key}</span>
+          <span class="skill-count" id="cnt_${sk.id}">0</span>
+          <svg class="skill-icon" viewBox="0 0 24 24" fill="none">${sk.svg}</svg>
+          <span class="skill-name">${sk.label}</span>
+        `;
+        btn.addEventListener('click', () => {
+          AudioEngine.init();
+          State.selectedSkill = sk.id;
+          AudioEngine.cue('click', 0);
+          syncSkillButtonsUI();
+        });
+        row.appendChild(btn);
+      });
+    }
+
+    function syncSkillButtonsUI() {
+      document.querySelectorAll('#skillButtonsRow .skill-btn').forEach((btn) => {
+        const id = btn.dataset.skill;
+        const cnt = State.skillCounts[id] || 0;
+        const el = document.getElementById('cnt_' + id);
+        if (el) el.textContent = String(cnt).padStart(2, '0');
+        btn.classList.toggle('selected', State.selectedSkill === id);
+        btn.classList.toggle('empty', cnt <= 0);
+      });
+    }
+
+    function renderStartLevelGrid() {
+      const grid = document.getElementById('startLevelGrid');
+      grid.innerHTML = '';
+      LEVELS.forEach((lvl) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'lvl-card' + (State.levelIdx === lvl.id ? ' active' : '');
+        const cleared = State.completedLevels.has(lvl.id) ? '★' : '';
+        card.innerHTML = `
+          <div class="l-tier"><span>${lvl.tier}</span><span style="color:#34d399">${cleared}</span></div>
+          <div class="l-name">${lvl.name}</div>
+        `;
+        card.addEventListener('click', () => {
+          AudioEngine.init();
+          State.levelIdx = lvl.id;
+          loadLevel(lvl.id, true);
+          renderStartLevelGrid();
+          AudioEngine.cue('click', 0);
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 9. POINTER, TOUCH PAN, MINIMAP SCRUB & KEYBOARD CONTROLS
+    // =========================================================================
+    const keys = new Set();
+    let panHoldDir = 0;
+
+    function screenToWorld(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const nx = (clientX - rect.left) / Math.max(1, rect.width);
+      const ny = (clientY - rect.top) / Math.max(1, rect.height);
+      return {
+        x: State.camX + nx * State.viewW,
+        y: ny * State.viewH
+      };
+    }
+
+    function findNearestLemming(wx, wy, maxRadius, onlyWalkers = false) {
+      let bestIdx = -1;
+      let bestDist = maxRadius;
+      for (let i = 0; i < MAX_LEMMINGS; i++) {
+        const l = lemmings[i];
+        if (!l.active || l.state === ST_EXIT || l.state === ST_SPLAT || l.state === ST_DROWN) continue;
+        if (onlyWalkers && l.state !== ST_WALK) continue;
+        const d = Math.hypot(l.x - wx, (l.y - 5) - wy);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+      return bestIdx;
+    }
+
+    const dragState = { active: false, pointerId: null, startX: 0, startCamX: 0, moved: false };
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (State.screen !== 'PLAYING') return;
+      e.preventDefault();
+      AudioEngine.init();
+      const pt = screenToWorld(e.clientX, e.clientY);
+      State.pointerWorldX = pt.x;
+      State.pointerWorldY = pt.y;
+      dragState.active = true;
+      dragState.pointerId = e.pointerId;
+      dragState.startX = e.clientX;
+      dragState.startCamX = State.camX;
+      dragState.moved = false;
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const pt = screenToWorld(e.clientX, e.clientY);
+      State.pointerWorldX = pt.x;
+      State.pointerWorldY = pt.y;
+      const radius = e.pointerType === 'touch' ? 22 : 14;
+      State.hoverLemIdx = findNearestLemming(pt.x, pt.y, radius, e.shiftKey);
+
+      if (dragState.active && e.pointerId === dragState.pointerId) {
+        const dx = e.clientX - dragState.startX;
+        if (Math.abs(dx) > 7) dragState.moved = true;
+        if (dragState.moved) {
+          const worldDx = (dx / Math.max(1, canvas.clientWidth)) * State.viewW;
+          State.camX = Math.max(0, Math.min(Math.max(0, worldW - State.viewW), dragState.startCamX - worldDx));
+        }
+      }
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      if (!dragState.active || e.pointerId !== dragState.pointerId) return;
+      dragState.active = false;
+      dragState.pointerId = null;
+      if (!dragState.moved && State.screen === 'PLAYING') {
+        const pt = screenToWorld(e.clientX, e.clientY);
+        const radius = e.pointerType === 'touch' ? 24 : 15;
+        const idx = findNearestLemming(pt.x, pt.y, radius, e.shiftKey || e.button === 2);
+        if (idx >= 0) {
+          assignSkillToLemming(idx, State.selectedSkill);
+        }
+      }
+    });
+
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    // Interactive Minimap Click & Scrub Panning
+    const minimapWrap = document.getElementById('minimap-wrap');
+    let minimapDragId = null;
+    function scrubMinimap(clientX) {
+      const rect = minimapWrap.getBoundingClientRect();
+      const norm = (clientX - rect.left) / Math.max(1, rect.width);
+      const targetCenter = norm * worldW;
+      State.camX = Math.max(0, Math.min(Math.max(0, worldW - State.viewW), targetCenter - State.viewW * 0.5));
+    }
+    minimapWrap.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      minimapDragId = e.pointerId;
+      try { minimapWrap.setPointerCapture(e.pointerId); } catch (_) {}
+      scrubMinimap(e.clientX);
+    });
+    minimapWrap.addEventListener('pointermove', (e) => {
+      if (e.pointerId === minimapDragId) scrubMinimap(e.clientX);
+    });
+    minimapWrap.addEventListener('pointerup', (e) => {
+      if (e.pointerId === minimapDragId) minimapDragId = null;
+    });
+
+    function bindPanBtn(id, dir) {
+      const btn = document.getElementById(id);
+      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); panHoldDir = dir; btn.classList.add('pressed'); });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => {
+        btn.addEventListener(ev, () => { if (panHoldDir === dir) panHoldDir = 0; btn.classList.remove('pressed'); });
+      });
+    }
+    bindPanBtn('panLeftBtn', -1);
+    bindPanBtn('panRightBtn', 1);
+
+    document.getElementById('rateDownBtn').addEventListener('click', () => {
+      State.releaseRate = Math.max(State.minReleaseRate, State.releaseRate - 5);
+      AudioEngine.cue('click', 0);
+    });
+    document.getElementById('rateUpBtn').addEventListener('click', () => {
+      State.releaseRate = Math.min(99, State.releaseRate + 5);
+      AudioEngine.cue('click', 0);
+    });
+
+    function triggerNukeClick() {
+      if (State.screen !== 'PLAYING' || State.nukeActive) return;
+      AudioEngine.init();
+      if (State.nukeArmedTick > 0) {
+        State.nukeActive = true;
+        State.nukeArmedTick = 0;
+        State.nukeCursor = 0;
+        AudioEngine.cue('nuke', 0);
+        haptic(60);
+      } else {
+        State.nukeArmedTick = 120;
+        AudioEngine.cue('click', 0);
+      }
+    }
+    document.getElementById('nukeBtn').addEventListener('click', triggerNukeClick);
+
+    window.addEventListener('blur', () => { keys.clear(); panHoldDir = 0; });
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'F12'].includes(e.code)) {
+        e.preventDefault();
+      }
+      keys.add(e.code);
+
+      if (e.code === 'Space' || e.code === 'KeyP') {
+        if (State.screen === 'PLAYING') setScreen('PAUSED');
+        else if (State.screen === 'PAUSED') setScreen('PLAYING');
+        return;
+      }
+      if (e.code === 'KeyF' && State.screen === 'PLAYING') {
+        State.speedMult = State.speedMult === 1 ? 2 : State.speedMult === 2 ? 4 : 1;
+        return;
+      }
+      if (e.code === 'F12') { triggerNukeClick(); return; }
+      if (e.code === 'Escape') {
+        if (!Overlays.legend.classList.contains('hidden')) Overlays.legend.classList.add('hidden');
+        else if (State.screen === 'PLAYING') setScreen('PAUSED');
+        else if (State.screen === 'PAUSED') setScreen('PLAYING');
+        return;
+      }
+
+      if (e.key >= '1' && e.key <= '8') {
+        const sk = SKILLS[parseInt(e.key, 10) - 1];
+        if (sk) {
+          State.selectedSkill = sk.id;
+          AudioEngine.cue('click', 0);
+          syncSkillButtonsUI();
+        }
+      }
+    });
+    window.addEventListener('keyup', (e) => { keys.delete(e.code); });
+
+    // =========================================================================
+    // 10. SYNCHRONISED 4-OVERLAY SHELL CONTROLS
+    // =========================================================================
+    const Overlays = {
+      start: document.getElementById('start-overlay'),
+      pause: document.getElementById('pause-overlay'),
+      victory: document.getElementById('victory-overlay'),
+      legend: document.getElementById('legend-overlay')
+    };
+
+    function setScreen(next) {
+      State.screen = next;
+      Overlays.start.classList.toggle('hidden', next !== 'START');
+      Overlays.pause.classList.toggle('hidden', next !== 'PAUSED');
+      Overlays.victory.classList.toggle('hidden', next !== 'VICTORY');
+      if (next === 'PAUSED') {
+        const lvl = LEVELS[State.levelIdx];
+        document.getElementById('pauseLevelInfo').textContent = `${lvl.tier} // ${lvl.name} — Target ${lvl.requiredPct}%`;
+      }
+      if (next === 'PLAYING') {
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        canvas.focus();
+      }
+    }
+
+    function syncSettingsUI() {
+      const visLabel = 'STYLE: ' + (Settings.hdMode ? 'HD REMASTER' : 'RETRO PIXEL');
+      ['optVisualBtn', 'pauseVisualBtn'].forEach((id) => {
+        const el = document.getElementById(id);
+        el.textContent = visLabel;
+        el.classList.toggle('active', Settings.hdMode);
+      });
+      canvas.classList.toggle('retro-px', !Settings.hdMode);
+      ctx.imageSmoothingEnabled = Settings.hdMode;
+
+      ['optCrtBtn', 'pauseCrtBtn'].forEach((id) => {
+        const el = document.getElementById(id);
+        el.textContent = 'CRT: ' + (Settings.crt ? 'ON' : 'OFF');
+        el.classList.toggle('active', Settings.crt);
+      });
+      scanlinesEl.classList.toggle('off', !Settings.crt);
+
+      ['optMusicBtn', 'pauseMusicBtn', 'hudMusicBtn'].forEach((id) => {
+        const el = document.getElementById(id);
+        el.textContent = 'MUSIC: ' + (Settings.music ? 'ON' : 'OFF');
+        el.classList.toggle('active', Settings.music);
+      });
+
+      ['optAudioBtn', 'pauseAudioBtn', 'hudAudioBtn'].forEach((id) => {
+        const el = document.getElementById(id);
+        el.textContent = 'SFX: ' + (Settings.sfx ? 'ON' : 'OFF');
+        el.classList.toggle('active', Settings.sfx);
+      });
+    }
+
+    ['optVisualBtn', 'pauseVisualBtn'].forEach((id) => {
+      document.getElementById(id).addEventListener('click', () => { Settings.hdMode = !Settings.hdMode; syncSettingsUI(); });
+    });
+    ['optCrtBtn', 'pauseCrtBtn'].forEach((id) => {
+      document.getElementById(id).addEventListener('click', () => { Settings.crt = !Settings.crt; syncSettingsUI(); });
+    });
+    ['optMusicBtn', 'pauseMusicBtn', 'hudMusicBtn'].forEach((id) => {
+      document.getElementById(id).addEventListener('click', () => {
+        Settings.music = !Settings.music;
+        AudioEngine.setMusic(Settings.music);
+        if (Settings.music) AudioEngine.cue('click', 0);
+        syncSettingsUI();
+      });
+    });
+    ['optAudioBtn', 'pauseAudioBtn', 'hudAudioBtn'].forEach((id) => {
+      document.getElementById(id).addEventListener('click', () => {
+        Settings.sfx = !Settings.sfx;
+        AudioEngine.setSfx(Settings.sfx);
+        if (Settings.sfx) AudioEngine.cue('assign', 0);
+        syncSettingsUI();
+      });
+    });
+
+    document.getElementById('hudSpeedBtn').addEventListener('click', () => {
+      State.speedMult = State.speedMult === 1 ? 2 : State.speedMult === 2 ? 4 : 1;
+      AudioEngine.cue('click', 0);
+    });
+    document.getElementById('hudRestartBtn').addEventListener('click', () => {
+      if (State.screen === 'PLAYING') { AudioEngine.init(); loadLevel(State.levelIdx, false); }
+    });
+    document.getElementById('hudPauseBtn').addEventListener('click', () => {
+      if (State.screen === 'PLAYING') setScreen('PAUSED');
+      else if (State.screen === 'PAUSED') setScreen('PLAYING');
+    });
+
+    document.getElementById('startBtn').addEventListener('click', () => {
+      AudioEngine.init();
+      loadLevel(State.levelIdx, false);
+      setScreen('PLAYING');
+    });
+    document.getElementById('resumeBtn').addEventListener('click', () => setScreen('PLAYING'));
+    document.getElementById('restartBtn').addEventListener('click', () => {
+      AudioEngine.init();
+      loadLevel(State.levelIdx, false);
+      setScreen('PLAYING');
+    });
+    document.getElementById('mainMenuBtn').addEventListener('click', () => {
+      loadLevel(State.levelIdx, true);
+      renderStartLevelGrid();
+      setScreen('START');
+    });
+    document.getElementById('nextLevelBtn').addEventListener('click', () => {
+      AudioEngine.init();
+      loadLevel((State.levelIdx + 1) % LEVELS.length, false);
+      setScreen('PLAYING');
+    });
+    document.getElementById('retryLevelBtn').addEventListener('click', () => {
+      AudioEngine.init();
+      loadLevel(State.levelIdx, false);
+      setScreen('PLAYING');
+    });
+    document.getElementById('victoryMenuBtn').addEventListener('click', () => {
+      loadLevel(State.levelIdx, true);
+      renderStartLevelGrid();
+      setScreen('START');
+    });
+    document.getElementById('openLegendBtn').addEventListener('click', () => Overlays.legend.classList.remove('hidden'));
+    document.getElementById('pauseLegendBtn').addEventListener('click', () => Overlays.legend.classList.remove('hidden'));
+    document.getElementById('closeLegendBtn').addEventListener('click', () => Overlays.legend.classList.add('hidden'));
+
+    // =========================================================================
+    // 11. FIXED-TIMESTEP 50 HZ PAL MAIN LOOP
+    // =========================================================================
+    let lastTime = performance.now();
+    let accumulator = 0;
+
+    function mainLoop(now) {
+      requestAnimationFrame(mainLoop);
+      const delta = Math.min(now - lastTime, 100);
+      lastTime = now;
+      accumulator += delta;
+
+      while (accumulator >= PAL_STEP_MS) {
+        AudioEngine.tickMusic50Hz(State.screen);
+        const steps = State.screen === 'PLAYING' ? State.speedMult : 1;
+        for (let s = 0; s < steps; s++) {
+          update50Hz();
+        }
+        accumulator -= PAL_STEP_MS;
+      }
+
+      render(accumulator / PAL_STEP_MS);
+    }
+
+    buildSkillDock();
+    renderStartLevelGrid();
+    syncSettingsUI();
+    resizeViewport();
+    loadLevel(0, true);
+    setScreen('START');
+    requestAnimationFrame(mainLoop);
+  })();
+  </script>
+</body>
+</html>
