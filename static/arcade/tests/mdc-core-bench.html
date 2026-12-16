@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MDC Core v1.9.0 — Verification &amp; Microbenchmark Suite</title>
+  <style>
+    body { margin: 0; padding: 20px; background: #05070e; color: #f8fafc; font-family: ui-monospace, 'SF Mono', Consolas, monospace; font-size: 13px; line-height: 1.5; }
+    h1 { color: #00f0ff; font-size: 18px; margin-bottom: 10px; }
+    h2 { color: #facc15; font-size: 14px; margin: 18px 0 6px; }
+    button { padding: 8px 16px; border-radius: 8px; border: 1px solid #00f0ff; background: rgba(0,240,255,0.15); color: #fff; font: inherit; font-weight: 700; cursor: pointer; margin-right: 8px; }
+    pre { background: #0c1326; border: 1px solid rgba(148,184,232,0.28); border-radius: 10px; padding: 12px; overflow-x: auto; white-space: pre-wrap; }
+    .pass { color: #39ff14; } .fail { color: #ff2a55; font-weight: 700; }
+  </style>
+  <!-- Intentionally loaded in reverse order via MDCCoreLoader (local-first + github.io fallback) -->
+  <script>
+    window.MDC_CORE_BOOT = {
+      modules: ['ai', 'controls', 'beautify', 'vector', 'ui', 'settings', 'audio', 'viewport', 'loop', 'events', 'particles', 'spatial', 'pool', 'math', 'types', 'ns'],
+      css: false,
+      localBase: '../engine/',
+      remoteBase: 'https://mdcooper-mc.github.io/arcade/engine/',
+      version: '1.9.0'
+    };
+  </script>
+  <script src="../engine/mdc-core-loader.js?v=1.9.0"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=1.9.0';document.head.appendChild(s);})()"></script>
+</head>
+<body>
+  <h1>MDC Core v1.9.0 — Fitness Functions &amp; TFBO Microbenchmarks</h1>
+  <div>
+    <button id="btn-tests" type="button">Run Unit &amp; Invariant Tests</button>
+    <button id="btn-bench" type="button">Run Microbenchmarks</button>
+  </div>
+  <h2>Test Results</h2>
+  <pre id="out-tests">Ready...</pre>
+  <h2>Microbenchmark Telemetry (after JIT warm-up)</h2>
+  <pre id="out-bench">Click "Run Microbenchmarks" to measure frame budgets...</pre>
+  <div id="scratch-dom" style="display:none"><span id="hud-a"></span><span id="hud-b"></span><canvas id="scratch-cv" width="200" height="100"></canvas></div>
+
+  <script>
+    function bootBench() {
+      'use strict';
+      const C = window.MDCCore;
+      const outTests = document.getElementById('out-tests');
+      const outBench = document.getElementById('out-bench');
+
+      function assert(cond, msg) {
+        if (!cond) throw new Error('Assertion failed: ' + msg);
+      }
+
+      function runTests() {
+        const log = [];
+        let passed = 0, failed = 0;
+
+        function test(name, fn) {
+          try { fn(); passed++; log.push(`PASS  ${name}`); }
+          catch (err) { failed++; log.push(`FAIL  ${name} -> ${err.message}`); }
+        }
+
+        test('Reverse-order load via MDCCoreLoader proves C_e = 0 & version 1.9.0', () => {
+          assert(C.VERSION === '1.9.0', 'expected 1.9.0, got ' + C.VERSION);
+          assert(window.MDCCoreLoader && window.MDCCoreLoader.status.failed.length === 0, 'Loader reported failures: ' + JSON.stringify(window.MDCCoreLoader && window.MDCCoreLoader.status.failed));
+          ['Types','Math','Pool','Spatial','Particles','Events','Loop','Viewport','Audio','Settings','UI','Vector','Beautify','Controls','AI']
+            .forEach((k) => assert(Boolean(C[k]), 'Missing module ' + k));
+        });
+
+        test('Math Trig LUT accuracy (< 0.002 rad error) & deterministic mulberry32', () => {
+          for (let a = -10; a <= 10; a += 0.37) {
+            assert(Math.abs(C.Math.fastSin(a) - Math.sin(a)) < 0.002, 'fastSin err at ' + a);
+            assert(Math.abs(C.Math.fastCos(a) - Math.cos(a)) < 0.002, 'fastCos err at ' + a);
+          }
+          const r1 = C.Math.mulberry32(42), r2 = C.Math.mulberry32(42);
+          for (let i = 0; i < 20; i++) assert(r1() === r2(), 'PRNG diverged');
+        });
+
+        test('SparseSet O(1) add/has/remove swap-pop invariants', () => {
+          const ss = C.Pool.createSparseSet(128);
+          ss.add(10); ss.add(42); ss.add(99);
+          assert(ss.count === 3 && ss.has(42), 'add failed');
+          const moved = ss.remove(10);
+          assert(moved === 99 && ss.count === 2 && !ss.has(10) && ss.has(99), 'swap-pop failed');
+          ss.clear();
+          assert(ss.count === 0 && !ss.has(42), 'clear failed');
+        });
+
+        test('CSRGrid exactness vs brute-force O(N^2)', () => {
+          const bounds = new C.Types.Dimensions(1024, 1024);
+          const grid = C.Spatial.createGrid(bounds, 64, 256);
+          const rng = C.Math.mulberry32(99);
+          const pts = Array.from({ length: 120 }, () => new C.Types.Point(rng() * 1024, rng() * 1024));
+          grid.clear();
+          for (let i = 0; i < pts.length; i++) grid.insert(i, pts[i]);
+          grid.build();
+
+          const q = pts[0];
+          const found = new Set();
+          grid.query(q, (id) => { found.add(id); });
+          for (let i = 0; i < pts.length; i++) {
+            if (C.Math.distSq(q, pts[i]) <= 64 * 64) {
+              assert(found.has(i), 'CSRGrid missed nearby entity ' + i);
+            }
+          }
+        });
+
+        test('EventBus rounds non-power-of-two capacity & dispatches GameEvent', () => {
+          const bus = C.Events.create(100, 32, new C.Types.GameEvent());
+          assert(bus.capacity === 128, 'expected cap 128, got ' + bus.capacity);
+          let hits = 0;
+          const unsub = bus.on(C.Events.Types.EXPLOSION, (e) => { hits += e.value; });
+          const evt = new C.Types.GameEvent();
+          bus.emit(evt.set(C.Events.Types.EXPLOSION, new C.Types.Point(10, 20), C.Types.Vec2.ZERO, 3));
+          bus.flush();
+          assert(hits === 3, 'dispatch failed');
+          unsub();
+          bus.emit(evt); bus.flush();
+          assert(hits === 3, 'unsub failed');
+          bus.destroy();
+        });
+
+        test('DirtyHUD WeakMap element references do not collide', () => {
+          const hud = C.UI.createDirtyHUD();
+          const a = document.getElementById('hud-a');
+          const b = document.getElementById('hud-b');
+          hud.setText(a, 'ALPHA');
+          hud.setText(b, 'BETA');
+          hud.flush();
+          assert(a.textContent === 'ALPHA' && b.textContent === 'BETA', 'Element key collision!');
+          hud.destroy();
+        });
+
+        test('Settings coerces NaN, clamps range, resets & destroys cleanly', () => {
+          const s = C.Settings.create({
+            storage: C.Settings.MemoryStorageAdapter,
+            schema: [
+              { key: 'scale', type: 'range', min: 0.5, max: 2.0, default: 1.0 },
+              { key: 'crt', type: 'tog', label: 'CRT', default: false }
+            ]
+          });
+          s.set('scale', 'not-a-number');
+          assert(s.get('scale') === 1.0, 'NaN not guarded');
+          s.set('scale', 9.0);
+          assert(s.get('scale') === 2.0, 'Range max not clamped');
+          s.reset();
+          assert(s.get('scale') === 1.0, 'reset failed');
+          s.destroy();
+        });
+
+        test('Vector SpineRig updates cached normals & compound bounding Circle', () => {
+          const spine = C.Vector.createSpine({ count: 16, spacing: 10 });
+          const head = new C.Types.Point(200, 200);
+          spine.reset(head, 0);
+          head.x += 12; head.y += 4;
+          spine.update(head, 0.25, 1.0, 1.0);
+          assert(spine.bounds.radius > 10 && Math.abs(spine.cos[0] * spine.cos[0] + spine.sin[0] * spine.sin[0] - 1) < 1e-4, 'Spine basis invalid');
+        });
+
+        test('Viewport.create does not fire onResize synchronously (prevents TDZ) & supports vp.onResize()', () => {
+          let calls = 0;
+          const vp = C.Viewport.create('#scratch-cv', {
+            onResize() { calls += dependentVal; }
+          });
+          const dependentVal = 1; // Would throw TDZ ReferenceError if onResize fired inside create()
+          assert(calls === 0, 'onResize fired synchronously inside create()');
+          const unsub = vp.onResize(() => { calls += 10; });
+          vp.resize(true);
+          assert(calls === 11, 'expected calls=11 after explicit resize(true), got ' + calls);
+          unsub();
+          vp.resize(true);
+          assert(calls === 12, 'unsubscribe failed, got ' + calls);
+          vp.destroy();
+        });
+
+                test('Controls builds 1–4P tabletop pods, toggles quad-mode, and swaps all 4 strategies', () => {
+          const ctrl = C.Controls.create({
+            canvas: '#scratch-cv',
+            players: 4,
+            style: C.Controls.STYLES.ARCADE_DECK,
+            touchUI: 'on'
+          });
+          assert(ctrl.layer.children.length === 4, 'expected 4 pods, got ' + ctrl.layer.children.length);
+          assert(document.body.classList.contains('mdc-quad-mode'), 'quad-mode not applied for 4P');
+          ctrl.setStyle(C.Controls.STYLES.TWIN_STICK);
+          assert(ctrl.layer.querySelectorAll('.mdc-core-stick-base').length === 8, 'expected 8 twin sticks for 4P');
+          ctrl.setPlayers(2);
+          assert(ctrl.layer.children.length === 2 && !document.body.classList.contains('mdc-quad-mode'), '2P resize failed');
+          ctrl.setStyle(C.Controls.STYLES.FINGER_TOW);
+          ctrl.setStyle(C.Controls.STYLES.TACTICAL_DIRECT);
+          ctrl.sample();
+          assert(ctrl.get(0).move.x === 0 && ctrl.get(1).actions === 0, 'snapshot invalid');
+          ctrl.setFatFingers(true);
+          assert(ctrl.fatFingers === true && document.body.classList.contains('mdc-fat-fingers') && ctrl.layer.classList.contains('mdc-fat-fingers'), 'fatFingers enable failed');
+          ctrl.setFatFingers(false);
+          assert(ctrl.fatFingers === false && !document.body.classList.contains('mdc-fat-fingers'), 'fatFingers disable failed');
+          ctrl.setFatFingers(true);
+          ctrl.destroy();
+          assert(!document.body.classList.contains('mdc-quad-mode') && !document.body.classList.contains('mdc-fat-fingers'), 'destroy did not clean classes');
+        });
+
+        test('Controls.createTurns enforces strict turn-gating, streaks, and simultaneous mode', () => {
+          const t = C.Controls.createTurns({ players: 3, mode: 'turn', streakCap: 2 });
+          assert(t.canAct(0) && !t.canAct(1), 'turn 0 gate failed');
+          t.commitAction(0, true); // streak 1 (keeps turn)
+          assert(t.currentPlayer === 0 && t.streak === 1, 'streak keep failed');
+          t.commitAction(0, true); // hits streakCap -> advances to P2
+          assert(t.currentPlayer === 1 && t.canAct(1), 'streakCap advance failed');
+          t.setMode('simultaneous');
+          assert(t.canAct(0) && t.canAct(1) && t.canAct(2), 'simultaneous gate failed');
+        });
+
+        test('AI Steering (seek, pursue, leadIntercept) & FSM/UtilityBrain invariants', () => {
+          const pos = new C.Types.Point(0, 0);
+          const vel = new C.Types.Vec2(0, 0);
+          const target = new C.Types.Point(200, 0);
+          const tVel = new C.Types.Vec2(0, 100);
+          const outF = new C.Types.Vec2();
+          const intercept = new C.Types.Point();
+
+          C.AI.Steering.seek(pos, vel, target, 200, outF);
+          assert(Math.abs(outF.x - 200) < 0.01 && Math.abs(outF.y) < 0.01, 'seek failed');
+
+          const leadT = C.AI.Steering.leadIntercept(pos, 400, target, tVel, intercept, 1.0);
+          assert(leadT > 0.45 && leadT < 0.60 && intercept.y > 40, 'leadIntercept inaccurate: t=' + leadT);
+
+          const fsm = C.AI.createFSM({
+            initial: 'IDLE',
+            minStateTime: 0.5,
+            states: { IDLE: { update: () => 'CHASE' }, CHASE: {} }
+          });
+          fsm.update(0.2);
+          assert(fsm.current === 'IDLE', 'FSM hysteresis failed');
+          fsm.update(0.4);
+          assert(fsm.current === 'CHASE', 'FSM transition failed');
+
+          const brain = C.AI.createUtilityBrain([
+            { id: 'A', score: () => 0.4, hysteresis: 0.2 },
+            { id: 'B', score: () => 0.5 }
+          ]);
+          assert(brain.select() === 'A', 'Utility hysteresis failed');
+        });
+
+        test('Beautify provides all 10 distinct lands and bakes/renders without error', () => {
+          assert(C.Beautify.LAND_LIST.length === 10, 'expected 10 lands, got ' + C.Beautify.LAND_LIST.length);
+          const cv = document.getElementById('scratch-cv');
+          const ctx = cv.getContext('2d');
+          const sz = new C.Types.Dimensions(200, 100);
+          const b = C.Beautify.create({ preset: 'ocean-tactical', size: sz });
+          for (let i = 0; i < C.Beautify.LAND_LIST.length; i++) {
+            const key = C.Beautify.LAND_LIST[i][0];
+            b.setPreset(key, sz);
+            b.update(0.016);
+            b.renderBackground(ctx, sz, 1.5, 1.0);
+            b.renderForeground(ctx, sz);
+          }
+          b.destroy();
+        });
+
+        test('Settings Setup Presets (Basic..Ludicrous), AUTO resolution & Controls separation', () => {
+          const host = document.createElement('div');
+          const s = C.Settings.create({
+            storage: C.Settings.MemoryStorageAdapter,
+            presets: true,
+            defaultPreset: 'advanced',
+            schema: [
+              C.Settings.Presets.players({ default: 2 }),
+              C.Settings.Presets.controls({ default: 'auto', autoValue: 'arcade-deck' }),
+              C.Settings.Presets.bots({ default: 'auto' }),
+              C.Settings.Presets.difficulty({ default: 'auto' }),
+              C.Settings.Presets.speed({ default: 'auto' }),
+              C.Settings.Presets.land({ default: 'auto' })
+            ]
+          });
+          s.mountScope(host, 'start');
+          assert(host.querySelectorAll('.mdc-core-preset-tile').length === 6, 'expected 6 preset tiles');
+          assert(host.querySelector('.mdc-sec-controls') !== null, 'missing Controls section');
+          const accBody = host.querySelector('.mdc-core-acc-body');
+          assert(accBody && accBody.classList.contains('collapsed'), 'Customisations should start collapsed');
+
+          assert(s.get('bots') === 'auto' && s.resolve('bots') === 4, 'Advanced AUTO bots should resolve to 4');
+          s.set('controlStyle', 'twin-stick');
+          s.applyPreset('ludicrous');
+          assert(s.resolve('bots') === 12 && s.resolve('speed') === 1.6 && s.resolve('difficulty') === 'apex', 'Ludicrous preset resolve failed');
+          assert(s.get('controlStyle') === 'twin-stick', 'Preset must NOT overwrite user Controls');
+
+          s.set('bots', 8);
+          assert(s.get('bots') === 8 && s.resolve('bots') === 8, 'Explicit override failed');
+          assert(host.querySelector('.mdc-acc-badge').textContent === '1 CUSTOM', 'Override badge not updated');
+          s.resetCustomisations();
+          assert(s.get('bots') === 'auto' && s.resolve('bots') === 12, 'resetCustomisations failed');
+          s.destroy();
+        });
+
+        test('Arena Size ladder doubles LUDICROUS (8.5x) twice to OMEGA (17x) & GALACTIC (34x)', () => {
+          const sizes = C.Settings.ARENA_SIZES;
+          assert(C.Settings.ARENA_SIZE_ORDER.length === 7, 'expected 7 arena sizes');
+          assert(sizes.ludicrous.scale === 8.5, 'expected ludicrous=8.5x');
+          assert(sizes.omega.scale === sizes.ludicrous.scale * 2, 'omega must be 2x ludicrous (17x)');
+          assert(sizes.galactic.scale === sizes.omega.scale * 2, 'galactic must be 2x omega (34x)');
+          const m = C.Settings.getArenaMetrics('galactic', 64);
+          assert(m.scale === 34 && m.showLocator === true && m.gridCellSize >= 2048, 'galactic metrics invalid');
+          const s = C.Settings.create({
+            storage: C.Settings.MemoryStorageAdapter,
+            presets: true,
+            defaultPreset: 'ludicrous',
+            schema: [C.Settings.Presets.arenaSize({ default: 'auto' })]
+          });
+          assert(s.resolve('arenaSize') === 'galactic', 'ludicrous preset should resolve arenaSize to galactic');
+          s.applyPreset('universe');
+          assert(s.resolve('arenaSize') === 'omega', 'universe preset should resolve arenaSize to omega');
+          s.destroy();
+        });
+
+        test('Math.applyBounds (wrap, contain, bounce) & Settings.Presets.edgeWrap()', () => {
+          const bounds = new C.Types.Dimensions(400, 300);
+          const pt = new C.Types.Point(412, -10);
+          const vel = new C.Types.Vec2(100, -80);
+
+          // Wrap mode
+          const hWrap = C.Math.applyBounds(pt, vel, bounds, 'wrap');
+          assert(hWrap === 3 && Math.abs(pt.x - 12) < 1e-4 && Math.abs(pt.y - 290) < 1e-4, 'wrap failed');
+
+          // Contain mode clamps inside radius and zeros outward velocity
+          pt.set(405, -5); vel.set(100, -80);
+          const hCont = C.Math.applyBounds(pt, vel, bounds, 'contain', 15);
+          assert(hCont === 3 && pt.x === 385 && pt.y === 15 && vel.x === 0 && vel.y === 0, 'contain failed');
+
+          // Bounce mode reflects velocity
+          pt.set(5, 150); vel.set(-100, 20);
+          const hBnc = C.Math.applyBounds(pt, vel, bounds, 'bounce', 15, 0.5);
+          assert(hBnc === 1 && pt.x === 15 && vel.x === 50 && vel.y === 20, 'bounce failed');
+
+          // Settings preset AUTO resolution & override
+          const s = C.Settings.create({
+            storage: C.Settings.MemoryStorageAdapter,
+            presets: true,
+            defaultPreset: 'advanced',
+            schema: [C.Settings.Presets.edgeWrap({ default: 'auto' })]
+          });
+          assert(s.resolve('edgeWrap') === 'wrap', 'advanced edgeWrap should default to wrap');
+          s.applyPreset('hulk');
+          assert(s.resolve('edgeWrap') === 'contain', 'hulk preset should resolve edgeWrap to contain');
+          s.set('edgeWrap', 'wrap');
+          assert(s.resolve('edgeWrap') === 'wrap', 'explicit edgeWrap override failed');
+          s.destroy();
+        });
+
+        outTests.textContent = `${passed} passed, ${failed} failed\n\n` + log.join('\n');
+      }
+
+      function bench(label, iters, fn) {
+        for (let w = 0; w < 20; w++) fn(); // JIT warm-up
+        const t0 = performance.now();
+        for (let i = 0; i < iters; i++) fn();
+        const ms = performance.now() - t0;
+        return `${label.padEnd(44)} | ${(ms / iters).toFixed(4)} ms/op | ${Math.round((iters / ms) * 1000).toLocaleString()} ops/s`;
+      }
+
+      function runBenchmarks() {
+        const lines = [];
+        const rng = C.Math.mulberry32(77);
+
+        // 1. CSRGrid: 512 entities insert + build + 512 queries
+        const bounds = new C.Types.Dimensions(2048, 2048);
+        const grid = C.Spatial.createGrid(bounds, 64, 512);
+        const pts = Array.from({ length: 512 }, () => new C.Types.Point(rng() * 2048, rng() * 2048));
+        let sink = 0;
+        const visitor = (id) => { sink += id; };
+        lines.push(bench('CSRGrid (512 insert + build + 512 query)', 400, () => {
+          grid.clear();
+          for (let i = 0; i < 512; i++) grid.insert(i, pts[i]);
+          grid.build();
+          for (let i = 0; i < 512; i++) grid.query(pts[i], visitor);
+        }));
+
+        // 2. SparkPool: 2048 sparks 4x unrolled update
+        const sparks = C.Particles.createSparks(2048);
+        const spec = new C.Types.SparkSpec('#00f0ff', 3, 999, 150, 2048);
+        sparks.burst(new C.Types.Point(500, 500), spec, rng);
+        lines.push(bench('SparkPool (2,048 sparks update)', 1000, () => {
+          sparks.update(0.016, 0.08, bounds);
+        }));
+
+        // 3. SpineRig: 8 creatures x 20 segments pass-fused kinematics
+        const rigs = Array.from({ length: 8 }, () => C.Vector.createSpine({ count: 20, spacing: 11 }));
+        const head = new C.Types.Point(400, 400);
+        rigs.forEach((r) => r.reset(head, 0));
+        let ph = 0;
+        lines.push(bench('SpineRig (8 creatures x 20 segs update)', 1000, () => {
+          ph += 0.1; head.x = 400 + Math.cos(ph) * 40; head.y = 400 + Math.sin(ph) * 40;
+          for (let i = 0; i < 8; i++) rigs[i].update(head, ph, ph, 1.0);
+        }));
+
+        // 4. EventBus: 200 emit + flush
+        const bus = C.Events.create(256, 32, new C.Types.GameEvent());
+        bus.on(C.Events.Types.HIT, (e) => { sink += e.value; });
+        const evt = new C.Types.GameEvent();
+        evt.set(C.Events.Types.HIT, head, C.Types.Vec2.ZERO, 1);
+        lines.push(bench('EventBus (200 emit + flush)', 2000, () => {
+          for (let i = 0; i < 200; i++) bus.emit(evt);
+          bus.flush();
+        }));
+
+        // 5. AI Steering + Lead Intercept: 32 autonomous agents
+        const aiPos = Array.from({ length: 32 }, () => new C.Types.Point(rng() * 1000, rng() * 1000));
+        const aiVel = Array.from({ length: 32 }, () => new C.Types.Vec2((rng() - 0.5) * 200, (rng() - 0.5) * 200));
+        const aiOut = new C.Types.Vec2(), aiLead = new C.Types.Point();
+        lines.push(bench('AI Steering + LeadIntercept (32 agents)', 1500, () => {
+          for (let i = 0; i < 32; i++) {
+            const j = (i + 1) & 31;
+            C.AI.Steering.pursue(aiPos[i], aiVel[i], aiPos[j], aiVel[j], 240, 0.7, aiOut);
+            C.AI.Steering.leadIntercept(aiPos[i], 420, aiPos[j], aiVel[j], aiLead, 1.0);
+            sink += aiOut.x + aiLead.y;
+          }
+        }));
+
+        outBench.textContent = lines.join('\n') + `\n\n(sink=${sink.toFixed(0)})`;
+      }
+
+      document.getElementById('btn-tests').addEventListener('click', runTests);
+      document.getElementById('btn-bench').addEventListener('click', runBenchmarks);
+      runTests();
+    }
+    if (window.MDCCoreReady) bootBench();
+    else window.addEventListener('mdc-core-ready', bootBench, { once: true });
+  </script>
+</body>
+</html>

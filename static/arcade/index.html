@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MDC Core // Neo-Arcade Hub</title>
+  <script>
+    window.MDC_CORE_BOOT = {
+      modules: ['ns'],
+      css: true,
+      localBase: './engine/',
+      remoteBase: 'https://mdcooper-mc.github.io/arcade/engine/',
+      version: '1.9.0'
+    };
+  </script>
+  <script src="./engine/mdc-core-loader.js?v=1.9.0"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=1.9.0';document.head.appendChild(s);})()"></script>
+  <style>
+    html, body { overflow-y: auto; touch-action: pan-y; height: auto; min-height: 100dvh; }
+    .hub { max-width: 920px; margin: 0 auto; padding: 28px 18px 48px; }
+    .hub-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 24px; border-bottom: 1px solid var(--mdc-core-border); padding-bottom: 16px; }
+    .hub-status { font-family: var(--mdc-core-mono); font-size: 11px; color: var(--mdc-core-emerald); padding: 4px 10px; border: 1px solid var(--mdc-core-border); border-radius: 99px; background: var(--mdc-core-panel); }
+    .hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+    .hub-card { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 16px; background: var(--mdc-core-panel); border: 1.5px solid var(--mdc-core-border); text-decoration: none; color: inherit; transition: transform 0.12s ease, border-color 0.12s ease; }
+    .hub-card:hover { transform: translateY(-2px); border-color: var(--mdc-core-p1); }
+    .hub-card h2 { font-size: 15px; font-weight: 900; letter-spacing: 0.6px; color: #fff; }
+    .hub-card p { font-size: 12px; line-height: 1.45; color: var(--mdc-core-muted); flex: 1; }
+    .hub-tag { align-self: flex-start; font-family: var(--mdc-core-mono); font-size: 9px; font-weight: 900; padding: 2px 7px; border-radius: 6px; background: rgba(0,240,255,0.14); color: var(--mdc-core-p1); letter-spacing: 0.8px; }
+    .hub-tag.gold { background: rgba(250,204,21,0.16); color: var(--mdc-core-gold); }
+    .hub-tag.rose { background: rgba(255,46,147,0.16); color: var(--mdc-core-p2); }
+    .hub-tag.lime { background: rgba(57,255,20,0.15); color: var(--mdc-core-p3); }
+    .hub-foot { margin-top: 28px; font-family: var(--mdc-core-mono); font-size: 11px; color: var(--mdc-core-muted); }
+  </style>
+</head>
+<body>
+  <main class="hub">
+    <header class="hub-head">
+      <div>
+        <div class="mdc-core-kicker">PORTABLE STATIC ENGINE · LOCAL + MDCOOPER-MC.GITHUB.IO</div>
+        <h1 class="mdc-core-title" style="font-size:28px;margin-top:4px;">MDC CORE // ARCADE HUB</h1>
+      </div>
+      <div id="hub-status" class="hub-status">LOADING ENGINE...</div>
+    </header>
+
+    <section class="hub-grid">
+      <a class="hub-card" href="./games/ai-arena-demo.html">
+        <span class="hub-tag lime">AI SHOWCASE</span>
+        <h2>AI Tactics &amp; Flocking Arena</h2>
+        <p>Watch or battle autonomous AI squads using Reynolds steering, predictive lead-aim, FSM brains, CSRGrid flocking, live debug vectors &amp; 10 animated lands.</p>
+      </a>
+
+      <a class="hub-card" href="./games/vector-beautify-demo.html">
+        <span class="hub-tag">SHOWCASE</span>
+        <h2>10-Land Mythos Creatures &amp; Smaug Wyrm</h2>
+        <p>10 distinct area-native creatures (including a full-fledged scaled Smaug Dragon with 5-fingered wings &amp; fire-breath), WRAP vs CONTAIN edges, 1×–34× arenas &amp; Fat Fingers mode.</p>
+      </a>
+
+      <a class="hub-card" href="./games/starter-demo.html">
+        <span class="hub-tag gold">SANDBOX</span>
+        <h2>1–4P Tactical Turn Sandbox</h2>
+        <p>Interactive CSRGrid blast arena showcasing Tactical-Direct tap/drag aiming, Turn-Based vs. Free-Fire pacing, streak bonus turns, and 1–4P seated HUDs.</p>
+      </a>
+
+      <a class="hub-card" href="./games/standalone-fallback-template.html">
+        <span class="hub-tag rose">STARTER TEMPLATE</span>
+        <h2>1–4P Arena &amp; All 4 Control Schemes</h2>
+        <p>Full 1–4P multiplayer starter template showing Stick Deck, Finger-Tow, Twin-Stick, and Tactical Turn controls, optional Bot Fill, and live pod spacing.</p>
+      </a>
+
+      <a class="hub-card" href="./tests/mdc-core-bench.html">
+        <span class="hub-tag lime">TESTS &amp; BENCHMARKS</span>
+        <h2>Verification &amp; TFBO Suite</h2>
+        <p>Loads all 16 core modules in reverse order to prove zero cross-dependencies, validates CSRGrid &amp; WeakMap DirtyHUD, and benchmarks hot paths.</p>
+      </a>
+
+      <a class="hub-card" href="./docs/mdc-core-api-reference.md">
+        <span class="hub-tag">API REFERENCE</span>
+        <h2>Agent &amp; Developer API Docs</h2>
+        <p>Complete Markdown specification for all 17 engine scripts, CSS cascade tokens, loader config, and performance invariants.</p>
+      </a>
+    </section>
+
+    <footer class="hub-foot">
+      Engine Root: <code>./engine/</code> &rarr; Fallback: <code>https://mdcooper-mc.github.io/arcade/engine/</code>
+    </footer>
+  </main>
+
+  <script>
+    function updateHubStatus(ev) {
+      const st = (ev && ev.detail) || (window.MDCCoreLoader && window.MDCCoreLoader.status) || {};
+      const ver = (window.MDCCore && window.MDCCore.VERSION) || '1.9.0';
+      document.getElementById('hub-status').textContent =
+        `MDC CORE v${ver} · SOURCE: ${(st.source || 'local').toUpperCase()}`;
+    }
+    if (window.MDCCoreReady) updateHubStatus();
+    else window.addEventListener('mdc-core-ready', updateHubStatus, { once: true });
+  </script>
+</body>
+</html>
