@@ -485,6 +485,16 @@
     gap: 12px;
     pointer-events: none;
   }
+  .mdc-core-act-cluster.mdc-cluster-4 {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 8px;
+  }
+  .mdc-core-act-cluster.mdc-cluster-4 .mdc-core-act-btn {
+    width: 54px;
+    height: 54px;
+    font-size: 9px;
+  }
   .mdc-core-act-btn {
     min-width: 52px;
     height: 52px;

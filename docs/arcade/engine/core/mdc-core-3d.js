@@ -254,7 +254,7 @@
       shadow: shGeo
     };
 
-    const _vP = new THREE.Vector3(), _ray = new THREE.Raycaster(), _ndc = new THREE.Vector2();
+    const _vP = new THREE.Vector3(), _hitV = new THREE.Vector3(), _ray = new THREE.Raycaster(), _ndc = new THREE.Vector2();
     const _plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
     const api = {
@@ -285,7 +285,10 @@
         _ndc.y = -(clientY / Math.max(1, api.viewH)) * 2 + 1;
         _plane.constant = -(planeY || 0);
         _ray.setFromCamera(_ndc, camera);
-        return !!_ray.ray.intersectPlane(_plane, outVec);
+        const hit = _ray.ray.intersectPlane(_plane, _hitV);
+        if (!hit) return false;
+        if (outVec) { outVec.x = _hitV.x; outVec.y = _hitV.y; outVec.z = _hitV.z; }
+        return true;
       },
 
       render() { renderer.render(scene, camera); },

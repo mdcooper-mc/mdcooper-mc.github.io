@@ -49,13 +49,13 @@
 
   // Canonical collision-free 1–4P Desktop Keyboard Bindings (no overlapping keys!)
   const DEFAULT_KEY_MAPS = Object.freeze([
-    { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], act1: ['Space', 'KeyE'], act2: ['ShiftLeft'], act3: ['KeyQ'] },
-    { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], act1: ['Enter', 'ShiftRight'], act2: ['Slash', 'Backslash'], act3: ['Period'] },
-    { up: ['KeyI'], down: ['KeyK'], left: ['KeyJ'], right: ['KeyL'], act1: ['KeyU'], act2: ['KeyO'], act3: ['KeyP'] },
-    { up: ['KeyT', 'Numpad8'], down: ['KeyG', 'Numpad5'], left: ['KeyF', 'Numpad4'], right: ['KeyH', 'Numpad6'], act1: ['KeyR', 'Numpad0'], act2: ['KeyY', 'NumpadAdd'], act3: ['KeyV'] }
+    { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], act1: ['Space', 'KeyE'], act2: ['ShiftLeft'], act3: ['KeyC', 'KeyQ'], act4: ['KeyX', 'KeyZ'] },
+    { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], act1: ['Enter', 'ShiftRight'], act2: ['Slash', 'Backslash'], act3: ['Period'], act4: ['Comma'] },
+    { up: ['KeyI'], down: ['KeyK'], left: ['KeyJ'], right: ['KeyL'], act1: ['KeyU'], act2: ['KeyO'], act3: ['KeyP'], act4: ['Semicolon', 'BracketLeft'] },
+    { up: ['KeyT', 'Numpad8'], down: ['KeyG', 'Numpad5'], left: ['KeyF', 'Numpad4'], right: ['KeyH', 'Numpad6'], act1: ['KeyR', 'Numpad0'], act2: ['KeyY', 'NumpadAdd'], act3: ['KeyV'], act4: ['KeyB', 'NumpadDecimal'] }
   ]);
 
-  const BIND_SLOTS = Object.freeze(['up', 'down', 'left', 'right', 'act1', 'act2', 'act3']);
+  const BIND_SLOTS = Object.freeze(['up', 'down', 'left', 'right', 'act1', 'act2', 'act3', 'act4']);
 
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
@@ -477,7 +477,7 @@
           resetters.push(stick.reset);
 
           const acts = document.createElement('div');
-          acts.className = 'mdc-core-act-cluster';
+          acts.className = 'mdc-core-act-cluster' + (buttonsDef.length >= 4 ? ' mdc-cluster-4' : '');
           for (let b = 0; b < buttonsDef.length; b++) {
             const ab = createActionButton(buttonsDef[b], pal.colour, pSig, touchBtns[p]);
             resetters.push(ab.reset);
@@ -508,7 +508,7 @@
           hint.className = 'mdc-core-pod-hint';
           hint.textContent = 'DRAG ARENA TO TOW';
           const acts = document.createElement('div');
-          acts.className = 'mdc-core-act-cluster';
+          acts.className = 'mdc-core-act-cluster' + (buttonsDef.length >= 4 ? ' mdc-cluster-4' : '');
           for (let b = 0; b < buttonsDef.length; b++) {
             const ab = createActionButton(buttonsDef[b], pal.colour, pSig, touchBtns[p]);
             resetters.push(ab.reset);
@@ -829,6 +829,7 @@
         if (anyKey(km.act1)) acts |= 1;
         if (anyKey(km.act2)) acts |= 2;
         if (anyKey(km.act3)) acts |= 4;
+        if (anyKey(km.act4)) acts |= 8;
 
         // 2. Gamepad API Merge (dual sticks + face buttons)
         const gp = pads && pads[p];
@@ -842,6 +843,7 @@
           if (gp.buttons[0] && gp.buttons[0].pressed) acts |= 1;
           if (gp.buttons[1] && gp.buttons[1].pressed) acts |= 2;
           if (gp.buttons[2] && gp.buttons[2].pressed) acts |= 4;
+          if ((gp.buttons[3] && gp.buttons[3].pressed) || (gp.buttons[4] && gp.buttons[4].pressed)) acts |= 8;
           if (gp.buttons[7] && gp.buttons[7].pressed) acts |= 1;
         }
 
@@ -1083,6 +1085,7 @@
         ];
         if (buttonsDef.length >= 2) slotDefs.push({ key: 'act2', label: actLabel(1, 'ACTION 2') });
         if (buttonsDef.length >= 3) slotDefs.push({ key: 'act3', label: actLabel(2, 'ACTION 3') });
+        if (buttonsDef.length >= 4) slotDefs.push({ key: 'act4', label: actLabel(3, 'ACTION 4') });
 
         const capButtons = new Map();
         for (let i = 0; i < slotDefs.length; i++) {
