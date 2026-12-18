@@ -373,7 +373,19 @@
           if (Math.hypot(x - zones[k].x, y - zones[k].y) < (rx + zones[k].rx) * 0.85) { clash = true; break; }
         }
         if (clash) continue;
-        zones.push({ x, y, rx, ry, rot: rnd() * TWO_PI, phase: rnd() * TWO_PI, type: mp.zoneType, hot: true });
+        const rot = rnd() * TWO_PI;
+        const maxR = rx > ry ? rx : ry;
+        zones.push({
+          x, y, rx, ry, rot,
+          cosN: Math.cos(-rot),
+          sinN: Math.sin(-rot),
+          invRx2: 1 / (rx * rx),
+          invRy2: 1 / (ry * ry),
+          maxR2: maxR * maxR,
+          phase: rnd() * TWO_PI,
+          type: mp.zoneType,
+          hot: true
+        });
       }
       return zones;
     }
@@ -397,9 +409,23 @@
       for (let i = 0; i < zones.length; i++) {
         const z = zones[i];
         const dx = x - z.x, dy = y - z.y;
-        const c = Math.cos(-z.rot), s = Math.sin(-z.rot);
-        const lx = dx * c - dy * s, ly = dx * s + dy * c;
-        if ((lx * lx) / (z.rx * z.rx) + (ly * ly) / (z.ry * z.ry) <= 1.0) {
+        if (z.maxR2 === undefined) {
+          const mr = z.rx > z.ry ? z.rx : z.ry;
+          z.cosN = Math.cos(-(z.rot || 0));
+          z.sinN = Math.sin(-(z.rot || 0));
+          z.invRx2 = 1 / (z.rx * z.rx);
+          z.invRy2 = 1 / (z.ry * z.ry);
+          z.maxR2 = mr * mr;
+          z._prevRot = z.rot;
+        } else if (z._prevRot !== undefined && z._prevRot !== z.rot) {
+          z.cosN = Math.cos(-(z.rot || 0));
+          z.sinN = Math.sin(-(z.rot || 0));
+          z._prevRot = z.rot;
+        }
+        if (dx * dx + dy * dy > z.maxR2) continue;
+        const lx = dx * z.cosN - dy * z.sinN;
+        const ly = dx * z.sinN + dy * z.cosN;
+        if ((lx * lx) * z.invRx2 + (ly * ly) * z.invRy2 <= 1.0) {
           out.inZone = true;
           out.zoneType = z.type;
           if (z.type === 'lava') {

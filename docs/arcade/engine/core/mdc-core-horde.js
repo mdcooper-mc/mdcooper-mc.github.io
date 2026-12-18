@@ -150,6 +150,8 @@
       }
     }
 
+    let _invDropScale = 1 / Math.pow(hordeMult, 0.56);
+
     // Register a kill to bump combo streak & return current score multiplier (1..maxMult)
     function registerKill(count = 1) {
       combo += count;
@@ -162,8 +164,22 @@
     // Horde-normalized drop probability so 10x swarms don't flood the screen with 200 crates
     function shouldDrop(baseChance, currentDrops = 0, maxDrops = 24) {
       if (currentDrops >= maxDrops) return false;
-      const scaled = baseChance / Math.pow(hordeMult, 0.56);
-      return rng() < scaled;
+      return rng() < baseChance * _invDropScale;
+    }
+
+    // Zero-allocation hoisted grid neighbor callback for O(N) crowd separation
+    let _qEntities = null, _qIdx = -1, _qE = null, _qSepR2 = 0, _qOut = null;
+    function _onGridNeighbor(oid) {
+      if (oid === _qIdx) return;
+      const o = _qEntities[oid];
+      if (!o || o.dead) return;
+      const dx = _qE.x - o.x, dy = _qE.y - o.y;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > 0.1 && d2 < _qSepR2) {
+        const inv = 1 / Math.sqrt(d2);
+        _qOut.x += dx * inv;
+        _qOut.y += dy * inv;
+      }
     }
 
     // O(N) crowd separation using an injected CSRGrid (or O(N^2) fallback for tiny packs)
@@ -175,18 +191,8 @@
       const sepR2 = sepR * sepR;
 
       if (grid && typeof grid.query === 'function') {
-        grid.query(e, (oid) => {
-          if (oid === idx) return;
-          const o = entities[oid];
-          if (!o || o.dead) return;
-          const dx = e.x - o.x, dy = e.y - o.y;
-          const d2 = dx * dx + dy * dy;
-          if (d2 > 0.1 && d2 < sepR2) {
-            const inv = 1 / Math.sqrt(d2);
-            outVec.x += dx * inv;
-            outVec.y += dy * inv;
-          }
-        });
+        _qEntities = entities; _qIdx = idx; _qE = e; _qSepR2 = sepR2; _qOut = outVec;
+        grid.query(e, _onGridNeighbor);
       } else {
         const limit = Math.min(entities.length, 48);
         for (let j = 0; j < limit; j++) {
@@ -227,7 +233,7 @@
       get fireRateBonus() { return combo >= 24 ? 0.80 : (combo >= 12 ? 0.90 : 1.0); },
       get maxConcurrent() { return effectiveCap(); },
 
-      setHordeMult(m) { hordeMult = clamp(Number(m) || 1, 1, 16); },
+      setHordeMult(m) { hordeMult = clamp(Number(m) || 1, 1, 16); _invDropScale = 1 / Math.pow(hordeMult, 0.56); },
       setSpawnPoints(pts) { spawnPoints = pts || []; },
       setRoster(list) { roster = list || [{ kind: 'grunt', weight: 1 }]; },
       resetCombo() { combo = 0; comboTimer = 0; if (onCombo) onCombo(0, 1); },

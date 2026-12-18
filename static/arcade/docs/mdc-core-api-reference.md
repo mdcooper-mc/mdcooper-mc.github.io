@@ -1,6 +1,6 @@
-# MDC Core v2.1.1 — Developer Documentation & Complete API Specification
+# MDC Core v2.3.1 — Developer Documentation & Complete API Specification
 
-> **Zero-build, zero-dependency (`C_e = 0`), 60 Hz HTML5 Canvas & Tabletop/Desktop Neo-Arcade Engine.**
+> **Zero-build, zero-dependency (`C_e = 0`), 60 Hz HTML5 Canvas, Three.js 3D & Tabletop/Desktop Neo-Arcade Engine.**
 > Portable across `hugo server` (localhost), `file://`, and `https://mdcooper-mc.github.io/`.
 
 ---
@@ -10,7 +10,7 @@
 1. [Overview & Audience Guide](#1-overview--audience-guide)
 2. [60-Second Quick-Start & Repository Path Matrix](#2-60-second-quick-start--repository-path-matrix)
 3. [Architecture & Non-Negotiable Performance Invariants](#3-architecture--non-negotiable-performance-invariants)
-4. [Complete Module API Specification (All 20 Scripts)](#4-complete-module-api-specification-all-17-scripts)
+4. [Complete Module API Specification (All 22 Scripts)](#4-complete-module-api-specification-all-22-scripts)
    - [4.1 `mdc-core-loader.js` (`window.MDCCoreLoader`)](#41-mdc-core-loaderjs-windowmdccoreloader)
    - [4.2 `mdc-core-ns.js` (`window.MDCCore`)](#42-mdc-core-nsjs-windowmdccore)
    - [4.3 `mdc-core-types.js` (`MDCCore.Types`)](#43-mdc-core-typesjs-mdccoretypes)
@@ -28,8 +28,13 @@
    - [4.15 `mdc-core-beautify.js` (`MDCCore.Beautify`)](#415-mdc-core-beautifyjs-mdccorebeautify)
    - [4.16 `mdc-core-controls.js` (`MDCCore.Controls`)](#416-mdc-core-controlsjs-mdccorecontrols)
    - [4.17 `mdc-core-ai.js` (`MDCCore.AI`)](#417-mdc-core-aijs-mdccoreai)
+   - [4.18 `mdc-core-lands.js` (`MDCCore.Lands`)](#418-mdc-core-landsjs-mdccorelands--procedural-lands-surface-zones--biome-physics-v211)
+   - [4.19 `mdc-core-weapons.js` (`MDCCore.Weapons`)](#419-mdc-core-weaponsjs-mdccoreweapons--composable-weapons--projectile-movement-library-v211)
+   - [4.20 `mdc-core-horde.js` (`MDCCore.Horde`)](#420-mdc-core-hordejs-mdccorehorde--horde-director-crowd-separation--loot-scaler-v211)
+   - [4.21 `mdc-core-3d.js` (`MDCCore.ThreeD`)](#421-mdc-core-3djs-mdccorethreed--shared-threejs-3d-stage-procedural-bakers--instanced-fx-v220)
+   - [4.22 `mdc-core-collision.js` (`MDCCore.Collision`)](#422-mdc-core-collisionjs-mdccorecollision--unified-2d--3d-zero-allocation-collision-engine-v230)
 5. [CSS Cascade Layers & Token Contract (`mdc-core.css`)](#5-css-cascade-layers--token-contract-mdc-corecss)
-6. [Migrating Legacy Single-File HTML Games](#6-migrating-legacy-single-file-html-games)
+6. [Migrating Legacy Single-File HTML Games & Game Portfolio](#6-migrating-legacy-single-file-html-games--game-portfolio)
 7. [Troubleshooting & Failure Modes](#7-troubleshooting--failure-modes)
 8. [Verification, Preflight Checklist & Changelog](#8-verification-preflight-checklist--changelog)
 
@@ -41,11 +46,11 @@
 
 | Reader | Start Here | Companion Artifact |
 |---|---|---|
-| **Building a new game** | [§2 Quick-Start](#2-60-second-quick-start--repository-path-matrix) & [§4 Module API](#4-complete-module-api-specification-all-17-scripts) | `static/arcade/games/standalone-fallback-template.html` |
-| **Migrating an existing game** | [§6 Migration Guide](#6-migrating-legacy-single-file-html-games) & [§5 CSS Contract](#5-css-cascade-layers--token-contract-mdc-corecss) | `static/games/astro_clash.html`, `dirt_drift.html`, `smash_tv.html` |
+| **Building a new game** | [§2 Quick-Start](#2-60-second-quick-start--repository-path-matrix) & [§4 Module API](#4-complete-module-api-specification-all-22-scripts) | `static/arcade/games/standalone-fallback-template.html` |
+| **Migrating an existing game** | [§6 Migration Guide](#6-migrating-legacy-single-file-html-games--game-portfolio) & [§5 CSS Contract](#5-css-cascade-layers--token-contract-mdc-corecss) | `static/games/astro_clash.html`, `mythos_flow.html`, `retro/swiv.html` |
 | **IDE / TypeScript Autocomplete** | Reference `docs/mdc-core.d.ts` | `docs/mdc-core.d.ts` |
 | **LLM / AI Coding Agents & Tooling** | [§3 Invariants](#3-architecture--non-negotiable-performance-invariants) & [§8 Preflight](#8-verification-preflight-checklist--changelog) | `docs/mdc-core-api-spec.json` |
-| **Testing & Performance Audits** | [§8 Verification](#8-verification-preflight-checklist--changelog) | `static/arcade/tests/mdc-core-bench.html` (18 tests) |
+| **Testing & Performance Audits** | [§8 Verification](#8-verification-preflight-checklist--changelog) | `static/arcade/tests/mdc-core-bench.html` (24 tests) |
 
 ---
 
@@ -164,21 +169,18 @@ Every game and engine contribution must uphold these 12 invariants (verified by 
 
 ---
 
-## 4. Complete Module API Specification (All 20 Scripts)
+## 4. Complete Module API Specification (All 22 Scripts)
 
 ### 4.1 `mdc-core-loader.js` (`window.MDCCoreLoader`)
 
-**Purpose:** Local-first asset loader with automatic GitHub Pages fallback, canonical URL deduplication, Safari-safe stylesheet fallback, and parallel `async` script loading.
+**Purpose:** Local-first asset loader with automatic GitHub Pages fallback (`https://mdcooper-mc.github.io/arcade/engine/`), ordered execution (`async = false`), and `CustomEvent('mdc-core-ready', { detail: status })` dispatch covering all **21 core modules**.
 
 | Export | Type / Signature | Description |
 |---|---|---|
-| `VERSION` | `string` (`'2.1.1'`) | Loader version stamp used as default `?v=` query parameter. |
-| `DEFAULT_REMOTE` | `string` | `'https://mdcooper-mc.github.io/arcade/engine/'` |
-| `MODULE_MAP` | `Readonly<Record<ModuleKey, string>>` | Maps short keys (`'ns'`, `'controls'`, etc.) to `core/mdc-core-*.js`. |
-| `ALL_MODULES` | `readonly ModuleKey[]` | Ordered list of all 19 core module keys. |
-| `status` | `LoaderStatus` | Live telemetry: `{ version, localBase, remoteBase, source, cssSource, loaded[], failed[] }`. |
-| `load(opts?)` | `(opts?: LoadOptions) => Promise<LoaderStatus>` | Loads requested modules + optional CSS in parallel, waits for `DOMContentLoaded` if parsing, then sets `window.MDCCoreReady = true` and fires `'mdc-core-ready'`. |
-| `ready(cb?)` | `(cb?: (core, status) => void) => Promise<LoaderStatus>` | Runs `cb` immediately if ready, otherwise queues it until the current `load()` resolves. |
+| `MODULE_FILES` | `Readonly<Record<ModuleKey, string>>` | Maps all 21 short module keys (`'ns'`, `'types'`, `'math'`, `'pool'`, `'spatial'`, `'particles'`, `'events'`, `'loop'`, `'viewport'`, `'audio'`, `'settings'`, `'ui'`, `'vector'`, `'beautify'`, `'controls'`, `'ai'`, `'collision'`, `'horde'`, `'lands'`, `'weapons'`, `'3d'`) to `core/mdc-core-*.js`. |
+| `status` | `LoaderStatus` | Live telemetry: `{ version, localBase, remoteBase, source, cssSource, loaded[], failed[] }` (`DEFAULT_VERSION = '2.3.1'`). |
+| `load(opts?)` | `(opts?: LoadOptions) => Promise<LoaderStatus>` | Loads requested modules + optional `mdc-core.css`, waits for `DOMContentLoaded` if still parsing, sets `window.MDCCoreReady = true`, and dispatches `CustomEvent('mdc-core-ready', { detail: status })`. |
+| `ready(cb?)` | `(cb?: (status) => void) => Promise<LoaderStatus>` | Runs `cb` when the active or newly started `load()` promise resolves. |
 
 **Key v2.1.1 Reliability Guarantees:**
 * **No 404 storm on fallback:** If the loader script itself fell back to `remoteBase` via `<script onerror>`, `skipLocal` activates automatically so modules load directly from `remoteBase`.
@@ -471,6 +473,40 @@ Zero-dependency (`C_e = 0`) wave & swarm engine for enemy-heavy arcade games.
 
 ---
 
+### 4.21 `mdc-core-3d.js` (`MDCCore.ThreeD`) — Shared Three.js 3D Stage, Procedural Bakers & Instanced FX (`v2.2.0`)
+
+Zero-cross-dependency (`C_e = 0`) Three.js r128 stage, multi-CDN fallback loader, procedural texture/environment bakers, and instanced 3D VFX powering `SWIV 3D` and 3D remasters (module key: `'3d'`).
+
+* **`ThreeD.loadThree(urls?)` → `Promise<THREE>`:** Multi-CDN fallback loader (`cdnjs`, `jsdelivr`, `unpkg` for Three.js `r128`); resolves immediately if `window.THREE` is already present.
+* **Procedural Texture & Environment Bakers:**
+  * `bakeGlowTex(innerCol?, midCol?, size?)` & `makeGlowSprite(tex, scale, colorHex, opacity)` — additive radial-gradient billboard sprites without expensive post-processing passes.
+  * `bakeTerrainDetailTex()`, `bakeCausticTex()`, `bakeCloudTex()`, `bakeSkyDomeTex(topHex, midHex, horizonHex)`, `bakeEnvMap()` — zero-external-asset procedural textures for terrain, water caustics, clouds, sky domes, and metallic reflections.
+  * `setGroupFlash(obj3d, active, flashHex?)` — non-destructive hit-flash tint across hierarchical 3D meshes.
+* **`ThreeD.createStage(opts)` → `Stage3D`:** Manages `WebGLRenderer`, `Scene`, `PerspectiveCamera`, DPR capping, WebGL context-loss recovery, `resize(w?, h?, dpr?)`, `projectToScreen(wx, wy, wz, out)`, `screenToWorldXZ(clientX, clientY, outVec, planeY?)`, `render()`, and `destroy()`.
+* **`ThreeD.createFX(scene, ringGeo?)`:** Pooled 3D `spawnShockwave(wx, wy, wz, colHex, maxR, lifeSec)`, `spawnBeam(x1, y1, z1, x2, y2, z2, colHex, lifeSec, jagged?)`, and `update(dt, px?, pz?, wrapDeltaFn?)` (supports toroidal world-wrapping).
+* **`ThreeD.createParticleField(scene, capacity?, geo?)`:** Single-draw-call `THREE.InstancedMesh` particle field (`set(i, x, y, z, sc, colHex, rx?, ry?)`, `setRGB(...)`, `commit(count)`, `destroy()`).
+
+---
+
+### 4.22 `mdc-core-collision.js` (`MDCCore.Collision`) — Unified 2D & 3D Zero-Allocation Collision Engine (`v2.3.0`)
+
+Zero-dependency (`C_e = 0`), zero-allocation narrowphase & managed SoA collider worlds for both 2D tabletop arenas (`Mythos Flow`) and 3D terrain/obstacle games (`SWIV 3D`) (module key: `'collision'`).
+
+* **Pre-Allocated Contact Scratch Structs:** `Collision.createContact2D()` (`{ hit, nx, ny, depth, t, tag, id, userData }`) and `Collision.createContact3D()` (`{ hit, nx, ny, nz, depth, t, tag, id, userData }`). Remember to pass separate `out` scratch objects if comparing two queries simultaneously.
+* **`Collision.D2` (2D Narrowphase & MTV Push-Out):**
+  * `aabbOverlap(...)`, `aabbResolve(..., out)`
+  * `circleCircle(ax, ay, ar, bx, by, br, out)`, `circleAABB(cx, cy, r, minX, minY, maxX, maxY, out)`
+  * `segmentCircle(x1, y1, x2, y2, cx, cy, r, out)`, `segmentAABB(x1, y1, x2, y2, minX, minY, maxX, maxY, out)` (swept slab raycasts)
+* **`Collision.D3` (3D Narrowphase & MTV Push-Out):**
+  * `aabbOverlap(...)`, `sphereSphere(...)`, `sphereAABB(...)`
+  * `cylinderAABB(cx, y0, y1, cz, r, minX, minY, minZ, maxX, maxY, maxZ, out)` — altitude-aware XZ cylinder vs 3D obstacle push-out for ground vehicles, low-flying helicopters, and towers.
+  * `segmentAABB(x1, y1, z1, x2, y2, z2, minX, minY, minZ, maxX, maxY, maxZ, out)` — 3D laser/projectile occlusion.
+* **Managed SoA Worlds with Bitmask Layer Filtering:**
+  * `Collision.createWorld2D(maxBoxes?)` — `addBox(x0, y0, x1, y1, layerMask?, tag?, userData?)`, iterative multi-contact `resolveCircle(pos, r, layerMask?, outContact?)`, `testCircle(...)`, `raycast(...)`, `clear()`.
+  * `Collision.createWorld3D(maxBoxes?)` — `addBox(x0, y0, z0, x1, y1, z1, layerMask?, tag?, userData?)`, `addCenteredBox(cx, yBase, cz, halfW, height, halfD, layerMask?, tag?, userData?)`, `resolveCylinderXZ(pos, yMin, yMax, radius, layerMask?, outContact?)`, `testSphere(...)`, `raycast(...)`, `clear()`.
+
+---
+
 ## 5. CSS Cascade Layers & Token Contract (`mdc-core.css`)
 
 `mdc-core.css` declares 7 deterministic CSS cascade layers so game-specific `<style>` overrides always win cleanly without `!important`:
@@ -493,20 +529,45 @@ Zero-dependency (`C_e = 0`) wave & swarm engine for enemy-heavy arcade games.
 
 ---
 
-## 6. Migrating Legacy Single-File HTML Games
+## 6. Migrating Legacy Single-File HTML Games & Game Portfolio
 
-Upgrading a monolithic game in `static/games/` onto MDC Core v2.1.1 requires **zero engine changes** and typically cuts **36%–60% of file size** (proven on `astro_clash.html`, `dirt_drift.html`, and `smash_tv.html`):
+Upgrading a monolithic game in `static/games/` onto MDC Core v2.3.1 requires **zero engine changes** and typically cuts **36%–65% of file size**:
 
-1. **Swap Head Loader:** Replace inline reset/HUD/overlay CSS with `MDC_CORE_BOOT` (`localBase: '../arcade/engine/'`, `version: '2.1.1'`) and `mdc-core-loader.js` with GitHub Pages `onerror` fallback.
+1. **Swap Head Loader:** Replace inline reset/HUD/overlay CSS with `MDC_CORE_BOOT` (`localBase: '../arcade/engine/'`, `version: '2.3.1'`) and `mdc-core-loader.js?v=2.3.1` with GitHub Pages `onerror` fallback.
 2. **Replace Manual Boilerplate:**
-   - Custom `ResizeObserver` + DPR math → `Viewport.create('#gameCanvas')`
+   - Custom `ResizeObserver` + DPR math → `Viewport.create('#gameCanvas')` (or `ThreeD.createStage(...)` for 3D)
    - Custom `requestAnimationFrame` + shake → `Loop.create({ fixedHz: 60 })` + `loop.setShakeEnabled(...)`
    - Custom Web Audio oscillator boilerplate → `Audio.create()`
    - Custom multi-touch / joystick / keyboard handlers → `Controls.create(...)` + `controls.mountKeyBinder(settings.getSlots('keybinds'))`
-   - Custom settings DOM & `localStorage` → `Settings.create({ schema })` + `mountScope('#start-settings', 'start')` / `'pause'`
-   - Custom particle/ring/popup arrays → `Particles.createSparks()`, `createRings()`, `createFloats()`
-3. **Preserve Unique Gameplay & Art:** Keep procedural generators, vehicle/sprite art, weapon tables, and boss mechanics inside the game's `<script>` block, removing only duplicated engine scaffolding.
+   - Custom settings DOM & `localStorage` → `Settings.createStandard(...)` + `Settings.bindStandard(...)`
+   - Custom particle/ring/popup/weapon/collision boilerplate → `Particles`, `Weapons`, `Lands`, `Horde`, `Collision`
+3. **Preserve Unique Gameplay & Art:** Keep procedural generators, vehicle/beast rigs, weapon tables, and boss mechanics inside the game's `<script>` block, removing only duplicated engine scaffolding.
 4. **Update Hugo Launcher Badge:** Add `"badge" "MDC CORE"` to the game's entry in `layouts/partials/games-launcher.html`.
+
+### Active Game & Retro Portfolio (`static/games/`)
+
+| Title | Path | Engine Stack | Genre & Key Features |
+|---|---|---|---|
+| **Astro Clash** | `static/games/astro_clash.html` | MDC Core 2D | 1–4P space shooter, MK1–MK7 starfighters, 26 powerups, 10 bosses |
+| **Mythos Flow 3D** | `static/games/mythos_flow.html` | MDC Core + `ThreeD`/`Collision` | 1–4P sculpted 3D open-world apex beast arena, 8 mythic species, MK-I→MK-V prey evolution, 8 3D realms |
+| **Dirt Drift** | `static/games/dirt_drift.html` | MDC Core + `Lands`/`Weapons` | 1–4P combat drift racer, 5 vehicle classes, 10 lands, up to 12 AI rivals |
+| **Dragon Duel** | `static/games/dragon_duel.html` | MDC Core + `Lands`/`Weapons` | 1–4P articulated wyrm aerial/arena combat & fireball breath |
+| **Fleet Armada** | `static/games/fleet_armada.html` | MDC Core + `Lands`/`Weapons` | 1–4P blind fog-of-war naval artillery, Turn-Based or Fire-at-Will, UFOs & Krakens |
+| **Smash TV** | `static/games/smash_tv.html` | MDC Core + `Horde`/`Weapons` | 1–4P twin-stick arena carnage, 10 upgradeable Lv.1–3 weapons, biome bosses |
+| **Tank Clash** | `static/games/tank_clash.html` | MDC Core + `Lands`/`Weapons` | 1–4P armored ricochet & destructible terrain tank warfare |
+| **Hyperbump** | `static/games/hyper_bump.html` | MDC Core + `Lands` | 1–4P high-impulse physics bumper arena & hazard knockouts |
+| **Labyrinth Clash** | `static/games/labyrinth_clash.html` | MDC Core + `Lands`/`Weapons` | 1–4P 16-bit Gauntlet-style dungeon crawler, classes, spawners & loot |
+| **Bomberman** | `static/games/bomberman.html` | MDC Core + `Lands` | 1–4P grid blast duel, chain reactions, powerups & roaming monsters |
+| **Crossfire** | `static/games/crossfire.html` | MDC Core + `Lands`/`Weapons` | 1–4P 4-edge quad crossfire defense & projectile deflection |
+| **Bamboozle** | `static/games/bamboozle.html` | MDC Core | 1–4P high-speed code-breaking vault duel |
+| **Bambuzle (Pod Clash)** | `static/games/bambuzle.html` | MDC Core + `Lands` | 1–4P tabletop pod puzzle/reflex duel |
+| **Beanies (Beanris)** | `static/games/beanies.html` | MDC Core | 1–4P falling-bean chain-combo puzzle duel & garbage attacks |
+| **Othello Panic** | `static/games/othello_panic.html` | MDC Core + `Lands` | 1–4P real-time / blitz disc-flipping tactical board panic |
+| **Chinese Checkers** | `static/games/chinese_checkers.html` | MDC Core + `Lands` | 1–6 corner Star Clash blitz marble-hopping tactics |
+| **SWIV 3D (Retro)** | `static/games/retro/swiv.html` | MDC Core + `ThreeD`/`Collision` | Gunship & Jeep 3D vertical-scrolling remaster with procedural terrain & bosses |
+| **Zarch (Retro)** | `static/games/retro/zarch.html` | MDC Core + Three.js | Acorn Archimedes Lander/Zarch 3D terrain hover-jet & virus infection remaster |
+| **Conqueror (Retro)** | `static/games/retro/conqueror.html` | Standalone Three.js | Archimedes 3D multi-view tactical tank command remaster |
+| **Lemmings (Retro)** | `static/games/retro/lemmings.html` | Standalone HD Canvas | Pixel-mask destructible-terrain puzzle recreation (1991 tribute) |
 
 ---
 
@@ -534,7 +595,9 @@ Upgrading a monolithic game in `static/games/` onto MDC Core v2.1.1 requires **z
 - [ ] Tested on `static/arcade/tests/mdc-core-bench.html` — all **24 unit tests** pass in reverse module load order (`C_e = 0`).
 
 ### Release History Summary
-* **v2.1.1:** Desktop Mouse/Trackpad modes (`POINTER_MODES`), interactive 1–4P Keyboard Key Remapper (`mountKeyBinder`), hardened `mdc-core-loader.js` (remote short-circuit, canonical URL dedup, Safari `<link>` replacement + 6 s timeout), Hugo `games-launcher.html` `ZgotmplZ` & scroll fixes, 24 unit tests, plus `dirt_drift.html` & `smash_tv.html` migrations.
+* **v2.3.1:** Unified all **21 core modules** (`ns`, `types`, `math`, `pool`, `spatial`, `particles`, `events`, `loop`, `viewport`, `audio`, `settings`, `ui`, `vector`, `beautify`, `controls`, `ai`, `collision`, `horde`, `lands`, `weapons`, `3d`) in `mdc-core-loader.js` (`?v=2.3.1`), restored `CustomEvent('mdc-core-ready', { detail: status })`, added **Mythos Flow** (`mythos_flow.html`), fixed `standalone-fallback-template.html` attract/bot input scope bug and `mdc-core-bench.html` scratch-buffer assertion, and updated the full game & retro portfolio documentation.
+* **v2.2.0–v2.3.0:** Added `mdc-core-3d.js` (`MDCCore.ThreeD` — Three.js r128 stage, procedural sky/terrain/caustic/glow bakers, instanced 3D particles & shockwaves) and `mdc-core-collision.js` (`MDCCore.Collision` — zero-alloc 2D & 3D narrowphase + bitmask SoA collider worlds), plus `SWIV 3D`, `Zarch`, and full 16-game MDC Core portfolio migration.
+* **v2.1.1:** Added `mdc-core-lands.js`, `mdc-core-weapons.js`, `mdc-core-horde.js`, `Settings.createStandard` / `bindStandard`, Desktop Mouse/Trackpad modes (`POINTER_MODES`), interactive 1–4P Keyboard Key Remapper (`mountKeyBinder`), Hugo `games-launcher.html` `ZgotmplZ` & scroll fixes, and 24 unit tests.
 * **v1.9.4:** Restored & expanded `astro_clash.html` (26 powerups including `TURBO`, `OVR`, `MAG`, `1UP`, `MK1`–`MK7` hulls) and added the `MDC Core Lab` tab to `games-launcher.html`.
 * **v1.9.3:** Added `loop.setShakeEnabled()`, `maxShake` cap, `Settings.Presets.screenShake()`, `#btn-shake` rim toggle, and widened overflow-free `.mdc-core-card` (`min(740px, 96vw)` + `minmax(0, 1fr)`).
 * **v1.9.0–v1.9.2:** Standardised 3-zone Settings (6 Setup Presets, Controls & Players, Collapsible Customisations), 10 animated lands, 3-button touch pods, `.mdc-core-boss-bar`, and `static/games/` repo alignment.

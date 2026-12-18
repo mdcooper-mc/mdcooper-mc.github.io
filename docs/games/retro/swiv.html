@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>SWIV 3D // NEO-ARCADE OVERDRIVE v2.4.1 (MDC CORE v2.3 · SILKY 3D + COLLISION)</title>
+  <title>SWIV 3D // NEO-ARCADE OVERDRIVE v2.4.2 (MDC CORE v2.3 · ZERO-FLICKER + STABLE)</title>
   <script>
     (function () {
       var isHttp = location.protocol === 'http:' || location.protocol === 'https:';
@@ -19,7 +19,7 @@
         css: true,
         localBase: candidates[0],
         remoteBase: remote,
-        version: '2.3.0'
+        version: '2.3.3'
       };
 
       function loadCore(i) {
@@ -32,7 +32,7 @@
         var base = candidates[i];
         window.MDC_CORE_BOOT.localBase = base;
         var sc = document.createElement('script');
-        sc.src = base + 'mdc-core-loader.js?v=2.3.0';
+        sc.src = base + 'mdc-core-loader.js?v=2.3.3';
         sc.onerror = function () { loadCore(i + 1); };
         document.head.appendChild(sc);
       }
@@ -1167,7 +1167,7 @@
     const bus = Events.create(256, 32, new Types.GameEvent());
     const evtScratch = new Types.GameEvent();
     bus.on(Events.Types.EXPLOSION, (ev) => {
-      AudioEngine.cue(ev.value >= 1.5 ? 'big_explode' : 'explode', ev.position.x);
+      AudioEngine.cue(ev.value >= 1.5 ? 'big_explode' : 'explode', (ev && ev.position) ? ev.position.x : 0.5);
       if (ev.value >= 1.5) State.shake = Math.max(State.shake, ev.value * 1.4);
     });
     bus.on(Events.Types.ALARM, () => { bus.emit(evtScratch.set(Events.Types.ALARM, Types.Vec2.ZERO, Types.Vec2.ZERO, 1, 0)); });
@@ -1295,9 +1295,9 @@
 
       init() {
         const st = ThreeD.createStage('#webgl-canvas', {
-          fov: 44, near: 1.0, far: 680, maxDpr: 2.0, exposure: 1.18,
-          hemiSky: 0xd8f2ff, hemiGround: 0x24344e, hemiIntensity: 0.92,
-          sunColor: 0xffe4ad, sunIntensity: 1.62, sunPos: [-78, 128, 48],
+          fov: 44, near: 4.0, far: 920, maxDpr: 2.0, exposure: 1.18,
+          hemiSky: 0xd8f2ff, hemiGround: 0x24344e, hemiIntensity: 0.98,
+          sunColor: 0xffe4ad, sunIntensity: 1.56, sunPos: [-78, 128, 48],
           rimColor: 0x38bdf8, rimIntensity: 0.78, rimPos: [92, 65, -82]
         });
         this.stage = st; this.renderer = st.renderer; this.scene = st.scene;
@@ -1305,20 +1305,9 @@
         this.hemiLight = st.hemiLight; this.sunLight = st.sunLight; this.rimLight = st.rimLight;
         this.tex = st.tex; this.geo = st.geo; this.viewW = st.viewW; this.viewH = st.viewH;
 
-        // Enable real soft PCF directional shadows!
-        this.renderer.shadowMap.enabled = true;
-        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        this.sunLight.castShadow = true;
-        this.sunLight.shadow.mapSize.width = 1024;
-        this.sunLight.shadow.mapSize.height = 1024;
-        this.sunLight.shadow.camera.near = 20;
-        this.sunLight.shadow.camera.far = 310;
-        this.sunLight.shadow.camera.left = -105;
-        this.sunLight.shadow.camera.right = 105;
-        this.sunLight.shadow.camera.top = 95;
-        this.sunLight.shadow.camera.bottom = -95;
-        this.sunLight.shadow.bias = -0.0008;
-        this.sunLight.shadow.normalBias = 0.08;
+        // Zero-shimmer lighting: disable coarse scrolling shadowMap texel crawling; rely on crisp directional shading + contact shadows!
+        this.renderer.shadowMap.enabled = false;
+        this.sunLight.castShadow = false;
 
         // Atmospheric Sky Horizon Dome + Sun Disc
         this.skyDome = new THREE.Mesh(
@@ -1332,9 +1321,17 @@
         this.scene.add(this.sunHalo);
 
         // Bake 512x512 Biome Diffuse+Bump pairs, Hazard Masonry & Caustic Water
-        this.biomeTexes = BIOMES.map((b) => bakeBiomeTexPair(b.id));
+        const maxAniso = Math.min(8, (this.renderer.capabilities && this.renderer.capabilities.getMaxAnisotropy) ? this.renderer.capabilities.getMaxAnisotropy() : 4);
+        this.biomeTexes = BIOMES.map((b) => {
+          const pair = bakeBiomeTexPair(b.id);
+          pair.map.anisotropy = maxAniso;
+          pair.map.minFilter = THREE.LinearMipmapLinearFilter;
+          return pair;
+        });
         this.wallTex = bakeHazardWallTex();
+        this.wallTex.anisotropy = maxAniso;
         this.waterTex = ThreeD.bakeCausticTex(16, 12);
+        this.waterTex.anisotropy = maxAniso;
         this.fx = ThreeD.createFX(this.scene, this.geo.ring);
         this.shockwaves = this.fx.shockwaves;
         this.beams = this.fx.beams;
@@ -1349,7 +1346,7 @@
         this.mats.drone    = new THREE.MeshBasicMaterial({ color: 0xe879f9 });
         this.mats.eBullet  = new THREE.MeshBasicMaterial({ color: 0xff3b5c });
         this.mats.eMortar  = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
-        this.mats.shadow   = new THREE.MeshBasicMaterial({ color: 0x020612, transparent: true, opacity: 0.42, depthWrite: false });
+        this.mats.shadow   = new THREE.MeshBasicMaterial({ color: 0x020612, transparent: true, opacity: 0.44, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 
         this.buildTerrain();
         this.buildWater();
@@ -1445,7 +1442,7 @@
         geo.rotateX(-Math.PI / 2);
         const mat = new THREE.MeshStandardMaterial({
           map: this.waterTex, color: 0x0e84b8, emissive: 0x05283a, emissiveIntensity: 0.54,
-          metalness: 0.82, roughness: 0.14, envMap: this.envMap, transparent: true, opacity: 0.92
+          metalness: 0.78, roughness: 0.18, envMap: this.envMap, transparent: true, opacity: 0.92, depthWrite: false
         });
         this.waterMesh = new THREE.Mesh(geo, mat);
         this.waterMesh.position.y = -1.25; // Strictly below ALL dry land (+0.35+) so zero fake puddles ever poke through!
@@ -1755,7 +1752,12 @@
             const gl = makeGlow(this.tex.gold, 9.5, 0xff4500, 0.85); gl.position.y = 5.4; g.add(gl); g.userData.blink = gl;
           }
         }
-        g.traverse((ch) => { if (ch.isMesh && !ch.material.transparent) ch.castShadow = true; });
+        if (tile !== 5) {
+          const sh = new THREE.Mesh(this.geo.shadow, this.mats.shadow);
+          sh.scale.set(tile === 8 ? 4.4 : 3.8, tile === 8 ? 4.4 : 3.8, 1);
+          sh.position.set(1.2, 0.14, 1.0);
+          g.add(sh);
+        }
         return g;
       },
 
@@ -1786,7 +1788,7 @@
             entry.mesh.position.set(wx, gy, wz);
             if (entry.mesh.userData.spin) entry.mesh.userData.spin.rotation.y += 0.04;
             if (entry.mesh.userData.spinZ) entry.mesh.userData.spinZ.rotation.z += 0.08;
-            if (entry.mesh.userData.blink) entry.mesh.userData.blink.material.opacity = 0.45 + Math.abs(Math.sin(State.tick * 0.14 + col)) * 0.55;
+            if (entry.mesh.userData.blink) entry.mesh.userData.blink.material.opacity = 0.62 + Math.sin(State.tick * 0.06 + col) * 0.26;
           }
         }
         for (const [k, entry] of this.tileProps.entries()) {
@@ -2455,8 +2457,8 @@
               State.shake = Math.max(State.shake, 2.2);
               addScore(320, cx, gy + 5, cz);
               spawnPopup(isCryo ? 'CRYO BLAST!' : 'SILO DETONATED!', cx, gy + 6.5, cz, isCryo ? '#00f0ff' : '#fb923c');
-              for (let j = enemies.length - 1; j >= 0; j--) {
-                const e = enemies[j];
+              for (const e of enemies.slice()) {
+                if (!e) continue;
                 if (Math.hypot(e.x - cx, e.z - cz) < 24) {
                   if (isCryo) e.empTicks = 150;
                   damageEnemyDirect(e, isCryo ? 4 : 8, e.x, e.z, isCryo, true);
@@ -3143,7 +3145,7 @@
     }
 
     function spawnNapalmPool(x, z, r = 7.5) {
-      const m = new THREE.Mesh(new THREE.CircleGeometry(r, 18), new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.62, depthWrite: false }));
+      const m = new THREE.Mesh(new THREE.CircleGeometry(r, 18), new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
       m.rotation.x = -Math.PI / 2; m.position.set(x, 0.32, z);
       World3D.scene.add(m);
       napalmPools.push({ x, z, r, life: 170, maxLife: 170, mesh: m });
@@ -3298,14 +3300,17 @@
       for (const ms of mortarShells) World3D.scene.remove(ms.mesh);
       mortarShells.length = 0;
 
-      for (let i = enemies.length - 1; i >= 0; i--) {
-        damageEnemyDirect(enemies[i], 24, enemies[i].x, enemies[i].z, false, true);
+      for (const e of enemies.slice()) {
+        if (e) damageEnemyDirect(e, 24, e.x, e.z, false, true);
       }
-      for (let i = barrels.length - 1; i >= 0; i--) detonateBarrel(barrels[i], i);
+      for (const br of barrels.slice()) {
+        if (br) detonateBarrel(br);
+      }
     }
 
-    function detonateBarrel(br, idxHint = -1) {
-      const idx = idxHint >= 0 ? idxHint : barrels.indexOf(br);
+    function detonateBarrel(br) {
+      if (!br) return;
+      const idx = barrels.indexOf(br);
       if (idx === -1) return;
       World3D.scene.remove(br.mesh);
       barrels.splice(idx, 1);
@@ -3317,16 +3322,16 @@
         const a = (k / 8) * Math.PI * 2;
         spawnPlayerBullet(1, 'flak_sub', br.x, 2.5, br.z, Math.cos(a) * 1.4, Math.sin(a) * 1.4, 24, 2);
       }
-      for (let i = enemies.length - 1; i >= 0; i--) {
-        const e = enemies[i];
-        if (Math.hypot(e.x - br.x, e.z - br.z) < 22) damageEnemyDirect(e, 7, e.x, e.z, false, true);
+      for (const e of enemies.slice()) {
+        if (e && Math.hypot(e.x - br.x, e.z - br.z) < 22) damageEnemyDirect(e, 7, e.x, e.z, false, true);
       }
-      for (let i = barrels.length - 1; i >= 0; i--) {
-        if (Math.hypot(barrels[i].x - br.x, barrels[i].z - br.z) < 20) detonateBarrel(barrels[i], i);
+      for (const other of barrels.slice()) {
+        if (other && Math.hypot(other.x - br.x, other.z - br.z) < 20) detonateBarrel(other);
       }
     }
 
     function damageEnemyDirect(e, dmg, hx, hz, isCryo = false, bypassShield = false) {
+      if (!e) return;
       const idx = enemies.indexOf(e);
       if (idx === -1) return;
       if (isCryo && e.type !== 'boss') e.empTicks = 130;
@@ -3391,6 +3396,7 @@
     }
 
     function destroyEnemy(e) {
+      if (!e) return;
       const idx = enemies.indexOf(e);
       if (idx === -1) return;
       World3D.scene.remove(e.mesh);
@@ -3483,9 +3489,8 @@
         const len = 115;
         World3D.spawnBeam3D(ox, sy, oz, ox + cosA * len, sy, oz + sinA * len, 0x00f0ff, 11, false);
         const dmg = (3.2 + pow * 0.85) * mkB;
-        for (let i = enemies.length - 1; i >= 0; i--) {
-          const e = enemies[i];
-          if (e.z < -HALF_D - 8) continue;
+        for (const e of enemies.slice()) {
+          if (!e || e.z < -HALF_D - 8) continue;
           const t = clamp((e.x - ox) * cosA + (e.z - oz) * sinA, 0, len);
           const rx = ox + cosA * t, rz = oz + sinA * t;
           if (Math.hypot(e.x - rx, e.z - rz) < (e.type === 'boss' ? 12.5 : 5.4)) {
@@ -3493,10 +3498,10 @@
             damageEnemyDirect(e, dmg, rx, rz, false, true);
           }
         }
-        for (let i = barrels.length - 1; i >= 0; i--) {
-          const br = barrels[i];
+        for (const br of barrels.slice()) {
+          if (!br) continue;
           const t = clamp((br.x - ox) * cosA + (br.z - oz) * sinA, 0, len);
-          if (Math.hypot(br.x - (ox + cosA * t), br.z - (oz + sinA * t)) < 4.5) detonateBarrel(br, i);
+          if (Math.hypot(br.x - (ox + cosA * t), br.z - (oz + sinA * t)) < 4.5) detonateBarrel(br);
         }
         return;
       }
@@ -4088,8 +4093,8 @@
         const dist = Math.hypot(p2.x - p1.x, p2.z - p1.z);
         if (dist < 28 && (State.tick % 4 === 0)) {
           World3D.spawnBeam3D(p1.x, p1.y + 1.5, p1.z, p2.x, p2.y + 1.5, p2.z, 0x38bdf8, 5, true);
-          for (let i = enemies.length - 1; i >= 0; i--) {
-            const e = enemies[i];
+          for (const e of enemies.slice()) {
+            if (!e) continue;
             const dx = p2.x - p1.x, dz = p2.z - p1.z, len2 = Math.max(1, dx * dx + dz * dz);
             const t = clamp(((e.x - p1.x) * dx + (e.z - p1.z) * dz) / len2, 0, 1);
             if (Math.hypot(e.x - (p1.x + dx * t), e.z - (p1.z + dz * t)) < 4.8) damageEnemyDirect(e, 1.2, e.x, e.z, false, true);
@@ -4102,7 +4107,9 @@
 
       // Update Player Bullets
       for (let i = pBullets.length - 1; i >= 0; i--) {
+        if (i >= pBullets.length) continue;
         const b = pBullets[i];
+        if (!b) continue;
         b.prevX = b.x; b.prevY = b.y; b.prevZ = b.z;
         b.life--;
         if (b.kind === 'homing') {
@@ -4133,18 +4140,19 @@
         }
         if (!remove && b.kind === 'cryo') {
           for (let eb = eBullets.length - 1; eb >= 0; eb--) {
-            if (Math.hypot(eBullets[eb].x - b.x, eBullets[eb].z - b.z) < 6.5) {
+            const ebul = eBullets[eb];
+            if (ebul && Math.hypot(ebul.x - b.x, ebul.z - b.z) < 6.5) {
               spawnSparks3D(eBullets[eb].x, eBullets[eb].y, eBullets[eb].z, 3, 0xc084fc);
               World3D.scene.remove(eBullets[eb].mesh); eBullets.splice(eb, 1);
             }
           }
         }
         if (!remove) {
-          for (let bi = barrels.length - 1; bi >= 0; bi--) {
-            const br = barrels[bi];
+          for (const br of barrels.slice()) {
+            if (!br) continue;
             if (Math.hypot(b.x - br.x, b.z - br.z) < 3.6) {
               remove = true; br.hp -= b.dmg; br.hitFlash = 3;
-              if (br.hp <= 0) detonateBarrel(br, bi); else AudioEngine.cue('hit', (br.x + HALF_W) / PLAY_W);
+              if (br.hp <= 0) detonateBarrel(br); else AudioEngine.cue('hit', (br.x + HALF_W) / PLAY_W);
               break;
             }
           }
@@ -4160,7 +4168,9 @@
         }
         if (!remove) {
           for (let j = enemies.length - 1; j >= 0; j--) {
+            if (j >= enemies.length) continue;
             const e = enemies[j];
+            if (!e) continue;
             const hr = e.type === 'boss' ? 14.5 : (e.type === 'goose' ? 5.6 : 4.2);
             if (Math.abs(b.x - e.x) < hr && Math.abs(b.z - e.z) < hr) {
               remove = true;
@@ -4180,18 +4190,20 @@
       }
 
       // Update Barrels, Auto-Turrets & Napalm Pools
-      for (let i = barrels.length - 1; i >= 0; i--) {
-        const br = barrels[i]; br.prevX = br.x; br.prevZ = br.z;
+      for (const br of barrels.slice()) {
+        const bIdxCur = barrels.indexOf(br);
+        if (!br || bIdxCur === -1) continue;
+        br.prevX = br.x; br.prevZ = br.z;
         if (br.hitFlash > 0) br.hitFlash--;
         br.z += State.bossActive ? 0 : State.scrollSpeed;
         let exploded = false;
         for (const p of players) {
           if (p.active && !p.downed && p.kind === 'JEEP' && p.jumpY < 2.2 && Math.hypot(p.x - br.x, p.z - br.z) < 3.8) {
-            detonateBarrel(br, i); damagePlayer(p); exploded = true; break;
+            detonateBarrel(br); damagePlayer(p); exploded = true; break;
           }
         }
         if (exploded) continue;
-        if (br.z > HALF_D + 8) { World3D.scene.remove(br.mesh); barrels.splice(i, 1); }
+        if (br.z > HALF_D + 8) { const rm = barrels.indexOf(br); if (rm !== -1) { World3D.scene.remove(br.mesh); barrels.splice(rm, 1); } }
       }
       for (let i = autoTurrets.length - 1; i >= 0; i--) {
         const tr = autoTurrets[i]; tr.life--; tr.z += State.bossActive ? 0 : State.scrollSpeed * 0.45;
@@ -4213,9 +4225,8 @@
         if (np.life <= 0 || np.z > HALF_D + 12) { World3D.scene.remove(np.mesh); napalmPools.splice(i, 1); continue; }
         if (State.tick % 8 === 0) {
           spawnParticle3D(np.x + (rand() - 0.5) * np.r, 1.0, np.z + (rand() - 0.5) * np.r, 0, 0.45, 0, 14, 1.1, 0xfb923c);
-          for (let j = enemies.length - 1; j >= 0; j--) {
-            const e = enemies[j];
-            if (Math.hypot(e.x - np.x, e.z - np.z) < np.r + 3) damageEnemyDirect(e, 1.0, e.x, e.z, false, true);
+          for (const e of enemies.slice()) {
+            if (e && Math.hypot(e.x - np.x, e.z - np.z) < np.r + 3) damageEnemyDirect(e, 1.0, e.x, e.z, false, true);
           }
         }
       }
@@ -4242,7 +4253,9 @@
 
       // Update All 12 Enemy Classes + 5 Unique Phase Bosses
       for (let i = enemies.length - 1; i >= 0; i--) {
+        if (i >= enemies.length) continue;
         const e = enemies[i];
+        if (!e) continue;
         e.prevX = e.x; e.prevY = e.y; e.prevZ = e.z;
         e.timer++;
         if (e.hitFlash > 0) e.hitFlash--;
@@ -4630,7 +4643,7 @@
     // =========================================================================
     // 9. 3D SCENE SYNC + 2D HUD PROJECTION CANVAS (TELEGRAPHS, RETICLES, POPUPS)
     // =========================================================================
-    const view = Viewport.create('#hud-canvas', { alpha: true, maxDpr: 2.0 });
+    const view = Viewport.create('#hud-canvas', { alpha: true, desynchronized: false, maxDpr: 2.0 });
     const hCtx = view.ctx;
     const _proj = { x: 0, y: 0 }, _proj2 = { x: 0, y: 0 };
 
@@ -4643,7 +4656,7 @@
       // Sync Players
       for (const p of players) {
         if (!p.mesh) continue;
-        p.mesh.visible = p.active && !(p.invuln > 0 && (State.tick & 2));
+        p.mesh.visible = p.active;
         if (!p.active) continue;
         const px = lerp(p.prevX, p.x, alpha), py = lerp(p.prevY, p.y, alpha), pz = lerp(p.prevZ, p.z, alpha);
         p.mesh.position.set(px, 0, pz);
@@ -4671,7 +4684,7 @@
         if (p.mesh.userData.shadow) {
           const shSc = p.kind === 'HELI' ? 3.1 : clamp(2.9 - p.jumpY * 0.14, 1.3, 2.9);
           p.mesh.userData.shadow.scale.setScalar(shSc);
-          const gY = Math.max(-1.4, World3D.getGroundY(px, pz)); p.mesh.userData.shadow.position.set(p.kind === 'HELI' ? 2.4 : p.jumpY * 0.35, gY + 0.22, p.kind === 'HELI' ? 2.8 : p.jumpY * 0.4);
+          const gY = Math.max(-1.1, World3D.getGroundY(px, pz, iScroll)); p.mesh.userData.shadow.position.set(p.kind === 'HELI' ? 2.4 : p.jumpY * 0.35, gY + 0.22, p.kind === 'HELI' ? 2.8 : p.jumpY * 0.4);
         }
         if (p.mesh.userData.mkParts) {
           p.mesh.userData.mkParts[0].visible = p.mkTier >= 2;
@@ -4680,8 +4693,9 @@
           if (p.mkTier >= 4 && p.mesh.userData.spinMk4) p.mesh.userData.spinMk4.rotation.z += 0.05;
         }
         if (p.mesh.userData.shield) {
-          p.mesh.userData.shield.material.opacity = (p.shieldTicks > 0 || State.frenzyTicks > 0) ? 0.34 : 0;
-          p.mesh.userData.shield.material.color.setHex(State.frenzyTicks > 0 ? 0xfacc15 : 0x34d399);
+          const invPulse = p.invuln > 0 ? (0.18 + Math.abs(Math.sin(State.tick * 0.25)) * 0.20) : 0;
+          p.mesh.userData.shield.material.opacity = (p.shieldTicks > 0 || State.frenzyTicks > 0) ? 0.36 : invPulse;
+          p.mesh.userData.shield.material.color.setHex(State.frenzyTicks > 0 ? 0xfacc15 : (p.shieldTicks > 0 ? 0x34d399 : (p.id === 1 ? 0x00f0ff : 0xff2e93)));
           p.mesh.userData.shield.rotation.y += 0.05;
         }
 
@@ -4700,12 +4714,12 @@
       for (const b of pBullets) b.mesh.position.set(lerp(b.prevX, b.x, alpha), b.y, lerp(b.prevZ, b.z, alpha));
       for (const b of eBullets) b.mesh.position.set(lerp(b.prevX, b.x, alpha), b.y, lerp(b.prevZ, b.z, alpha));
       for (const ms of mortarShells) ms.mesh.position.set(ms.x, ms.y, ms.z);
-      for (const br of barrels) { const bx = lerp(br.prevX, br.x, alpha), bz = lerp(br.prevZ, br.z, alpha); br.mesh.position.set(bx, World3D.getGroundY(bx, bz), bz); setGroupFlash(br.mesh, br.hitFlash > 0); }
+      for (const br of barrels) { const bx = lerp(br.prevX, br.x, alpha), bz = lerp(br.prevZ, br.z, alpha); br.mesh.position.set(bx, Math.max(0.2, World3D.getGroundY(bx, bz, iScroll)), bz); setGroupFlash(br.mesh, br.hitFlash > 0); }
       for (const tr of autoTurrets) {
-        tr.mesh.position.set(tr.x, World3D.getGroundY(tr.x, tr.z) + 0.5, tr.z);
+        tr.mesh.position.set(tr.x, Math.max(0.2, World3D.getGroundY(tr.x, tr.z, iScroll)) + 0.5, tr.z);
         if (tr.mesh.userData.head) tr.mesh.userData.head.rotation.y = Math.atan2(-Math.cos(tr.angle), -Math.sin(tr.angle));
       }
-      for (const np of napalmPools) { np.mesh.position.set(np.x, World3D.getGroundY(np.x, np.z) + 0.34, np.z); np.mesh.material.opacity = Math.min(0.65, np.life / 55); }
+      for (const np of napalmPools) { np.mesh.position.set(np.x, Math.max(0.2, World3D.getGroundY(np.x, np.z, iScroll)) + 0.38, np.z); np.mesh.material.opacity = Math.min(0.65, np.life / 55); }
       for (const pw of powerups) {
         pw.mesh.position.set(lerp(pw.prevX, pw.x, alpha), 3.2 + Math.sin(State.tick * 0.12 + pw.timer) * 0.7, lerp(pw.prevZ, pw.z, alpha));
         pw.mesh.rotation.y += 0.08;
@@ -4825,7 +4839,7 @@
         }
 
         if (State.flashTimer > 0) {
-          hCtx.fillStyle = `rgba(255,255,255,${(State.flashTimer / 16).toFixed(2)})`;
+          hCtx.fillStyle = `rgba(255,255,255,${Math.min(0.28, State.flashTimer / 40).toFixed(2)})`;
           hCtx.fillRect(0, 0, World3D.viewW, World3D.viewH);
         }
       }

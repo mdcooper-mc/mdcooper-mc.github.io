@@ -10,11 +10,11 @@
       css: true,
       localBase: '../engine/',
       remoteBase: 'https://mdcooper-mc.github.io/arcade/engine/',
-      version: '2.1.1'
+      version: '2.3.3'
     };
   </script>
-  <script src="../engine/mdc-core-loader.js?v=2.1.1"
-          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.1.1';document.head.appendChild(s);})()"></script>
+  <script src="../engine/mdc-core-loader.js?v=2.3.3"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.3';document.head.appendChild(s);})()"></script>
 </head>
 <body>
   <canvas id="gameCanvas" tabindex="0"></canvas>
@@ -636,20 +636,22 @@
           if (cr.surgeTimer > 0) cr.surgeTimer = Math.max(0, cr.surgeTimer - dt);
           if (cr.fireBreathTimer > 0) cr.fireBreathTimer = Math.max(0, cr.fireBreathTimer - dt);
 
-          let mx = 0, my = 0, fire = false, surge = false;
+          let mx = 0, my = 0, fire = false, surge = false, aimActive = false, hasTarget = false;
           const isHuman = playing && i < humans;
 
           if (isHuman) {
             const inp = controls.get(i);
             mx = inp.move.x; my = inp.move.y;
-            if (inp.aimActive && (inp.aim.x !== 0 || inp.aim.y !== 0)) {
+            aimActive = Boolean(inp.aimActive);
+            hasTarget = Boolean(inp.hasTarget);
+            if (aimActive && (inp.aim.x !== 0 || inp.aim.y !== 0)) {
               cr.aimAngle = Math.atan2(inp.aim.y, inp.aim.x);
             }
             fire = (inp.actions & 1) !== 0;
             surge = (inp.pressed & 2) !== 0;
           }
 
-          if (!isHuman || (mx === 0 && my === 0 && style === 'finger-tow' && !controls.get(i).hasTarget)) {
+          if (!isHuman || (mx === 0 && my === 0 && style === 'finger-tow' && !hasTarget)) {
             const freqA = 0.54 + (i % 3) * 0.13;
             const freqB = 0.84 + (i % 4) * 0.16;
             const phase = i * 1.41;
@@ -669,7 +671,7 @@
           } else if (mx !== 0 || my !== 0) {
             const desired = Math.atan2(my, mx);
             cr.angle = M.lerpAngle(cr.angle, desired, Math.min(1, dt * 8.5));
-            if (!inp.aimActive) cr.aimAngle = cr.angle;
+            if (!aimActive) cr.aimAngle = cr.angle;
             const boost = cr.surgeTimer > 0 ? 1.85 : 1.0;
             const spd = (115 + Math.hypot(mx, my) * 195) * boost * ss;
             cr.headPos.x += M.fastCos(cr.angle) * spd * dt;

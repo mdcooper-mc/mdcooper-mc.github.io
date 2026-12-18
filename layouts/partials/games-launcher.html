@@ -319,25 +319,26 @@
     <div class="games-grid">
       {{ $games := slice
         (dict "title" "Astro Clash" "file" "astro_clash.html" "art" "astro_clash.html_f77c3591.jpg" "badge" "MDC CORE")
+        (dict "title" "Mythos Flow 3D" "file" "mythos_flow.html" "art" "mythos_flow.html.jpg" "badge" "MDC CORE 3D" "fallbackIcon" "🐉" "fallbackSub" "3D MYTHIC ARENA" "fallbackTheme" "theme-violet")
         (dict "title" "Dirt Drift" "file" "dirt_drift.html" "art" "dirt_drift.html_489c6c13.jpg" "badge" "MDC CORE")
-        (dict "title" "Dragon Duel" "file" "dragon_duel.html" "art" "dragon_duel.html.jpg")
-        (dict "title" "Othello Panic" "file" "othello_panic.html" "art" "othello_panic.html_7abff41c.jpg")
-        (dict "title" "Fleet Armada" "file" "fleet_armada.html" "art" "fleet_armada.html.jpg")
+        (dict "title" "Dragon Duel" "file" "dragon_duel.html" "art" "dragon_duel.html.jpg" "badge" "MDC CORE")
+        (dict "title" "Othello Panic" "file" "othello_panic.html" "art" "othello_panic.html_7abff41c.jpg" "badge" "MDC CORE")
+        (dict "title" "Fleet Armada" "file" "fleet_armada.html" "art" "fleet_armada.html.jpg" "badge" "MDC CORE")
         (dict "title" "Smash TV" "file" "smash_tv.html" "art" "smash_tv.html_49cc9d09.jpg" "badge" "MDC CORE")
-        (dict "title" "Tank Clash" "file" "tank_clash.html" "art" "tank_clash.html_70f5574a.jpg")
-        (dict "title" "Hyperbump" "file" "hyper_bump.html" "art" "hyper_bump.html.jpg")
-        (dict "title" "Labyrinth Clash" "file" "labyrinth_clash.html" "art" "labyrinth_clash.html.jpg")
-        (dict "title" "Bomberman" "file" "bomberman.html" "art" "bomberman.html_1f585263.jpg")
-        (dict "title" "Chinese Checkers" "file" "chinese_checkers.html" "art" "chinese_checkers.html_b0b1ce29.jpg")
-        (dict "title" "Crossfire" "file" "crossfire.html" "art" "crossfire.html_6fe30449.jpg")
-        (dict "title" "Bamboozle" "file" "bamboozle.html" "art" "bamboozle.html_dcdb4f30.jpg")
-        (dict "title" "Bambuzle" "file" "bambuzle.html" "art" "bambuzle.html.jpg")
-        (dict "title" "Beanies" "file" "beanies.html" "art" "beanies.html_d5b849ae.jpg")
+        (dict "title" "Tank Clash" "file" "tank_clash.html" "art" "tank_clash.html_70f5574a.jpg" "badge" "MDC CORE")
+        (dict "title" "Hyperbump" "file" "hyper_bump.html" "art" "hyper_bump.html.jpg" "badge" "MDC CORE")
+        (dict "title" "Labyrinth Clash" "file" "labyrinth_clash.html" "art" "labyrinth_clash.html.jpg" "badge" "MDC CORE")
+        (dict "title" "Bomberman" "file" "bomberman.html" "art" "bomberman.html_1f585263.jpg" "badge" "MDC CORE")
+        (dict "title" "Chinese Checkers" "file" "chinese_checkers.html" "art" "chinese_checkers.html_b0b1ce29.jpg" "badge" "MDC CORE")
+        (dict "title" "Crossfire" "file" "crossfire.html" "art" "crossfire.html_6fe30449.jpg" "badge" "MDC CORE")
+        (dict "title" "Bamboozle" "file" "bamboozle.html" "art" "bamboozle.html_dcdb4f30.jpg" "badge" "MDC CORE")
+        (dict "title" "Bambuzle" "file" "bambuzle.html" "art" "bambuzle.html.jpg" "badge" "MDC CORE")
+        (dict "title" "Beanies" "file" "beanies.html" "art" "beanies.html_d5b849ae.jpg" "badge" "MDC CORE")
       }}
       {{ range $games }}
       <a
         class="game-card"
-        href="{{ (printf "games/%s" .file) | relURL }}"
+        href="{{ (printf "games/%s" .file) | relURL }}?v=2.3.3"
         target="_blank"
         rel="noopener noreferrer"
       >
@@ -347,7 +348,14 @@
           src="{{ (printf "games/%s" .art) | relURL }}"
           alt="{{ .title }}"
           loading="lazy"
+          {{ if .fallbackIcon }}onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"{{ end }}
         >
+        {{ if .fallbackIcon }}
+        <div class="game-card-art-banner {{ .fallbackTheme }}" style="display:none">
+          <span class="game-card-art-icon" aria-hidden="true">{{ .fallbackIcon }}</span>
+          <span class="game-card-art-sub">{{ .fallbackSub }}</span>
+        </div>
+        {{ end }}
         <div class="game-card-body">
           <span class="game-card-title">{{ .title }}</span>
           <span class="game-card-play" aria-hidden="true">&#8599;</span>
@@ -362,16 +370,17 @@
       {{ $retroGames := slice
         (dict "title" "Conqueror" "file" "retro/conqueror.html" "art" "retro/conqueror.html.jpg")
         (dict "title" "Lemmings" "file" "retro/lemmings.html" "art" "retro/lemmings.html.jpg")
-        (dict "title" "SWIV" "file" "retro/swiv.html" "art" "retro/swiv.html.jpg")
-        (dict "title" "Zarch" "file" "retro/zarch.html" "art" "retro/zarch.html.jpg")
+        (dict "title" "SWIV" "file" "retro/swiv.html" "art" "retro/swiv.html.jpg" "badge" "MDC CORE 3D")
+        (dict "title" "Zarch" "file" "retro/zarch.html" "art" "retro/zarch.html.jpg" "badge" "MDC CORE")
       }}
       {{ range $retroGames }}
       <a
         class="game-card"
-        href="{{ (printf "games/%s" .file) | relURL }}"
+        href="{{ (printf "games/%s" .file) | relURL }}?v=2.3.3"
         target="_blank"
         rel="noopener noreferrer"
       >
+        {{ with .badge }}<span class="game-card-badge">{{ . }}</span>{{ end }}
         <img
           class="game-card-img"
           src="{{ (printf "games/%s" .art) | relURL }}"
@@ -400,7 +409,7 @@
       {{ range $arcadeLab }}
       <a
         class="game-card"
-        href="{{ .path | relURL }}"
+        href="{{ .path | relURL }}?v=2.3.3"
         target="_blank"
         rel="noopener noreferrer"
       >

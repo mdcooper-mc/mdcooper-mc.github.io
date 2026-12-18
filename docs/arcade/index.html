@@ -10,17 +10,18 @@
       css: true,
       localBase: './engine/',
       remoteBase: 'https://mdcooper-mc.github.io/arcade/engine/',
-      version: '2.1.1'
+      version: '2.3.3'
     };
   </script>
-  <script src="./engine/mdc-core-loader.js?v=2.1.1"
-          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.1.1';document.head.appendChild(s);})()"></script>
+  <script src="./engine/mdc-core-loader.js?v=2.3.3"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.3';document.head.appendChild(s);})()"></script>
   <style>
     html, body { overflow-y: auto; touch-action: pan-y; height: auto; min-height: 100dvh; }
-    .hub { max-width: 920px; margin: 0 auto; padding: 28px 18px 48px; }
-    .hub-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 24px; border-bottom: 1px solid var(--mdc-core-border); padding-bottom: 16px; }
+    .hub { max-width: 1040px; margin: 0 auto; padding: 28px 18px 48px; }
+    .hub-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 22px; border-bottom: 1px solid var(--mdc-core-border); padding-bottom: 16px; }
     .hub-status { font-family: var(--mdc-core-mono); font-size: 11px; color: var(--mdc-core-emerald); padding: 4px 10px; border: 1px solid var(--mdc-core-border); border-radius: 99px; background: var(--mdc-core-panel); }
-    .hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+    .hub-sec-title { font-family: var(--mdc-core-mono); font-size: 11px; font-weight: 900; letter-spacing: 1.2px; color: var(--mdc-core-muted); text-transform: uppercase; margin: 22px 0 10px; }
+    .hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 14px; }
     .hub-card { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 16px; background: var(--mdc-core-panel); border: 1.5px solid var(--mdc-core-border); text-decoration: none; color: inherit; transition: transform 0.12s ease, border-color 0.12s ease; }
     .hub-card:hover { transform: translateY(-2px); border-color: var(--mdc-core-p1); }
     .hub-card h2 { font-size: 15px; font-weight: 900; letter-spacing: 0.6px; color: #fff; }
@@ -29,6 +30,7 @@
     .hub-tag.gold { background: rgba(250,204,21,0.16); color: var(--mdc-core-gold); }
     .hub-tag.rose { background: rgba(255,46,147,0.16); color: var(--mdc-core-p2); }
     .hub-tag.lime { background: rgba(57,255,20,0.15); color: var(--mdc-core-p3); }
+    .hub-tag.violet { background: rgba(192,132,252,0.16); color: var(--mdc-core-violet); }
     .hub-foot { margin-top: 28px; font-family: var(--mdc-core-mono); font-size: 11px; color: var(--mdc-core-muted); }
   </style>
 </head>
@@ -36,65 +38,174 @@
   <main class="hub">
     <header class="hub-head">
       <div>
-        <div class="mdc-core-kicker">PORTABLE STATIC ENGINE · LOCAL + MDCOOPER-MC.GITHUB.IO</div>
+        <div class="mdc-core-kicker">PORTABLE 21-MODULE STATIC ENGINE · LOCAL + MDCOOPER-MC.GITHUB.IO</div>
         <h1 class="mdc-core-title" style="font-size:28px;margin-top:4px;">MDC CORE // ARCADE HUB</h1>
       </div>
       <div id="hub-status" class="hub-status">LOADING ENGINE...</div>
     </header>
 
+    <div class="hub-sec-title">Engine Showcases, Templates &amp; Verification</div>
     <section class="hub-grid">
-      <a class="hub-card" href="../games/astro_clash.html" style="border-color:var(--mdc-core-p1)">
-        <span class="hub-tag">MIGRATED · MDC CORE 2.0</span>
-        <h2>Astro Clash // Overdrive</h2>
-        <p>1–4P Co-op &amp; Duel space shooter with MK1–MK7 starfighters, 26 powerups &amp; speed boosts, 10 squad-scaling bosses, gravity &amp; warp portals.</p>
-      </a>
-
-      <a class="hub-card" href="../games/dirt_drift.html" style="border-color:var(--mdc-core-gold)">
-        <span class="hub-tag gold">MIGRATED · MDC CORE 2.0</span>
-        <h2>Dirt Clash // Overdrive</h2>
-        <p>1–4P procedural combat racer powered by MDCCore.Lands &amp; MDCCore.Weapons: 10 animated lands, 5 vehicle classes, 1×–34× circuits, dynamic weather &amp; up to 12 AI rivals.</p>
-      </a>
-
-      <a class="hub-card" href="../games/smash_tv.html" style="border-color:var(--mdc-core-p2)">
-        <span class="hub-tag rose">MIGRATED · MDC CORE 2.0</span>
-        <h2>Smash T.V. // Overdrive</h2>
-        <p>1–4P twin-stick arena carnage with biome-reactive procedural monsters &amp; bosses, 10 upgradeable Lv.1–3 procedural weapons, 1×–4× hordes &amp; 1×–34× arenas.</p>
-      </a>
-
-      <a class="hub-card" href="./games/ai-arena-demo.html">
-        <span class="hub-tag lime">AI SHOWCASE</span>
-        <h2>AI Tactics &amp; Flocking Arena</h2>
-        <p>Watch or battle autonomous AI squads using Reynolds steering, predictive lead-aim, FSM brains, CSRGrid flocking, live debug vectors &amp; 10 animated lands.</p>
-      </a>
-
-      <a class="hub-card" href="./games/vector-beautify-demo.html">
+      <a class="hub-card" href="./games/vector-beautify-demo.html?v=2.3.3">
         <span class="hub-tag">SHOWCASE</span>
         <h2>10-Land Mythos Creatures &amp; Smaug Wyrm</h2>
         <p>10 distinct area-native creatures (including a full-fledged scaled Smaug Dragon with 5-fingered wings &amp; fire-breath), WRAP vs CONTAIN edges, 1×–34× arenas &amp; Fat Fingers mode.</p>
       </a>
 
-      <a class="hub-card" href="./games/starter-demo.html">
+      <a class="hub-card" href="./games/ai-arena-demo.html?v=2.3.3">
+        <span class="hub-tag lime">AI SHOWCASE</span>
+        <h2>AI Tactics &amp; Flocking Arena</h2>
+        <p>Watch or battle autonomous AI squads using Reynolds steering, predictive lead-aim, FSM brains, CSRGrid flocking, live debug vectors &amp; 10 animated lands.</p>
+      </a>
+
+      <a class="hub-card" href="./games/starter-demo.html?v=2.3.3">
         <span class="hub-tag gold">SANDBOX</span>
         <h2>1–4P Tactical Turn Sandbox</h2>
         <p>Interactive CSRGrid blast arena showcasing Tactical-Direct tap/drag aiming, Turn-Based vs. Free-Fire pacing, streak bonus turns, and 1–4P seated HUDs.</p>
       </a>
 
-      <a class="hub-card" href="./games/standalone-fallback-template.html">
+      <a class="hub-card" href="./games/standalone-fallback-template.html?v=2.3.3">
         <span class="hub-tag rose">STARTER TEMPLATE</span>
         <h2>1–4P Arena &amp; All 4 Control Schemes</h2>
         <p>Full 1–4P multiplayer starter template showing Stick Deck, Finger-Tow, Twin-Stick, and Tactical Turn controls, optional Bot Fill, and live pod spacing.</p>
       </a>
 
-      <a class="hub-card" href="./tests/mdc-core-bench.html">
-        <span class="hub-tag lime">TESTS &amp; BENCHMARKS</span>
+      <a class="hub-card" href="./tests/mdc-core-bench.html?v=2.3.3">
+        <span class="hub-tag lime">24 TESTS &amp; BENCHMARKS</span>
         <h2>Verification &amp; TFBO Suite</h2>
-        <p>Loads all 19 core modules (including Horde, Lands & Composable Weapons) in reverse order to prove zero cross-dependencies, validates CSRGrid &amp; WeakMap DirtyHUD, and benchmarks hot paths.</p>
+        <p>Loads core modules (including Horde, Lands &amp; Composable Weapons) in reverse order to prove zero cross-dependencies, validates CSRGrid &amp; WeakMap DirtyHUD, and benchmarks hot paths.</p>
       </a>
 
       <a class="hub-card" href="./docs/mdc-core-api-reference.md">
-        <span class="hub-tag">API REFERENCE</span>
+        <span class="hub-tag">API REFERENCE v2.3.1</span>
         <h2>Agent &amp; Developer API Docs</h2>
-        <p>Complete Markdown specification for all 17 engine scripts, CSS cascade tokens, loader config, and performance invariants.</p>
+        <p>Complete Markdown specification for all 22 engine scripts (loader + 21 core modules including 3D &amp; Collision), CSS cascade tokens, loader config, and performance invariants.</p>
+      </a>
+    </section>
+
+    <div class="hub-sec-title">MDC Core Neo-Arcade Games (1–4P Tabletop &amp; Desktop)</div>
+    <section class="hub-grid">
+      <a class="hub-card" href="../games/astro_clash.html?v=2.3.3" style="border-color:var(--mdc-core-p1)">
+        <span class="hub-tag">MDC CORE · SPACE</span>
+        <h2>Astro Clash // Overdrive</h2>
+        <p>1–4P Co-op &amp; Duel space shooter with MK1–MK7 starfighters, 26 powerups &amp; speed boosts, 10 squad-scaling bosses, gravity &amp; warp portals.</p>
+      </a>
+
+      <a class="hub-card" href="../games/mythos_flow.html?v=2.3.3" style="border-color:var(--mdc-core-violet)">
+        <span class="hub-tag violet">NEW · MDC CORE 3D</span>
+        <h2>Mythos Flow 3D // Apex Arena</h2>
+        <p>1–4P sculpted 3D open-world beast arena across 8 realms (hills, valleys, lakes, forests &amp; ruins): devour living prey to evolve MK-I → MK-V &amp; unleash 8 species-unique world powers.</p>
+      </a>
+
+      <a class="hub-card" href="../games/dirt_drift.html?v=2.3.3" style="border-color:var(--mdc-core-gold)">
+        <span class="hub-tag gold">MDC CORE · RACING</span>
+        <h2>Dirt Drift // Overdrive</h2>
+        <p>1–4P procedural combat racer powered by MDCCore.Lands &amp; MDCCore.Weapons: 10 animated lands, 5 vehicle classes, 1×–34× circuits, dynamic weather &amp; up to 12 AI rivals.</p>
+      </a>
+
+      <a class="hub-card" href="../games/smash_tv.html?v=2.3.3" style="border-color:var(--mdc-core-p2)">
+        <span class="hub-tag rose">MDC CORE · TWIN-STICK</span>
+        <h2>Smash T.V. // Overdrive</h2>
+        <p>1–4P twin-stick arena carnage with biome-reactive procedural monsters &amp; bosses, 10 upgradeable Lv.1–3 procedural weapons, 1×–4× hordes &amp; 1×–34× arenas.</p>
+      </a>
+
+      <a class="hub-card" href="../games/dragon_duel.html?v=2.3.3">
+        <span class="hub-tag gold">MDC CORE · WYRM DUEL</span>
+        <h2>Dragon Duel // Wyrm Clash</h2>
+        <p>1–4P articulated dragon arena battle with custom fireball breath, hunger &amp; hyper-frenzy mechanics across animated biomes.</p>
+      </a>
+
+      <a class="hub-card" href="../games/fleet_armada.html?v=2.3.3">
+        <span class="hub-tag">MDC CORE · NAVAL</span>
+        <h2>Fleet Armada // Blind Clash</h2>
+        <p>1–4P fog-of-war naval artillery combat with Turn-Based hot-streak &amp; Fire-at-Will modes, island bases, Alien UFOs &amp; Kraken bosses.</p>
+      </a>
+
+      <a class="hub-card" href="../games/tank_clash.html?v=2.3.3">
+        <span class="hub-tag lime">MDC CORE · ARMOR</span>
+        <h2>Tank Clash // Iron Overdrive</h2>
+        <p>1–4P armored tank warfare with ricochet ballistics, destructible cover, weapon pickups &amp; biome surface physics.</p>
+      </a>
+
+      <a class="hub-card" href="../games/labyrinth_clash.html?v=2.3.3">
+        <span class="hub-tag violet">MDC CORE · DUNGEON</span>
+        <h2>Labyrinth Clash // Gauntlet</h2>
+        <p>1–4P 16-bit dungeon crawler with distinct hero classes, monster spawners, keys, potions &amp; boss chambers.</p>
+      </a>
+
+      <a class="hub-card" href="../games/bomberman.html?v=2.3.3">
+        <span class="hub-tag rose">MDC CORE · GRID BLAST</span>
+        <h2>Bomberman // Bomber Clash</h2>
+        <p>1–4P tactical grid blast arena with chain reactions, blast/speed powerups &amp; roaming biome monsters.</p>
+      </a>
+
+      <a class="hub-card" href="../games/hyper_bump.html?v=2.3.3">
+        <span class="hub-tag gold">MDC CORE · PHYSICS</span>
+        <h2>Hyperbump // Bumper Arena</h2>
+        <p>1–4P high-impulse bumper physics clashes, surge dashes &amp; hazard ring-outs.</p>
+      </a>
+
+      <a class="hub-card" href="../games/crossfire.html?v=2.3.3">
+        <span class="hub-tag">MDC CORE · QUAD ARENA</span>
+        <h2>Crossfire // Quad Overdrive</h2>
+        <p>1–4P four-edge perimeter defense &amp; crossfire duel with shields and rapid-fire barrages.</p>
+      </a>
+
+      <a class="hub-card" href="../games/bamboozle.html?v=2.3.3">
+        <span class="hub-tag gold">MDC CORE · CODE DUEL</span>
+        <h2>Bamboozle // Vault Duel</h2>
+        <p>1–4P high-speed cyber-vault code-breaking logic &amp; deduction race.</p>
+      </a>
+
+      <a class="hub-card" href="../games/bambuzle.html?v=2.3.3">
+        <span class="hub-tag violet">MDC CORE · POD CLASH</span>
+        <h2>Bambuzle // Pod Clash</h2>
+        <p>1–4P fast-reflex tabletop pod puzzle &amp; pattern showdown.</p>
+      </a>
+
+      <a class="hub-card" href="../games/beanies.html?v=2.3.3">
+        <span class="hub-tag lime">MDC CORE · PUZZLE</span>
+        <h2>Beanies // Beanris Duel</h2>
+        <p>1–4P falling-bean chain-combo puzzle battle with garbage counter-drops.</p>
+      </a>
+
+      <a class="hub-card" href="../games/othello_panic.html?v=2.3.3">
+        <span class="hub-tag">MDC CORE · BOARD BLITZ</span>
+        <h2>Othello Panic // Flip Blitz</h2>
+        <p>1–4P real-time &amp; blitz disc-flipping tactical board showdown.</p>
+      </a>
+
+      <a class="hub-card" href="../games/chinese_checkers.html?v=2.3.3">
+        <span class="hub-tag rose">MDC CORE · STAR CLASH</span>
+        <h2>Chinese Checkers // Star Clash</h2>
+        <p>Multi-corner blitz marble-hopping tactical board race with chain-jump highlights.</p>
+      </a>
+    </section>
+
+    <div class="hub-sec-title">Retro 3D &amp; HD Remasters</div>
+    <section class="hub-grid">
+      <a class="hub-card" href="../games/retro/swiv.html?v=2.3.3" style="border-color:var(--mdc-core-p3)">
+        <span class="hub-tag lime">MDC CORE 3D + COLLISION</span>
+        <h2>SWIV 3D // Neo-Arcade Overdrive</h2>
+        <p>Gunship &amp; Jeep 3D vertical-scrolling shooter powered by MDCCore.ThreeD &amp; MDCCore.Collision with procedural terrain, bosses &amp; instanced FX.</p>
+      </a>
+
+      <a class="hub-card" href="../games/retro/zarch.html?v=2.3.3" style="border-color:var(--mdc-core-p1)">
+        <span class="hub-tag">MDC CORE + THREE.JS</span>
+        <h2>Zarch // Trimaxion Overdrive</h2>
+        <p>Acorn Archimedes Lander/Zarch 3D terrain hover-jet &amp; virus sector defence remaster.</p>
+      </a>
+
+      <a class="hub-card" href="../games/retro/conqueror.html?v=2.3.3">
+        <span class="hub-tag gold">RETRO 3D REMASTER</span>
+        <h2>Conqueror // Tactical Tank 3D</h2>
+        <p>Acorn Archimedes 3D multi-view tactical tank command &amp; reconnaissance remaster.</p>
+      </a>
+
+      <a class="hub-card" href="../games/retro/lemmings.html?v=2.3.3">
+        <span class="hub-tag rose">RETRO HD REMASTER</span>
+        <h2>Lemmings (1991) // Pixel-Mask HD</h2>
+        <p>Destructible pixel-mask terrain puzzle tribute with classic roles &amp; crispy HD controls.</p>
       </a>
     </section>
 
@@ -108,7 +219,7 @@
       const st = (ev && ev.detail) || (window.MDCCoreLoader && window.MDCCoreLoader.status) || {};
       const ver = (window.MDCCore && window.MDCCore.VERSION) || '2.1.1';
       document.getElementById('hub-status').textContent =
-        `MDC CORE v${ver} · SOURCE: ${(st.source || 'local').toUpperCase()}`;
+        `MDC CORE v${ver} (LOADER v${st.version || '2.3.1'}) · SOURCE: ${(st.source || 'local').toUpperCase()}`;
     }
     if (window.MDCCoreReady) updateHubStatus();
     else window.addEventListener('mdc-core-ready', updateHubStatus, { once: true });

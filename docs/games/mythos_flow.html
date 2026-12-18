@@ -1,0 +1,3458 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>MYTHOS FLOW 3D // APEX ARENA v2.0 (MDC CORE 3D)</title>
+  <script>
+    (function () {
+      var isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+      var remote = 'https://mdcooper-mc.github.io/arcade/engine/';
+      var candidates = isHttp
+        ? ['/arcade/engine/', '../../arcade/engine/', '../arcade/engine/', remote]
+        : ['../arcade/engine/', '../../arcade/engine/', '../../../arcade/engine/', remote];
+
+      window.MDC_CORE_BOOT = {
+        modules: ['ns','types','math','events','loop','viewport','audio','settings','ui','vector','3d','collision'],
+        css: true,
+        localBase: candidates[0],
+        remoteBase: remote,
+        version: '2.3.3'
+      };
+
+      function loadCore(i) {
+        if (window.MDCCoreReady || window.MDCCoreLoader) return;
+        if (i >= candidates.length) {
+          var el = document.getElementById('mf-err');
+          if (el) { el.style.display = 'block'; el.textContent = 'MDC CORE LOADER NOT FOUND (CHECK /arcade/engine/mdc-core-loader.js)'; }
+          return;
+        }
+        var base = candidates[i];
+        window.MDC_CORE_BOOT.localBase = base;
+        var sc = document.createElement('script');
+        sc.src = base + 'mdc-core-loader.js?v=2.3.3';
+        sc.onerror = function () { loadCore(i + 1); };
+        document.head.appendChild(sc);
+      }
+      loadCore(0);
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: var(--mdc-core-bg, #05070e);
+      --panel: var(--mdc-core-panel, rgba(9, 13, 26, 0.92));
+      --border: var(--mdc-core-border, rgba(148, 184, 232, 0.28));
+      --p1: var(--mdc-core-p1, #00f0ff);
+      --p2: var(--mdc-core-p2, #ff2e93);
+      --p3: var(--mdc-core-p3, #39ff14);
+      --p4: var(--mdc-core-p4, #ffb800);
+      --gold: var(--mdc-core-gold, #facc15);
+      --emerald: var(--mdc-core-emerald, #34d399);
+      --crimson: var(--mdc-core-crimson, #ff2a55);
+      --violet: var(--mdc-core-violet, #c084fc);
+      --text: var(--mdc-core-text, #f8fafc);
+      --muted: var(--mdc-core-muted, #94a3b8);
+      --sans: var(--mdc-core-sans, 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
+      --mono: var(--mdc-core-mono, ui-monospace, 'SF Mono', 'Fira Code', 'Consolas', monospace);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      touch-action: none;
+    }
+
+    #webgl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      outline: none;
+      touch-action: none;
+      background: #05070e;
+    }
+
+    #hud-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    #scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 9;
+      pointer-events: none;
+      background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.20) 0px 1px, transparent 1px 3px);
+      opacity: 0.50;
+    }
+    #scanlines.off { display: none; }
+
+    #mf-err {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 99;
+      max-width: 90vw;
+      padding: 14px 18px;
+      border-radius: 12px;
+      background: rgba(127, 29, 29, 0.96);
+      border: 2px solid var(--gold);
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 12px;
+      display: none;
+      text-align: center;
+    }
+
+    /* Compact 4-Corner Player HUD Cards */
+    .p-hud {
+      position: fixed;
+      z-index: 16;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 5px 9px;
+      border-radius: 10px;
+      background: rgba(7, 11, 22, 0.84);
+      backdrop-filter: blur(7px);
+      border: 1.5px solid var(--p1);
+      min-width: 148px;
+      max-width: 198px;
+      pointer-events: none;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+    }
+    .p-hud.hidden { display: none !important; }
+    .p-hud.p1 { left: max(8px, env(safe-area-inset-left, 8px)); bottom: max(8px, env(safe-area-inset-bottom, 8px)); border-color: var(--p1); }
+    .p-hud.p2 { right: max(8px, env(safe-area-inset-right, 8px)); top: max(8px, env(safe-area-inset-top, 8px)); border-color: var(--p2); }
+    .p-hud.p3 { left: max(8px, env(safe-area-inset-left, 8px)); top: max(8px, env(safe-area-inset-top, 8px)); border-color: var(--p3); }
+    .p-hud.p4 { right: max(8px, env(safe-area-inset-right, 8px)); bottom: max(8px, env(safe-area-inset-bottom, 8px)); border-color: var(--p4); }
+    .p-hud.rot180 { transform: rotate(180deg); }
+
+    body.touch-active .p-hud.p1 { bottom: auto; top: max(8px, env(safe-area-inset-top, 8px)); left: max(8px, env(safe-area-inset-left, 8px)); }
+    body.touch-active.quad-seats .p-hud.p1 { top: auto; bottom: calc(max(10px, env(safe-area-inset-bottom, 10px)) + 126px); }
+    body.touch-active.quad-seats .p-hud.p4 { bottom: calc(max(10px, env(safe-area-inset-bottom, 10px)) + 126px); }
+    body.touch-active.top-pods .p-hud.p2 { top: calc(max(10px, env(safe-area-inset-top, 10px)) + 126px); }
+    body.touch-active.top-pods .p-hud.p3 { top: calc(max(10px, env(safe-area-inset-top, 10px)) + 126px); }
+
+    .p-hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+    }
+    .p-hud.p1 .p-tag { color: var(--p1); }
+    .p-hud.p2 .p-tag { color: var(--p2); }
+    .p-hud.p3 .p-tag { color: var(--p3); }
+    .p-hud.p4 .p-tag { color: var(--p4); }
+    .p-score { color: #ffffff; font-size: 11px; }
+
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 8px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+    .bar-trk {
+      flex: 1;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; width: 100%; border-radius: 99px; transition: width 0.08s linear; }
+    .bar-fill.hp { background: linear-gradient(90deg, #ef4444, #34d399); }
+    .bar-fill.pwr { background: linear-gradient(90deg, #38bdf8, #facc15); }
+
+    /* Top-Centre Telemetry & Utility Rim */
+    #hud-centre {
+      position: fixed;
+      top: max(8px, env(safe-area-inset-top, 8px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 17;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      pointer-events: none;
+    }
+    .pill-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .hud-pill {
+      padding: 4px 11px;
+      border-radius: 99px;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.07em;
+      background: rgba(8, 12, 24, 0.84);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      backdrop-filter: blur(6px);
+      white-space: nowrap;
+    }
+    .hud-pill.frenzy {
+      border-color: var(--gold);
+      background: rgba(250, 204, 21, 0.22);
+      color: #fef08a;
+      display: none;
+    }
+    .hud-pill.frenzy.show { display: inline-block; }
+
+    .rim-actions {
+      display: flex;
+      gap: 5px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .rim-btn {
+      cursor: pointer;
+      padding: 5px 9px;
+      border-radius: 8px;
+      background: rgba(10, 16, 30, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.36);
+      color: #f8fafc;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 800;
+      backdrop-filter: blur(6px);
+    }
+    .rim-btn.active { border-color: rgba(52, 211, 153, 0.72); color: #6ee7b7; }
+    .rim-btn:active { transform: scale(0.95); }
+
+    /* Dual Banners */
+    .arena-banner {
+      position: fixed;
+      left: 50%;
+      z-index: 20;
+      padding: 8px 20px;
+      border-radius: 99px;
+      background: rgba(7, 11, 24, 0.92);
+      border: 1.5px solid var(--p1);
+      color: #ffffff;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 900;
+      letter-spacing: 0.09em;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      white-space: nowrap;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
+    }
+    #banner-bot { bottom: 22%; transform: translateX(-50%); }
+    #banner-top { top: 22%; transform: translateX(-50%) rotate(180deg); }
+    .arena-banner.show { opacity: 1; }
+
+    /* 1-4P Tabletop Touch Pods */
+    #touch-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+    }
+    #touch-layer.hidden { display: none !important; }
+
+    .seat-pod {
+      position: absolute;
+      display: none;
+      align-items: flex-end;
+      gap: 28px;
+      pointer-events: none;
+    }
+    .seat-pod.active { display: flex; }
+    .seat-pod.extra-wide { gap: 46px; }
+    .seat-pod.rot180 { transform: rotate(180deg); }
+
+    .seat-pod.p1-solo {
+      left: max(16px, env(safe-area-inset-left, 16px));
+      right: max(16px, env(safe-area-inset-right, 16px));
+      bottom: max(16px, env(safe-area-inset-bottom, 16px));
+      justify-content: space-between;
+    }
+    .seat-pod.p1-multi { left: max(12px, env(safe-area-inset-left, 12px)); bottom: max(12px, env(safe-area-inset-bottom, 12px)); }
+    .seat-pod.p2-top {
+      left: max(16px, env(safe-area-inset-left, 16px));
+      right: max(16px, env(safe-area-inset-right, 16px));
+      top: max(14px, env(safe-area-inset-top, 14px));
+      justify-content: space-between;
+    }
+    .seat-pod.p2-quad { right: max(12px, env(safe-area-inset-right, 12px)); top: max(12px, env(safe-area-inset-top, 12px)); }
+    .seat-pod.p3-quad { left: max(12px, env(safe-area-inset-left, 12px)); top: max(12px, env(safe-area-inset-top, 12px)); }
+    .seat-pod.p4-quad { right: max(12px, env(safe-area-inset-right, 12px)); bottom: max(12px, env(safe-area-inset-bottom, 12px)); }
+
+    .stick-base {
+      position: relative;
+      width: clamp(92px, 12vw, 118px);
+      height: clamp(92px, 12vw, 118px);
+      border-radius: 50%;
+      background: rgba(8, 14, 28, 0.42);
+      border: 2px solid rgba(0, 240, 255, 0.55);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      touch-action: none;
+    }
+    .seat-pod.p2 .stick-base { border-color: rgba(255, 46, 147, 0.58); }
+    .seat-pod.p3 .stick-base { border-color: rgba(57, 255, 20, 0.58); }
+    .seat-pod.p4 .stick-base { border-color: rgba(255, 184, 0, 0.58); }
+    .stick-knob {
+      width: 44%;
+      height: 44%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #e0faff 0%, var(--p1) 65%, #0369a1 100%);
+      border: 2px solid #ffffff;
+      pointer-events: none;
+      transform: translate3d(0px, 0px, 0);
+    }
+    .seat-pod.p2 .stick-knob { background: radial-gradient(circle at 35% 35%, #fce7f3 0%, var(--p2) 65%, #9d174d 100%); }
+    .seat-pod.p3 .stick-knob { background: radial-gradient(circle at 35% 35%, #ecfccb 0%, var(--p3) 65%, #15803d 100%); }
+    .seat-pod.p4 .stick-knob { background: radial-gradient(circle at 35% 35%, #fef9c3 0%, var(--p4) 65%, #b45309 100%); }
+
+    .btn-cluster { display: flex; align-items: center; gap: 14px; pointer-events: none; }
+    .pod-btn {
+      position: relative;
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      pointer-events: auto;
+      touch-action: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      background: rgba(12, 20, 38, 0.62);
+      border: 2px solid var(--p1);
+      backdrop-filter: blur(4px);
+    }
+    .seat-pod.p2 .pod-btn.atk { border-color: var(--p2); }
+    .seat-pod.p3 .pod-btn.atk { border-color: var(--p3); }
+    .seat-pod.p4 .pod-btn.atk { border-color: var(--p4); }
+    .pod-btn.pwr {
+      width: 68px;
+      height: 68px;
+      border-color: rgba(250, 204, 21, 0.55);
+      background: rgba(34, 24, 8, 0.62);
+      color: var(--gold);
+    }
+    .pod-btn.pwr.ready {
+      border-color: var(--gold);
+      box-shadow: 0 0 22px rgba(250, 204, 21, 0.65);
+      background: rgba(250, 204, 21, 0.24);
+      color: #ffffff;
+    }
+    .pod-btn.pressed { transform: scale(0.91); }
+    .pwr-pct { font-size: 10px; color: #fde047; margin-top: 2px; }
+
+    @media (hover: hover) and (pointer: fine) {
+      #touch-layer.auto-dim .stick-base,
+      #touch-layer.auto-dim .pod-btn { opacity: 0.22; }
+      #touch-layer.auto-dim .stick-base:hover,
+      #touch-layer.auto-dim .pod-btn:hover { opacity: 0.92; }
+    }
+
+    /* 4-Overlay Contract */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background: rgba(4, 7, 16, 0.52);
+      backdrop-filter: blur(6px);
+      overflow-y: auto;
+      touch-action: pan-y;
+      text-align: center;
+    }
+    .overlay.hidden { display: none !important; pointer-events: none !important; }
+
+    .panel {
+      width: min(96vw, 840px);
+      max-height: 94dvh;
+      overflow-y: auto;
+      touch-action: pan-y;
+      background: linear-gradient(180deg, rgba(12, 20, 40, 0.94) 0%, rgba(6, 10, 22, 0.97) 100%);
+      border: 2px solid rgba(0, 240, 255, 0.48);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 18px 20px;
+    }
+    .panel.narrow { width: min(94vw, 560px); }
+
+    .kicker { font-family: var(--mono); font-size: 9.5px; font-weight: 800; letter-spacing: 0.16em; color: var(--p1); text-transform: uppercase; margin-bottom: 3px; }
+    h1 {
+      font-family: var(--mono);
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 900;
+      letter-spacing: 0.15em;
+      background: linear-gradient(135deg, var(--p1) 0%, #ffffff 42%, var(--gold) 70%, var(--p2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 4px;
+    }
+    h2 { font-family: var(--mono); font-size: 20px; font-weight: 900; letter-spacing: 0.1em; color: var(--gold); margin-bottom: 10px; }
+    .sub { font-size: 11.5px; color: var(--muted); margin-bottom: 12px; line-height: 1.4; }
+
+    /* Street Fighter-Style Roster Grid */
+    .roster-layout { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; text-align: left; margin-bottom: 12px; }
+    @media (max-width: 720px) { .roster-layout { grid-template-columns: 1fr; } }
+
+    .roster-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    @media (max-width: 480px) { .roster-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .beast-tile {
+      position: relative;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 5px 4px 6px;
+      border-radius: 10px;
+      background: rgba(6, 10, 22, 0.90);
+      border: 1.5px solid rgba(148, 184, 232, 0.22);
+      color: var(--text);
+    }
+    .beast-tile:active { transform: scale(0.96); }
+    .beast-tile.selected { border-color: var(--p1); box-shadow: 0 0 12px rgba(0, 240, 255, 0.35); background: rgba(14, 28, 52, 0.92); }
+    .beast-tile canvas { width: 100%; height: 52px; display: block; border-radius: 6px; background: rgba(4, 6, 14, 0.9); }
+    .beast-tile .bt-name { font-family: var(--mono); font-size: 9px; font-weight: 800; text-align: center; line-height: 1.15; }
+    .beast-tile .bt-world { font-size: 8px; color: var(--muted); text-align: center; }
+    .beast-badges { position: absolute; top: 4px; right: 4px; display: flex; gap: 2px; }
+    .seat-pip { font-family: var(--mono); font-size: 7.5px; font-weight: 900; padding: 1px 4px; border-radius: 4px; color: #05070e; }
+
+    .seats-col { display: flex; flex-direction: column; gap: 6px; }
+    .seat-card { padding: 7px 9px; border-radius: 10px; background: rgba(7, 12, 26, 0.88); border: 1.5px solid rgba(148, 184, 232, 0.22); cursor: pointer; }
+    .seat-card.editing { box-shadow: 0 0 14px rgba(0, 240, 255, 0.32); }
+    .seat-card.p1 { border-left: 4px solid var(--p1); }
+    .seat-card.p2 { border-left: 4px solid var(--p2); }
+    .seat-card.p3 { border-left: 4px solid var(--p3); }
+    .seat-card.p4 { border-left: 4px solid var(--p4); }
+    .seat-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 3px; }
+    .seat-title { font-family: var(--mono); font-size: 10px; font-weight: 900; }
+    .seat-mode-btn { cursor: pointer; padding: 2px 7px; border-radius: 6px; border: 1px solid rgba(148, 163, 184, 0.35); background: rgba(24, 34, 54, 0.9); color: #e2e8f0; font-family: var(--mono); font-size: 8.5px; font-weight: 800; }
+    .seat-beast-line { font-size: 11px; font-weight: 700; color: #ffffff; margin-bottom: 2px; }
+    .seat-power-line { font-family: var(--mono); font-size: 8.5px; color: var(--gold); margin-bottom: 4px; }
+    .mini-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; font-family: var(--mono); font-size: 7.5px; color: var(--muted); }
+    .ms-trk { height: 3px; background: rgba(255, 255, 255, 0.14); border-radius: 99px; margin-top: 2px; overflow: hidden; }
+    .ms-fill { height: 100%; background: var(--p1); border-radius: 99px; }
+
+    .opts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: left; margin-bottom: 10px; }
+    @media (max-width: 600px) { .opts-grid { grid-template-columns: 1fr; } }
+    .opt-box { display: flex; flex-direction: column; gap: 4px; }
+    .opt-lbl { font-family: var(--mono); font-size: 9px; font-weight: 800; letter-spacing: 0.09em; color: var(--muted); text-transform: uppercase; }
+    .seg-row { display: flex; flex-wrap: wrap; gap: 4px; background: rgba(5, 8, 16, 0.78); padding: 3px; border-radius: 9px; border: 1px solid rgba(148, 163, 184, 0.20); }
+    .seg-btn { flex: 1 1 auto; padding: 6px 8px; font-family: var(--mono); font-size: 9.5px; font-weight: 800; color: #cbd5e1; background: transparent; border: 1px solid transparent; border-radius: 7px; cursor: pointer; }
+    .seg-btn.active { color: #ffffff; background: linear-gradient(135deg, #0284c7, #7c3aed); border-color: rgba(255, 255, 255, 0.35); }
+
+    .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
+    .btn-primary { padding: 12px 28px; font-family: var(--mono); font-size: 13px; font-weight: 900; letter-spacing: 0.08em; color: #05070e; background: linear-gradient(135deg, var(--p1) 0%, var(--gold) 65%, var(--p2) 100%); border: none; border-radius: 99px; cursor: pointer; box-shadow: 0 6px 22px rgba(0, 240, 255, 0.34); }
+    .btn-secondary { padding: 10px 18px; font-family: var(--mono); font-size: 11px; font-weight: 800; color: #f1f5f9; background: rgba(24, 34, 54, 0.92); border: 1px solid rgba(148, 163, 184, 0.45); border-radius: 99px; cursor: pointer; }
+    .btn-primary:active, .btn-secondary:active, .seg-btn:active { transform: scale(0.96); }
+
+    .podium-list { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; text-align: left; }
+    .podium-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 10px; background: rgba(20, 30, 52, 0.85); border: 1px solid rgba(148, 163, 184, 0.30); font-family: var(--mono); font-size: 11px; }
+    .podium-row.winner { border-color: var(--gold); background: rgba(250, 204, 21, 0.14); }
+    .victory-mirror { transform: rotate(180deg); margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px dashed rgba(148, 184, 232, 0.25); font-family: var(--mono); font-size: 13px; font-weight: 900; color: var(--gold); display: none; }
+    .victory-mirror.show { display: block; }
+
+    .modal-body { max-height: 58dvh; overflow-y: auto; touch-action: pan-y; text-align: left; font-size: 11.5px; line-height: 1.48; color: #e2e8f0; padding-right: 4px; }
+    .legend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    @media (max-width: 560px) { .legend-grid { grid-template-columns: 1fr; } }
+    .legend-card { background: rgba(20, 30, 52, 0.82); border: 1px solid rgba(100, 116, 139, 0.35); border-radius: 10px; padding: 9px; }
+    .legend-card strong { color: var(--p1); display: block; margin-bottom: 3px; }
+  </style>
+</head>
+<body>
+  <canvas id="webgl-canvas" tabindex="0"></canvas>
+  <canvas id="hud-canvas"></canvas>
+  <div id="scanlines" class="off"></div>
+  <div id="mf-err"></div>
+
+  <!-- 4-Corner Compact Dirty-Checked Player HUD Cards -->
+  <div id="hud-p1" class="p-hud p1 hidden">
+    <div class="p-hud-top"><span id="hud-p1-tag" class="p-tag">P1 PANTHER</span><span id="hud-p1-score" class="p-score">0000</span></div>
+    <div class="bar-row"><span>ENG</span><div class="bar-trk"><div id="hud-p1-hp" class="bar-fill hp"></div></div><span id="hud-p1-lives">♥1</span></div>
+    <div class="bar-row"><span>PWR</span><div class="bar-trk"><div id="hud-p1-pwr" class="bar-fill pwr"></div></div><span id="hud-p1-evo">MK-I</span></div>
+  </div>
+  <div id="hud-p2" class="p-hud p2 hidden">
+    <div class="p-hud-top"><span id="hud-p2-tag" class="p-tag">P2 RAPTOR</span><span id="hud-p2-score" class="p-score">0000</span></div>
+    <div class="bar-row"><span>ENG</span><div class="bar-trk"><div id="hud-p2-hp" class="bar-fill hp"></div></div><span id="hud-p2-lives">♥1</span></div>
+    <div class="bar-row"><span>PWR</span><div class="bar-trk"><div id="hud-p2-pwr" class="bar-fill pwr"></div></div><span id="hud-p2-evo">MK-I</span></div>
+  </div>
+  <div id="hud-p3" class="p-hud p3 hidden">
+    <div class="p-hud-top"><span id="hud-p3-tag" class="p-tag">P3 DRAGON</span><span id="hud-p3-score" class="p-score">0000</span></div>
+    <div class="bar-row"><span>ENG</span><div class="bar-trk"><div id="hud-p3-hp" class="bar-fill hp"></div></div><span id="hud-p3-lives">♥1</span></div>
+    <div class="bar-row"><span>PWR</span><div class="bar-trk"><div id="hud-p3-pwr" class="bar-fill pwr"></div></div><span id="hud-p3-evo">MK-I</span></div>
+  </div>
+  <div id="hud-p4" class="p-hud p4 hidden">
+    <div class="p-hud-top"><span id="hud-p4-tag" class="p-tag">P4 KITSUNE</span><span id="hud-p4-score" class="p-score">0000</span></div>
+    <div class="bar-row"><span>ENG</span><div class="bar-trk"><div id="hud-p4-hp" class="bar-fill hp"></div></div><span id="hud-p4-lives">♥1</span></div>
+    <div class="bar-row"><span>PWR</span><div class="bar-trk"><div id="hud-p4-pwr" class="bar-fill pwr"></div></div><span id="hud-p4-evo">MK-I</span></div>
+  </div>
+
+  <!-- Top-Centre Realm / Round Telemetry & Utility Rim -->
+  <div id="hud-centre">
+    <div class="pill-row">
+      <span id="hud-world-pill" class="hud-pill">BRAMBLE FOREST</span>
+      <span id="hud-round-pill" class="hud-pill">RD 1/3</span>
+      <span id="hud-zoom-pill" class="hud-pill">3D CAM</span>
+      <span id="hud-frenzy-pill" class="hud-pill frenzy">PREY BLOOM!</span>
+    </div>
+    <div class="rim-actions">
+      <button id="rimCamBtn" class="rim-btn active" type="button">CAM: 3D TILT</button>
+      <button id="rimMapBtn" class="rim-btn active" type="button">MAP: ON</button>
+      <button id="rimMusicBtn" class="rim-btn active" type="button">MUSIC: ON</button>
+      <button id="rimSfxBtn" class="rim-btn active" type="button">SFX: ON</button>
+      <button id="rimPauseBtn" class="rim-btn" type="button">PAUSE [P]</button>
+    </div>
+  </div>
+
+  <!-- Dual Event Banners -->
+  <div id="banner-bot" class="arena-banner">BRAMBLE LABYRINTH</div>
+  <div id="banner-top" class="arena-banner">BRAMBLE LABYRINTH</div>
+
+  <!-- 1-4P Tabletop Touch Pods -->
+  <div id="touch-layer" class="auto-dim hidden">
+    <div id="pod-p1" class="seat-pod p1 p1-solo">
+      <div id="stick-p1" class="stick-base"><div class="stick-knob"></div></div>
+      <div class="btn-cluster">
+        <button id="atk-p1" class="pod-btn atk" type="button"><span>ATTACK</span></button>
+        <button id="pwr-p1" class="pod-btn pwr" type="button"><span>POWER</span><span id="pwr-pct-p1" class="pwr-pct">0%</span></button>
+      </div>
+    </div>
+    <div id="pod-p2" class="seat-pod p2 p2-top rot180">
+      <div id="stick-p2" class="stick-base"><div class="stick-knob"></div></div>
+      <div class="btn-cluster">
+        <button id="atk-p2" class="pod-btn atk" type="button"><span>ATTACK</span></button>
+        <button id="pwr-p2" class="pod-btn pwr" type="button"><span>POWER</span><span id="pwr-pct-p2" class="pwr-pct">0%</span></button>
+      </div>
+    </div>
+    <div id="pod-p3" class="seat-pod p3 p3-quad rot180">
+      <div id="stick-p3" class="stick-base"><div class="stick-knob"></div></div>
+      <div class="btn-cluster">
+        <button id="atk-p3" class="pod-btn atk" type="button"><span>ATTACK</span></button>
+        <button id="pwr-p3" class="pod-btn pwr" type="button"><span>POWER</span><span id="pwr-pct-p3" class="pwr-pct">0%</span></button>
+      </div>
+    </div>
+    <div id="pod-p4" class="seat-pod p4 p4-quad">
+      <div id="stick-p4" class="stick-base"><div class="stick-knob"></div></div>
+      <div class="btn-cluster">
+        <button id="atk-p4" class="pod-btn atk" type="button"><span>ATTACK</span></button>
+        <button id="pwr-p4" class="pod-btn pwr" type="button"><span>POWER</span><span id="pwr-pct-p4" class="pwr-pct">0%</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. Start & Street Fighter-Style Roster Select Overlay -->
+  <div id="start-overlay" class="overlay">
+    <div class="panel">
+      <div class="kicker">MDC CORE 3D // SCULPTED OPEN-WORLD MYTHIC BEAST ARENA</div>
+      <h1>MYTHOS FLOW 3D</h1>
+      <p class="sub">Explore seamless 3D hills, valleys, lakes, forests &amp; ancient ruins like Zarch &amp; SWIV &bull; Devour living prey to evolve <b>MK-I → MK-V</b> &bull; Dynamic multi-player 3D zoom &amp; toroidal wrap-around across <b>8 Distinct 3D Realms</b>!</p>
+
+      <div class="roster-layout">
+        <div>
+          <div class="opt-lbl" style="margin-bottom:5px;display:flex;justify-content:space-between;">
+            <span>1. SELECT 3D MYTHIC BEAST (CLICK A SEAT ON RIGHT TO ASSIGN)</span>
+            <button id="btnRandRoster" class="seat-mode-btn" type="button">? RANDOMISE</button>
+          </div>
+          <div id="roster-grid" class="roster-grid"></div>
+        </div>
+        <div>
+          <div class="opt-lbl" style="margin-bottom:5px;">2. ARENA SEATS (1–4P HUMAN / AI / OFF)</div>
+          <div id="seats-col" class="seats-col"></div>
+        </div>
+      </div>
+
+      <div class="opts-grid">
+        <div class="opt-box">
+          <span class="opt-lbl">3. 3D World Scale (Seamless Wrap-Around)</span>
+          <div class="seg-row" data-setting="arenaSize">
+            <button class="seg-btn" data-val="large" type="button">LARGE</button>
+            <button class="seg-btn active" data-val="massive" type="button">MASSIVE</button>
+            <button class="seg-btn" data-val="titan" type="button">TITAN</button>
+            <button class="seg-btn" data-val="ridiculous" type="button">RIDIC</button>
+            <button class="seg-btn" data-val="ludicrous" type="button">LUDIC</button>
+          </div>
+        </div>
+        <div class="opt-box">
+          <span class="opt-lbl">4. Rounds, Respawns &amp; 3D Realm</span>
+          <div class="seg-row">
+            <button id="optRoundsBtn" class="seg-btn active" type="button">ROUNDS: 3</button>
+            <button id="optRespawnBtn" class="seg-btn active" type="button">RESPAWN: 1 LIFE</button>
+            <button id="optRealmBtn" class="seg-btn active" type="button">LAND: ROULETTE</button>
+          </div>
+        </div>
+        <div class="opt-box" style="grid-column: 1 / -1;">
+          <span class="opt-lbl">5. 3D Camera, Split/Zoom Wrap, Ergonomics &amp; Audio</span>
+          <div class="seg-row">
+            <button id="optCamBtn" class="seg-btn active" type="button">CAM: 3D TILT</button>
+            <button id="optSpacingBtn" class="seg-btn active" type="button">2P STICKS: WIDE</button>
+            <button id="optMapBtn" class="seg-btn active" type="button">MINIMAP: ON</button>
+            <button id="optCrtBtn" class="seg-btn" type="button">CRT: OFF</button>
+            <button id="optMusicBtn" class="seg-btn active" type="button">MUSIC: ON</button>
+            <button id="optSfxBtn" class="seg-btn active" type="button">SFX: ON</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <button id="startBtn" class="btn-primary" type="button">ENTER 3D ARENA</button>
+        <button id="openLegendBtn" class="btn-secondary" type="button">LANDS, CONTROLS &amp; POWERS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Synchronised Pause Overlay -->
+  <div id="pause-overlay" class="overlay hidden">
+    <div class="panel narrow">
+      <h2>ARENA PAUSED</h2>
+      <div class="opt-box" style="margin-bottom:10px;text-align:left;">
+        <span class="opt-lbl">3D World Scale (Next Round)</span>
+        <div class="seg-row" data-setting="arenaSize">
+          <button class="seg-btn" data-val="large" type="button">LARGE</button>
+          <button class="seg-btn active" data-val="massive" type="button">MASSIVE</button>
+          <button class="seg-btn" data-val="titan" type="button">TITAN</button>
+          <button class="seg-btn" data-val="ridiculous" type="button">RIDIC</button>
+          <button class="seg-btn" data-val="ludicrous" type="button">LUDIC</button>
+        </div>
+      </div>
+      <div class="opt-box" style="margin-bottom:10px;text-align:left;">
+        <span class="opt-lbl">Live 3D Camera, Map &amp; Audio</span>
+        <div class="seg-row">
+          <button id="pauseCamBtn" class="seg-btn active" type="button">CAM: 3D TILT</button>
+          <button id="pauseSpacingBtn" class="seg-btn active" type="button">2P STICKS: WIDE</button>
+          <button id="pauseMapBtn" class="seg-btn active" type="button">MINIMAP: ON</button>
+          <button id="pauseCrtBtn" class="seg-btn" type="button">CRT: OFF</button>
+          <button id="pauseMusicBtn" class="seg-btn active" type="button">MUSIC: ON</button>
+          <button id="pauseSfxBtn" class="seg-btn active" type="button">SFX: ON</button>
+        </div>
+      </div>
+      <div class="cta-row">
+        <button id="resumeBtn" class="btn-primary" type="button">RESUME [P]</button>
+        <button id="restartBtn" class="btn-secondary" type="button">RESTART MATCH</button>
+        <button id="pauseLegendBtn" class="btn-secondary" type="button">GUIDE</button>
+        <button id="mainMenuBtn" class="btn-secondary" type="button">ROSTER [ESC]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Victory Podium Overlay -->
+  <div id="victory-overlay" class="overlay hidden">
+    <div class="panel narrow">
+      <div id="victoryMirror" class="victory-mirror">APEX CHAMPION!</div>
+      <div id="victoryKicker" class="kicker">APEX ARENA RESULT</div>
+      <h2 id="victoryTitle">SOVEREIGN VICTORY</h2>
+      <p id="victorySub" class="sub">Best Score: 0000</p>
+      <div id="podium-list" class="podium-list"></div>
+      <div class="cta-row">
+        <button id="nextRoundBtn" class="btn-primary" type="button">NEXT ROUND</button>
+        <button id="rematchBtn" class="btn-secondary" type="button">INSTANT REMATCH</button>
+        <button id="victoryMenuBtn" class="btn-secondary" type="button">ROSTER SELECT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Scrollable Field Guide Overlay -->
+  <div id="legend-overlay" class="overlay hidden">
+    <div class="panel">
+      <h2>MYTHOS FLOW 3D // FIELD GUIDE</h2>
+      <div class="modal-body">
+        <div class="legend-grid">
+          <div class="legend-card">
+            <strong>3D Exploration, Hills &amp; Lakes</strong>
+            Run up and down sculpted 3D hills, weave through trees, boulders &amp; old stone buildings, and wade or swim across lakes! Ground beasts physically collide with rocks &amp; ruins (via <b>MDCCore.Collision 3D</b>) while flyers soar cleanly overhead.
+          </div>
+          <div class="legend-card">
+            <strong>Dynamic 3D Zoom &amp; Toroidal Wrap</strong>
+            When players roam apart, the 3D camera smoothly pulls back to frame the chase across seamless wrap-around seams. On giant arenas, the camera caps at a readable zoom and guides distant players with <b>directional edge beacons</b> &amp; the live <b>radar minimap</b>.
+          </div>
+          <div class="legend-card">
+            <strong>Controls (1–4P Tabletop &amp; Desktop)</strong>
+            <b>Touch:</b> 1 Joystick + <b>ATTACK</b> + <b>POWER</b> (P2/P3 top pods invert 180°).<br>
+            <b>P1:</b> WASD (+ Arrows in 1P) &bull; Space/E Attack &bull; Shift/Q Power.<br>
+            <b>P2:</b> Arrows &bull; Enter/R-Shift Attack &bull; / or \ Power.<br>
+            <b>P3:</b> IJKL + U / O &bull; <b>P4:</b> TFGH + R / Y &bull; Gamepads auto-detected!
+          </div>
+          <div class="legend-card">
+            <strong>8 Unique 3D Lands &amp; 8 Powers</strong>
+            <b>Bramble Forest</b> (old mossy chapels, ancient trees, lakes &amp; Torii portals), <b>Sunlit Savanna</b> (acacias &amp; ruins), <b>Storm Spire</b> (castles &amp; pylons), <b>Cinder Caldera</b> (obsidian forges &amp; lava lakes), <b>Sky-Sea</b> (pagodas &amp; wind streams), <b>Solar Zenith</b> (golden temples), <b>Tidal Atoll</b> (lighthouses &amp; coral lagoons), <b>Abyssal Trench</b> (sunken columns &amp; vortexes).
+          </div>
+        </div>
+      </div>
+      <div class="cta-row">
+        <button id="closeLegendBtn" class="btn-primary" type="button">UNDERSTOOD</button>
+      </div>
+    </div>
+  </div>
+  <script>
+  function bootMythosFlow3D() {
+    'use strict';
+
+    const {
+      Types, Math: M, Events, Loop, Viewport,
+      Audio: CoreAudio, Settings: CoreSettings, UI, Vector, ThreeD, Collision
+    } = window.MDCCore;
+
+    const { clamp, lerp, wrapAngle, wrapDelta, wrapVal } = M;
+    const TWO_PI = M.TWO_PI || (Math.PI * 2);
+    const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+    const TIER_TITLES = ['Hatchling', 'Awakened', 'Elder', 'Mythic', 'Sovereign'];
+
+    function colA(hex, alpha) {
+      return Viewport.rgbaLUT(Viewport.getColorLUT(hex, 32), clamp(alpha, 0, 1));
+    }
+    function hexNum(hex) { return parseInt(String(hex).replace('#', ''), 16) || 0x00f0ff; }
+    function safeArc(c, x, y, r, s, e, ccw) {
+      const rad = Number.isFinite(r) ? Math.max(0.15, r) : 0.15;
+      c.arc(x, y, rad, s, e, !!ccw);
+    }
+
+    // Dynamic Toroidal 3D World Dimensions (X & Z wrap seamlessly!)
+    let WORLD_W = 560;
+    let WORLD_H = 440;
+    function wdx(fromX, toX) { return wrapDelta(toX - fromX, WORLD_W); }
+    function wdz(fromZ, toZ) { return wrapDelta(toZ - fromZ, WORLD_H); }
+
+    const ARENA_SCALES = Object.freeze({
+      large:      { label: 'LARGE',      mult: 1.0, w: 420, h: 340, lakes: 2, props: 46, prey: 26, hazards: 4 },
+      massive:    { label: 'MASSIVE',    mult: 1.4, w: 560, h: 440, lakes: 3, props: 72, prey: 38, hazards: 6 },
+      titan:      { label: 'TITAN',      mult: 1.9, w: 720, h: 560, lakes: 4, props: 105, prey: 52, hazards: 8 },
+      ridiculous: { label: 'RIDICULOUS', mult: 2.5, w: 920, h: 720, lakes: 5, props: 145, prey: 68, hazards: 10 },
+      ludicrous:  { label: 'LUDICROUS',  mult: 3.2, w: 1160, h: 900, lakes: 6, props: 190, prey: 88, hazards: 12 }
+    });
+
+    // =========================================================================
+    // 1. THE 8 MYTHIC CREATURES (3D ARTICULATED RIGS & UNIQUE WORLD POWERS)
+    // =========================================================================
+    const CREATURE_DEFS = [
+      {
+        id: 'solar_panther', name: 'Solar Panther', short: 'PANTHER',
+        worldIdx: 1, archetype: 'GALLOPING CAT', locomotion: 'runner_quad', flyer: false, swimmer: false,
+        biteName: 'SUNFANG MAUL', powerName: 'HELIO POUNCE BLITZ', powerKind: 0,
+        primary: '#ff9d00', secondary: '#fef08a', core: '#ffffff',
+        scale: 1.0, segments: 12, segSpacing: 2.0, bodyWidth: 1.05, speed: 1.18,
+        stats: { spd: 92, arm: 68, rch: 76, chg: 84 }, maxHp: 115
+      },
+      {
+        id: 'plumed_raptor', name: 'Plumed Raptor', short: 'RAPTOR',
+        worldIdx: 2, archetype: 'STRIDING RAPTOR', locomotion: 'runner_biped', flyer: false, swimmer: false,
+        biteName: 'SCYTHE TALON SNAP', powerName: 'CYCLONE FEATHER TEMPEST', powerKind: 1,
+        primary: '#00e5ff', secondary: '#facc15', core: '#ecfeff',
+        scale: 1.0, segments: 13, segSpacing: 1.95, bodyWidth: 0.96, speed: 1.24,
+        stats: { spd: 98, arm: 62, rch: 82, chg: 88 }, maxHp: 108
+      },
+      {
+        id: 'obsidian_dragon', name: 'Obsidian Dragon', short: 'DRAGON',
+        worldIdx: 3, archetype: 'WINGED DRAGON', locomotion: 'runner_dragon', flyer: false, swimmer: false,
+        biteName: 'MAGMA JAW CRUNCH', powerName: 'CALDERA METEOR ERUPTION', powerKind: 2,
+        primary: '#ff3b30', secondary: '#ffb800', core: '#fff7ed',
+        scale: 1.08, segments: 15, segSpacing: 2.1, bodyWidth: 1.12, speed: 1.08,
+        stats: { spd: 78, arm: 96, rch: 90, chg: 74 }, maxHp: 138
+      },
+      {
+        id: 'nine_tailed_kitsune', name: 'Nine-Tailed Kitsune', short: 'KITSUNE',
+        worldIdx: 0, archetype: 'FOREST FOX', locomotion: 'runner_quad', flyer: false, swimmer: false,
+        biteName: 'FOXFIRE SPIRIT NIP', powerName: 'SHRINE BLOSSOM MIRAGE', powerKind: 3,
+        primary: '#ff2e93', secondary: '#fde047', core: '#fff1f2',
+        scale: 0.96, segments: 10, segSpacing: 1.9, bodyWidth: 0.95, speed: 1.20,
+        stats: { spd: 94, arm: 64, rch: 80, chg: 96 }, maxHp: 110
+      },
+      {
+        id: 'azure_long', name: 'Azure Long', short: 'AZURE LONG',
+        worldIdx: 4, archetype: 'SKY DRAGON', locomotion: 'serpent', flyer: true, swimmer: true,
+        biteName: 'DRAGON-PEARL STRIKE', powerName: 'TIDAL PEARL LOTUS', powerKind: 4,
+        primary: '#00f0ff', secondary: '#facc15', core: '#e0faff',
+        scale: 1.02, segments: 18, segSpacing: 2.0, bodyWidth: 0.88, speed: 1.12,
+        stats: { spd: 86, arm: 80, rch: 96, chg: 82 }, maxHp: 122
+      },
+      {
+        id: 'crowned_phoenix', name: 'Crowned Phoenix', short: 'PHOENIX',
+        worldIdx: 5, archetype: 'RADIANT FIREBIRD', locomotion: 'avian', flyer: true, swimmer: false,
+        biteName: 'SOLAR BEAK PIERCE', powerName: 'SPECTRAL PHOENIX AVATAR', powerKind: 5,
+        primary: '#ff7b00', secondary: '#ffe64d', core: '#ffffff',
+        scale: 1.02, segments: 11, segSpacing: 1.95, bodyWidth: 0.86, speed: 1.16,
+        stats: { spd: 90, arm: 72, rch: 92, chg: 90 }, maxHp: 116
+      },
+      {
+        id: 'quetzalcoatl', name: 'Quetzalcoatl', short: 'QUETZAL',
+        worldIdx: 6, archetype: 'FEATHERED SERPENT', locomotion: 'serpent', flyer: true, swimmer: false,
+        biteName: 'JADE VIPER FANG', powerName: 'AZTEC SUN-WHEEL CATACLYSM', powerKind: 6,
+        primary: '#10b981', secondary: '#facc15', core: '#fef9c3',
+        scale: 1.02, segments: 18, segSpacing: 1.95, bodyWidth: 0.88, speed: 1.12,
+        stats: { spd: 88, arm: 78, rch: 94, chg: 86 }, maxHp: 120
+      },
+      {
+        id: 'astral_kraken', name: 'Astral Kraken', short: 'KRAKEN',
+        worldIdx: 7, archetype: 'DEEP LEVIATHAN', locomotion: 'aquatic', flyer: false, swimmer: true,
+        biteName: 'ABYSSAL TENDRIL SNAP', powerName: 'VOID SINGULARITY MAW', powerKind: 7,
+        primary: '#a855f7', secondary: '#00f0ff', core: '#f5f3ff',
+        scale: 1.04, segments: 10, segSpacing: 1.85, bodyWidth: 1.10, speed: 1.00,
+        stats: { spd: 74, arm: 94, rch: 94, chg: 84 }, maxHp: 136
+      }
+    ];
+
+    const FORWARD_ATTACK_NAMES = [
+      'SOLAR LANCE', 'REND CLAW', 'PLUME VOLLEY', 'PLASMA CONE',
+      'ARC FANG LASH', 'IMPACT CRESCENT', 'FANG CHAKRAM', 'VORTEX SNAP'
+    ];
+
+    // =========================================================================
+    // 2. THE 8 DISTINCT 3D MYTHIC LANDS (TREES, ROCKS, LAKES, OLD BUILDINGS & HAZARDS)
+    // =========================================================================
+    const REALMS = [
+      {
+        id: 0, name: 'BRAMBLE FOREST', shortName: 'FOREST', hazard: 'torii',
+        desc: 'Ancient forest trees, mossy boulders, misty lakes, old stone chapels & Torii warp gates',
+        skyTop: '#071a14', skyMid: '#123e2c', skyHor: '#62b886', fogHex: 0x103526, fogDen: 0.0014,
+        sunCol: 0xecffcf, ambCol: 0x3b7a52, rimCol: 0xec4899,
+        gLow: [0.16, 0.38, 0.20], gBase: [0.24, 0.54, 0.26], gHigh: [0.36, 0.64, 0.30], gPeak: [0.56, 0.72, 0.44],
+        waterCol: 0x0d7d8c, waterEm: 0x042b34, lava: false,
+        treeCol: 0x166534, treeHi: 0x22c55e, rockCol: 0x64748b, bldgCol: 0x78716c, roofCol: 0x3f6212,
+        accent: '#ec4899', sec: '#fde047', hillAmp: 7.5
+      },
+      {
+        id: 1, name: 'SUNLIT SAVANNA', shortName: 'SAVANNA', hazard: 'dust_gust',
+        desc: 'Rolling golden hills, acacia trees, granite boulders, watering-hole lakes & temple ruins',
+        skyTop: '#1a1024', skyMid: '#522c2c', skyHor: '#efb064', fogHex: 0x5c3e26, fogDen: 0.0012,
+        sunCol: 0xffe4ad, ambCol: 0xc29258, rimCol: 0xffa644,
+        gLow: [0.64, 0.48, 0.24], gBase: [0.82, 0.64, 0.34], gHigh: [0.92, 0.76, 0.46], gPeak: [0.96, 0.86, 0.64],
+        waterCol: 0x1284b4, waterEm: 0x062d40, lava: false,
+        treeCol: 0x3f7a2c, treeHi: 0x65a30d, rockCol: 0x9a7b5a, bldgCol: 0xd6b47c, roofCol: 0x9a5b28,
+        accent: '#f59e0b', sec: '#fde68a', hillAmp: 8.0
+      },
+      {
+        id: 2, name: 'STORM SPIRE', shortName: 'HIGHLANDS', hazard: 'pylon',
+        desc: 'Highland ridges, alpine pines, crag rocks, deep mountain lochs, castle keeps & lightning pylons',
+        skyTop: '#081224', skyMid: '#183254', skyHor: '#5c8cb8', fogHex: 0x1a304c, fogDen: 0.0014,
+        sunCol: 0xdbeafe, ambCol: 0x6082aa, rimCol: 0x38bdf8,
+        gLow: [0.22, 0.34, 0.32], gBase: [0.32, 0.44, 0.40], gHigh: [0.46, 0.54, 0.56], gPeak: [0.84, 0.90, 0.96],
+        waterCol: 0x0b589c, waterEm: 0x041d38, lava: false,
+        treeCol: 0x14532d, treeHi: 0x1e6b48, rockCol: 0x475569, bldgCol: 0x64748b, roofCol: 0x334155,
+        accent: '#38bdf8', sec: '#facc15', hillAmp: 10.5
+      },
+      {
+        id: 3, name: 'CINDER CALDERA', shortName: 'CALDERA', hazard: 'thermal',
+        desc: 'Volcanic ridges, obsidian crags, molten lava lakes, ruined forge towers & thermal plumes',
+        skyTop: '#16060b', skyMid: '#46141a', skyHor: '#d44c1c', fogHex: 0x3d1418, fogDen: 0.0014,
+        sunCol: 0xffb474, ambCol: 0x9a3c3c, rimCol: 0xff4500,
+        gLow: [0.20, 0.14, 0.16], gBase: [0.30, 0.24, 0.28], gHigh: [0.46, 0.32, 0.32], gPeak: [0.94, 0.42, 0.14],
+        waterCol: 0xff4a0a, waterEm: 0xdc2800, lava: true,
+        treeCol: 0x3f2424, treeHi: 0x991b1b, rockCol: 0x27272a, bldgCol: 0x3f3f46, roofCol: 0xb91c1c,
+        accent: '#ef4444', sec: '#fb923c', hillAmp: 9.8
+      },
+      {
+        id: 4, name: 'CELESTIAL SKY-SEA', shortName: 'SKY-SEA', hazard: 'jetstream',
+        desc: 'Emerald cloud-pines, crystal crags, azure sky-lakes, eastern pagodas & wind jet-streams',
+        skyTop: '#061a32', skyMid: '#124c78', skyHor: '#88e0f4', fogHex: 0x14486e, fogDen: 0.0012,
+        sunCol: 0xf0faff, ambCol: 0x6eb8de, rimCol: 0x00f0ff,
+        gLow: [0.24, 0.56, 0.48], gBase: [0.38, 0.72, 0.58], gHigh: [0.64, 0.86, 0.80], gPeak: [0.94, 0.98, 1.00],
+        waterCol: 0x00b4d8, waterEm: 0x005478, lava: false,
+        treeCol: 0x0f766e, treeHi: 0x2dd4bf, rockCol: 0x94a3b8, bldgCol: 0xe2e8f0, roofCol: 0x0284c7,
+        accent: '#00f0ff', sec: '#facc15', hillAmp: 8.8
+      },
+      {
+        id: 5, name: 'SOLAR ZENITH', shortName: 'ZENITH', hazard: 'solar_flare',
+        desc: 'Sunlit marble hills, golden cypresses, luminous mirror pools, domed temples & solar flares',
+        skyTop: '#1c1206', skyMid: '#583412', skyHor: '#facc64', fogHex: 0x523616, fogDen: 0.0012,
+        sunCol: 0xfff0b8, ambCol: 0xd4a450, rimCol: 0xfacc15,
+        gLow: [0.58, 0.44, 0.24], gBase: [0.78, 0.64, 0.42], gHigh: [0.94, 0.86, 0.68], gPeak: [1.00, 0.96, 0.84],
+        waterCol: 0x1494c4, waterEm: 0x0c4460, lava: false,
+        treeCol: 0x854d0e, treeHi: 0xeab308, rockCol: 0xd6c4a0, bldgCol: 0xf5efe0, roofCol: 0xeab308,
+        accent: '#fb923c', sec: '#fef08a', hillAmp: 7.8
+      },
+      {
+        id: 6, name: 'TIDAL ATOLL', shortName: 'ATOLL', hazard: 'monolith',
+        desc: 'Tropical ridges, leaning palms, coral rocks, turquoise lagoons, stone lighthouses & monoliths',
+        skyTop: '#051e22', skyMid: '#0e5858', skyHor: '#7ae0c4', fogHex: 0x104c48, fogDen: 0.0012,
+        sunCol: 0xecffda, ambCol: 0x4ca896, rimCol: 0x34d399,
+        gLow: [0.72, 0.66, 0.44], gBase: [0.28, 0.62, 0.36], gHigh: [0.38, 0.74, 0.40], gPeak: [0.76, 0.84, 0.62],
+        waterCol: 0x06b6d4, waterEm: 0x064e5c, lava: false,
+        treeCol: 0x15803d, treeHi: 0x4ade80, rockCol: 0x827468, bldgCol: 0xe7e5e4, roofCol: 0x0d9488,
+        accent: '#10b981', sec: '#facc15', hillAmp: 6.8
+      },
+      {
+        id: 7, name: 'ABYSSAL TRENCH', shortName: 'ABYSS', hazard: 'vortex',
+        desc: 'Bioluminescent coral stalks, glowing crystals, deep abyssal pools, sunken ruins & void vortexes',
+        skyTop: '#0a051a', skyMid: '#241246', skyHor: '#5c3898', fogHex: 0x1c1038, fogDen: 0.0015,
+        sunCol: 0xd8c8ff, ambCol: 0x62429c, rimCol: 0x00f0ff,
+        gLow: [0.14, 0.12, 0.28], gBase: [0.22, 0.18, 0.40], gHigh: [0.34, 0.26, 0.56], gPeak: [0.48, 0.72, 0.92],
+        waterCol: 0x6d28d9, waterEm: 0x3b0764, lava: false,
+        treeCol: 0x7e22ce, treeHi: 0x00f0ff, rockCol: 0x312e81, bldgCol: 0x4c1d95, roofCol: 0x00f0ff,
+        accent: '#a855f7', sec: '#00f0ff', hillAmp: 9.2
+      }
+    ];
+
+    // =========================================================================
+    // 3. 48 KHZ PROCEDURAL MYTHIC WEB AUDIO (MDCCore.Audio)
+    // =========================================================================
+    const audio = CoreAudio.create({ enabled: true, musicEnabled: true, haptics: true, volume: 0.88, musicVolume: 0.30, reverb: true });
+    const PENTA_NOTES = [50, 53, 55, 57, 60, 62, 65, 67, 69, 72, 74];
+    let musicAcc = 0, musicStep = 0;
+
+    function tickMythicMusic(dt, playing, frenzy) {
+      if (!playing || !audio.musicEnabled) return;
+      musicAcc += dt;
+      const interval = frenzy ? 0.20 : 0.28;
+      if (musicAcc < interval) return;
+      musicAcc -= interval;
+      const step = musicStep++;
+      const root = 38 + ((step >> 4) % 4 === 2 ? -2 : ((step >> 4) % 4 === 3 ? 2 : 0));
+      if ((step & 3) === 0) {
+        const bf = CoreAudio.midiToFreq ? CoreAudio.midiToFreq(root) : 440 * Math.pow(2, (root - 69) / 12);
+        if (audio.musicTone) audio.musicTone(bf, bf * 0.99, 0.36, 'triangle', 0.17, -0.15, 0);
+      }
+      if (step % 2 === 0 || frenzy) {
+        const n = PENTA_NOTES[(step * 3 + (step >> 2)) % PENTA_NOTES.length];
+        const f = CoreAudio.midiToFreq ? CoreAudio.midiToFreq(n) : 440 * Math.pow(2, (n - 69) / 12);
+        if (audio.musicTone) audio.musicTone(f, f * 1.004, 0.24, 'sine', 0.085, ((step % 5) - 2) * 0.22, 0);
+      }
+      if ((step & 7) === 4 && audio.musicNoise) {
+        audio.musicNoise(0.08, 0.055, 3600, 1200, 0.25, 'bandpass');
+      }
+    }
+
+    function playCue(name, pan) {
+      const p = clamp(pan || 0, -0.82, 0.82);
+      if (name === 'eat') { if (audio.canPlay('eat', 55)) audio.tone(540, 880, 0.075, 'triangle', 0.11, p); }
+      else if (name === 'bite') { if (audio.canPlay('bite', 90)) { audio.tone(240, 82, 0.09, 'sawtooth', 0.15, p); audio.noise(0.06, 0.12, 1800, p, 0, 320); } }
+      else if (name === 'attack') { if (audio.canPlay('atk', 75)) { audio.tone(620, 210, 0.09, 'triangle', 0.13, p); audio.noise(0.065, 0.09, 2600, p, 0, 620); } }
+      else if (name === 'power_charge') { if (audio.canPlay('pchg', 220)) audio.tone(220, 660, 0.38, 'sine', 0.12, p); }
+      else if (name === 'power_boom') { if (audio.canPlay('pbm', 140)) { audio.playExplosion(p, true); audio.arpeggio([440, 587.3, 880], 0.04, 0.14, 'triangle', 0.12, p); } }
+      else if (name === 'evolve') { if (audio.canPlay('evo', 180)) audio.arpeggio([392, 523.25, 659.25, 783.99, 1046.5], 0.05, 0.15, 'triangle', 0.14, p); }
+      else if (name === 'combo') { if (audio.canPlay('cmb', 110)) audio.arpeggio([587.33, 783.99, 1174.66], 0.042, 0.12, 'sine', 0.13, p); }
+      else if (name === 'splash') { if (audio.canPlay('spl', 200)) { audio.noise(0.22, 0.13, 2100, p, 0, 520, 'bandpass'); audio.tone(260, 110, 0.10, 'sine', 0.08, p); } }
+      else if (name === 'bump') { if (audio.canPlay('bmp', 120)) { audio.tone(135, 58, 0.08, 'triangle', 0.13, p); } }
+      else if (name === 'ko') { audio.playExplosion(p, true); audio.vibrate(55); }
+      else if (name === 'warp') { audio.playWarp(p); }
+      else if (name === 'hit') { audio.playHit(p); }
+      else if (name === 'pickup') { audio.playPickup(p); }
+      else if (name === 'click') { if (audio.canPlay('clk', 40)) audio.tone(880, 620, 0.04, 'triangle', 0.09, 0); }
+      else if (name === 'roulette') { if (audio.canPlay('rlt', 45)) audio.tone(520, 740, 0.035, 'triangle', 0.08, 0); }
+      else if (name === 'victory') { audio.playVictory(); }
+    }
+
+    // =========================================================================
+    // 4. 3D BIOME ENGINE: SEAMLESS PERIODIC HILLS, LAKES & 3D LANDMARKS (ZARCH/SWIV)
+    // =========================================================================
+    function bakeBiomeSurfaceTex(idx, maxAniso) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const g = c.getContext('2d');
+      const rT = M.mulberry32(0x1337000 + idx * 719);
+      if (idx === 0 || idx === 6) {
+        // Forest / Atoll mossy organic turf + soft grass dapples
+        g.fillStyle = '#dde8d4'; g.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 420; i++) {
+          g.fillStyle = i % 2 === 0 ? 'rgba(95,155,82,0.18)' : 'rgba(48,88,46,0.15)';
+          g.beginPath(); safeArc(g, rT() * 512, rT() * 512, 6 + rT() * 18, 0, TWO_PI); g.fill();
+        }
+      } else if (idx === 1 || idx === 5) {
+        // Savanna / Zenith warm wind-rippled plains & stone grain
+        g.fillStyle = '#efe7d6'; g.fillRect(0, 0, 512, 512);
+        g.strokeStyle = 'rgba(180,145,92,0.18)'; g.lineWidth = 4;
+        for (let y = 0; y < 512; y += 20) {
+          g.beginPath();
+          for (let x = 0; x <= 512; x += 16) {
+            const wy = y + Math.sin((x / 512) * TWO_PI * 2 + y * 0.04) * 5;
+            if (x === 0) g.moveTo(x, wy); else g.lineTo(x, wy);
+          }
+          g.stroke();
+        }
+      } else if (idx === 3 || idx === 7) {
+        // Caldera / Abyssal cracked volcanic stone / luminous veins
+        g.fillStyle = '#c8c4d4'; g.fillRect(0, 0, 512, 512);
+        g.strokeStyle = idx === 3 ? 'rgba(255,90,30,0.28)' : 'rgba(0,240,255,0.24)'; g.lineWidth = 2;
+        for (let i = 0; i < 42; i++) {
+          const x = rT() * 512, y = rT() * 512;
+          g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rT() - 0.5) * 90, y + (rT() - 0.5) * 90); g.stroke();
+        }
+      } else {
+        // Highland / Sky-Sea crisp stone & alpine grass texture
+        g.fillStyle = '#e4ecf2'; g.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 600; i++) {
+          g.fillStyle = i % 2 === 0 ? 'rgba(120,150,175,0.16)' : 'rgba(255,255,255,0.20)';
+          g.fillRect((rT() * 512) | 0, (rT() * 512) | 0, 4, 4);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(1, 1);
+      tex.anisotropy = maxAniso || 4;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      return tex;
+    }
+
+    const lakes = [];      // { x, z, r }
+    const worldProps = []; // { kind, x, z, y, r, h, mesh, solid }
+    const hazards = [];    // { kind, x, z, r, ang, phase, pairIdx, pulseCd, mesh }
+
+    const MAX_PARTICLES = 640;
+    const particles = Array.from({ length: MAX_PARTICLES }, () => ({
+      active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 1, size: 1, colHex: 0xffffff
+    }));
+
+    function spawnParticle3D(x, y, z, vx, vy, vz, life, size, colHex) {
+      for (let i = 0; i < MAX_PARTICLES; i++) {
+        const pt = particles[i];
+        if (!pt.active) {
+          pt.active = true;
+          pt.x = wrapVal(x, WORLD_W); pt.y = y; pt.z = wrapVal(z, WORLD_H);
+          pt.vx = vx; pt.vy = vy; pt.vz = vz;
+          pt.life = pt.maxLife = life; pt.size = size; pt.colHex = colHex;
+          return;
+        }
+      }
+    }
+
+    const World3D = {
+      stage: null, fx: null, pField: null,
+      scene: null, camera: null, renderer: null, envMap: null,
+      sunLight: null, hemiLight: null, rimLight: null,
+      skyDome: null, sunHalo: null,
+      terrainMesh: null, waterMesh: null, waterTex: null, biomeTexes: [],
+      mats: {}, geo: {}, tex: {},
+      lastSnapX: 1e9, lastSnapZ: 1e9,
+      camH: 95, camTiltDist: 78,
+
+      init() {
+        const st = ThreeD.createStage('#webgl-canvas', {
+          fov: 45, near: 4.0, far: 1500, maxDpr: 2.0, exposure: 1.18,
+          hemiSky: 0xd8f2ff, hemiGround: 0x24344e, hemiIntensity: 1.0,
+          sunColor: 0xffe4ad, sunIntensity: 1.56, sunPos: [-120, 180, 80],
+          rimColor: 0x38bdf8, rimIntensity: 0.78, rimPos: [140, 90, -120]
+        });
+        this.stage = st; this.renderer = st.renderer; this.scene = st.scene;
+        this.camera = st.camera; this.envMap = st.envMap;
+        this.hemiLight = st.hemiLight; this.sunLight = st.sunLight; this.rimLight = st.rimLight;
+        this.tex = st.tex; this.geo = st.geo;
+
+        // Zero-flicker lighting: disable dynamic shadowMap crawl; use crisp grounded contact shadows!
+        this.renderer.shadowMap.enabled = false;
+        this.sunLight.castShadow = false;
+
+        const maxAniso = Math.min(8, (this.renderer.capabilities && this.renderer.capabilities.getMaxAnisotropy) ? this.renderer.capabilities.getMaxAnisotropy() : 4);
+        this.biomeTexes = REALMS.map((r) => bakeBiomeSurfaceTex(r.id, maxAniso));
+        this.waterTex = ThreeD.bakeCausticTex(28, 28);
+        this.waterTex.anisotropy = maxAniso;
+
+        this.skyDome = new THREE.Mesh(
+          new THREE.SphereGeometry(980, 24, 16),
+          new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false })
+        );
+        this.scene.add(this.skyDome);
+        this.sunHalo = ThreeD.makeGlowSprite(this.tex.gold, 110, 0xffe8b5, 0.55);
+        this.sunHalo.position.set(-220, 210, -380);
+        this.sunHalo.material.fog = false;
+        this.scene.add(this.sunHalo);
+
+        this.mats.shadow = new THREE.MeshBasicMaterial({
+          color: 0x020612, transparent: true, opacity: 0.42, depthWrite: false,
+          polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+        });
+
+        // Seamless Camera-Relative 70x70 Sculpted 3D Terrain (560 x 560 -> exact step = 8.0)
+        const tGeo = new THREE.PlaneGeometry(560, 560, 70, 70);
+        tGeo.rotateX(-Math.PI / 2);
+        tGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(tGeo.attributes.position.count * 3), 3));
+        this.terrainMesh = new THREE.Mesh(tGeo, new THREE.MeshStandardMaterial({
+          map: this.biomeTexes[0], vertexColors: true, roughness: 0.84, metalness: 0.08, flatShading: false
+        }));
+        this.terrainMesh.frustumCulled = false;
+        this.scene.add(this.terrainMesh);
+
+        // Shimmering Lake / Lava Surface Plane strictly below dry land (y = -0.85)
+        const wGeo = new THREE.PlaneGeometry(600, 600, 1, 1);
+        wGeo.rotateX(-Math.PI / 2);
+        this.waterMesh = new THREE.Mesh(wGeo, new THREE.MeshStandardMaterial({
+          map: this.waterTex, color: 0x0d7d8c, emissive: 0x042b34, emissiveIntensity: 0.55,
+          metalness: 0.78, roughness: 0.16, envMap: this.envMap, transparent: true, opacity: 0.90, depthWrite: false
+        }));
+        this.waterMesh.position.y = -0.85;
+        this.waterMesh.frustumCulled = false;
+        this.scene.add(this.waterMesh);
+
+        this.fx = ThreeD.createFX(this.scene, this.geo.ring);
+        this.pField = ThreeD.createParticleField(this.scene, MAX_PARTICLES, 0.65);
+
+        this.applyRealmVisuals(0);
+      },
+
+      // 100% Periodic Toroidal Heightfield + Sculpted Lake Basins (Zero Seam Error!)
+      getTerrainHeight(wx, wz, realmIdx) {
+        const r = REALMS[realmIdx != null ? realmIdx : State.realmIdx];
+        const x = wrapVal(wx, WORLD_W), z = wrapVal(wz, WORLD_H);
+        const kx = TWO_PI / WORLD_W, kz = TWO_PI / WORLD_H;
+        const h = Math.sin(x * kx * 3.0 + z * kz * 2.0) * 0.42
+                + Math.cos(x * kx * 5.0 - z * kz * 4.0) * 0.30
+                + Math.sin(x * kx * 2.0 - z * kz * 6.0) * 0.24
+                + Math.cos(x * kx * 8.0 + z * kz * 7.0) * 0.14;
+        const norm = clamp((h + 1.1) / 2.2, 0, 1);
+        let baseH = 0.95 + Math.pow(norm, 1.35) * r.hillAmp * 2.15;
+
+        for (let i = 0; i < lakes.length; i++) {
+          const lk = lakes[i];
+          const dx = wdx(lk.x, x), dz = wdz(lk.z, z);
+          const d = Math.hypot(dx, dz);
+          if (d < lk.r * 1.48) {
+            const ang = Math.atan2(dz, dx);
+            const effR = lk.r * (1.0 + 0.14 * Math.sin(ang * 3.0 + i) + 0.09 * Math.cos(ang * 5.0));
+            if (d < effR) {
+              const t = d / effR;
+              const lakeH = -3.8 + t * t * 3.0;
+              if (lakeH < baseH) baseH = lakeH;
+            } else if (d < effR * 1.45) {
+              const t = (d - effR) / (effR * 0.45);
+              const s = t * t * (3.0 - 2.0 * t);
+              baseH = -0.80 * (1.0 - s) + baseH * s;
+            }
+          }
+        }
+        return baseH;
+      },
+
+      isInLake(wx, wz) {
+        return this.getTerrainHeight(wx, wz) < -0.82;
+      },
+
+      applyRealmVisuals(idx) {
+        const r = REALMS[idx % REALMS.length];
+        this.scene.fog = new THREE.FogExp2(r.fogHex, r.fogDen);
+        if (this.skyDome) {
+          if (this.skyDome.material.map) this.skyDome.material.map.dispose();
+          this.skyDome.material.map = ThreeD.bakeSkyDomeTex(r);
+          this.skyDome.material.needsUpdate = true;
+        }
+        if (this.sunHalo) this.sunHalo.material.color.setHex(r.sunCol);
+        if (this.sunLight) this.sunLight.color.setHex(r.sunCol);
+        if (this.hemiLight) this.hemiLight.groundColor.setHex(r.ambCol);
+        if (this.rimLight) this.rimLight.color.setHex(r.rimCol);
+        if (this.terrainMesh && this.biomeTexes[r.id]) {
+          this.terrainMesh.material.map = this.biomeTexes[r.id];
+          this.terrainMesh.material.needsUpdate = true;
+        }
+        if (this.waterMesh) {
+          this.waterMesh.material.color.setHex(r.waterCol);
+          this.waterMesh.material.emissive.setHex(r.waterEm);
+          this.waterMesh.material.emissiveIntensity = r.lava ? 1.15 : 0.48;
+        }
+        this.lastSnapX = 1e9; this.lastSnapZ = 1e9;
+      },
+
+      updateTerrain(camX, camZ) {
+        const step = 8.0; // Exact 560 / 70 = 8.0
+        const snapX = Math.floor(camX / step) * step;
+        const snapZ = Math.floor(camZ / step) * step;
+        this.terrainMesh.position.set(snapX - camX, 0, snapZ - camZ);
+
+        if (this.waterTex) {
+          this.waterTex.offset.x = ((camX / 24.0 + State.time * 0.04) % 1 + 1) % 1;
+          this.waterTex.offset.y = ((-camZ / 24.0 + State.time * 0.025) % 1 + 1) % 1;
+        }
+
+        if (snapX === this.lastSnapX && snapZ === this.lastSnapZ) return;
+        this.lastSnapX = snapX; this.lastSnapZ = snapZ;
+
+        const geo = this.terrainMesh.geometry;
+        const pos = geo.attributes.position, col = geo.attributes.color, uv = geo.attributes.uv;
+        const r = REALMS[State.realmIdx];
+
+        for (let i = 0; i < pos.count; i++) {
+          const lx = pos.getX(i), lz = pos.getZ(i);
+          const wx = snapX + lx, wz = snapZ + lz;
+          const h = this.getTerrainHeight(wx, wz, r.id);
+          pos.setY(i, h);
+          // Direct world-space UVs -> 0.000000 slip across all X/Z snaps!
+          uv.setXY(i, wx / 24.0, wz / 24.0);
+
+          let cr, cg, cb;
+          if (h < -0.95) {
+            cr = r.gLow[0] * 0.55; cg = r.gLow[1] * 0.55; cb = r.gLow[2] * 0.55;
+          } else if (h < 0.25) {
+            if (r.lava) { cr = 0.98; cg = 0.44; cb = 0.12; }
+            else { cr = lerp(r.gLow[0], 0.88, 0.45); cg = lerp(r.gLow[1], 0.84, 0.45); cb = lerp(r.gLow[2], 0.68, 0.45); }
+          } else if (h > 9.5) {
+            const u = clamp((h - 9.5) / 8.5, 0, 1);
+            cr = lerp(r.gHigh[0], r.gPeak[0], u); cg = lerp(r.gHigh[1], r.gPeak[1], u); cb = lerp(r.gHigh[2], r.gPeak[2], u);
+          } else if (h > 3.6) {
+            const u = clamp((h - 3.6) / 5.9, 0, 1);
+            cr = lerp(r.gBase[0], r.gHigh[0], u); cg = lerp(r.gBase[1], r.gHigh[1], u); cb = lerp(r.gBase[2], r.gHigh[2], u);
+          } else {
+            const u = clamp((h - 0.25) / 3.35, 0, 1);
+            cr = lerp(r.gLow[0], r.gBase[0], u); cg = lerp(r.gLow[1], r.gBase[1], u); cb = lerp(r.gLow[2], r.gBase[2], u);
+          }
+          col.setXYZ(i, cr, cg, cb);
+        }
+        pos.needsUpdate = true; col.needsUpdate = true; uv.needsUpdate = true;
+        geo.computeVertexNormals();
+      },
+
+      // --- RICH BIOME-SPECIFIC 3D LANDMARKS: TREES, ROCKS, OLD BUILDINGS & HAZARDS ---
+      buildPropMesh(kind, realmIdx, rngP) {
+        const r = REALMS[realmIdx];
+        const g = new THREE.Group();
+        const std = (hex, m = 0.25, rg = 0.68, em = 0) => new THREE.MeshStandardMaterial({
+          color: hex, metalness: m, roughness: rg, emissive: em, emissiveIntensity: em ? 0.65 : 0, envMap: this.envMap, flatShading: true
+        });
+        const sc = 0.85 + rngP() * 0.45;
+
+        if (kind === 'tree') {
+          if (realmIdx === 0) {
+            // Bramble Forest: Gnarled Ancient Canopy Tree with moss & firefly glow
+            const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.65 * sc, 1.25 * sc, 6.5 * sc, 7), std(0x4a301a, 0.08, 0.88)); tr.position.y = 3.25 * sc; g.add(tr);
+            const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(3.8 * sc, 0), std(r.treeCol, 0.1, 0.72)); c1.scale.set(1.2, 0.72, 1.2); c1.position.y = 6.8 * sc; g.add(c1);
+            const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.7 * sc, 0), std(r.treeHi, 0.1, 0.68)); c2.position.set(1.0 * sc, 8.8 * sc, -0.6 * sc); g.add(c2);
+          } else if (realmIdx === 1) {
+            // Savanna: Iconic Wide-Crown Acacia Tree
+            const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.45 * sc, 0.8 * sc, 6.2 * sc, 6), std(0x5c3e22, 0.1, 0.88)); tr.position.y = 3.1 * sc; g.add(tr);
+            const cr = new THREE.Mesh(new THREE.CylinderGeometry(5.2 * sc, 2.2 * sc, 1.8 * sc, 8), std(r.treeCol, 0.1, 0.74)); cr.position.y = 6.5 * sc; g.add(cr);
+            const cr2 = new THREE.Mesh(new THREE.CylinderGeometry(3.4 * sc, 1.4 * sc, 1.2 * sc, 7), std(r.treeHi, 0.1, 0.72)); cr2.position.set(1.5 * sc, 7.6 * sc, 0.6 * sc); g.add(cr2);
+          } else if (realmIdx === 2 || realmIdx === 4) {
+            // Highland / Sky-Sea: Layered Conifer / Cloud-Pine
+            const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.4 * sc, 0.7 * sc, 3.2 * sc, 6), std(0x4a3525, 0.1, 0.86)); tr.position.y = 1.6 * sc; g.add(tr);
+            const l1 = new THREE.Mesh(new THREE.ConeGeometry(3.1 * sc, 5.2 * sc, 7), std(r.treeCol, 0.12, 0.72)); l1.position.y = 4.6 * sc; g.add(l1);
+            const l2 = new THREE.Mesh(new THREE.ConeGeometry(2.2 * sc, 4.4 * sc, 7), std(r.treeHi, 0.14, 0.66)); l2.position.y = 7.6 * sc; g.add(l2);
+          } else if (realmIdx === 3) {
+            // Caldera: Charred Basalt Spire & Glowing Magma Crack
+            const sp = new THREE.Mesh(new THREE.ConeGeometry(1.9 * sc, 9.2 * sc, 6), std(0x27272a, 0.55, 0.52, 0x551100)); sp.position.y = 4.6 * sc; g.add(sp);
+            const gl = ThreeD.makeGlowSprite(this.tex.gold, 5.5 * sc, 0xff4500, 0.62); gl.position.y = 8.4 * sc; g.add(gl);
+          } else if (realmIdx === 5) {
+            // Solar Zenith: Tall Golden Cypress Tree
+            const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.35 * sc, 0.6 * sc, 2.4 * sc, 6), std(0x5c3e18)); tr.position.y = 1.2 * sc; g.add(tr);
+            const cy = new THREE.Mesh(new THREE.ConeGeometry(1.8 * sc, 8.2 * sc, 7), std(r.treeHi, 0.25, 0.55)); cy.position.y = 5.8 * sc; g.add(cy);
+          } else if (realmIdx === 6) {
+            // Tidal Atoll: Leaning Tropical Palm Tree
+            const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.35 * sc, 0.65 * sc, 7.2 * sc, 6), std(0x7c4d25)); tr.position.y = 3.5 * sc; tr.rotation.z = 0.22; g.add(tr);
+            for (let f = 0; f < 5; f++) {
+              const a = (f / 5) * TWO_PI;
+              const fr = new THREE.Mesh(new THREE.BoxGeometry(3.4 * sc, 0.25, 1.0 * sc), std(r.treeHi, 0.1, 0.7));
+              fr.position.set(-0.9 * sc + Math.cos(a) * 1.8 * sc, 6.9 * sc, Math.sin(a) * 1.8 * sc); fr.rotation.y = -a; fr.rotation.z = -0.35; g.add(fr);
+            }
+          } else {
+            // Abyssal Trench: Glowing Bioluminescent Giant Coral / Kelp Stalks
+            const st = new THREE.Mesh(new THREE.CylinderGeometry(0.55 * sc, 1.1 * sc, 7.6 * sc, 7), std(r.treeCol, 0.4, 0.35, 0x4c1d95)); st.position.y = 3.8 * sc; g.add(st);
+            const cap = new THREE.Mesh(new THREE.SphereGeometry(2.6 * sc, 10, 8, 0, TWO_PI, 0, Math.PI * 0.55), std(r.treeHi, 0.5, 0.2, 0x00aacc)); cap.position.y = 7.4 * sc; g.add(cap);
+            const gl = ThreeD.makeGlowSprite(this.tex.cyan, 8.5 * sc, 0x00f0ff, 0.60); gl.position.y = 8.4 * sc; g.add(gl);
+          }
+          const sh = new THREE.Mesh(this.geo.shadow, this.mats.shadow); sh.scale.setScalar(3.8 * sc); sh.position.set(1.0, 0.18, 1.0); g.add(sh);
+          return { mesh: g, r: 2.6 * sc, h: 9.2 * sc };
+        }
+
+        if (kind === 'rock') {
+          // Multi-Facet Sculpted Boulder Cluster (changes colour & crystal glow per realm!)
+          const rMat = std(r.rockCol, realmIdx === 7 ? 0.78 : 0.28, realmIdx === 7 ? 0.18 : 0.75, realmIdx === 7 ? 0x3b0764 : 0);
+          const b1 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.8 * sc, 0), rMat); b1.scale.set(1.25, 0.85, 1.05); b1.position.y = 1.6 * sc; b1.rotation.set(rngP(), rngP(), rngP()); g.add(b1);
+          const b2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.7 * sc, 0), rMat); b2.position.set(2.1 * sc, 1.0 * sc, 1.1 * sc); g.add(b2);
+          if (realmIdx === 0 || realmIdx === 6) {
+            // Mossy cap on forest/atoll boulders
+            const moss = new THREE.Mesh(new THREE.DodecahedronGeometry(1.9 * sc, 0), std(r.treeCol, 0.1, 0.8)); moss.scale.set(1.1, 0.45, 1.0); moss.position.set(0, 2.8 * sc, 0); g.add(moss);
+          }
+          const sh = new THREE.Mesh(this.geo.shadow, this.mats.shadow); sh.scale.setScalar(3.6 * sc); sh.position.set(0.9, 0.16, 0.9); g.add(sh);
+          return { mesh: g, r: 3.1 * sc, h: 3.6 * sc };
+        }
+
+        // OLD BUILDINGS, RUINS, CHAPELS, PAGODAS, CASTLES, TEMPLES & LIGHTHOUSES!
+        const wMat = std(r.bldgCol, 0.25, 0.68);
+        const rfMat = std(r.roofCol, 0.42, 0.48, realmIdx === 3 ? 0x550000 : (realmIdx === 7 ? 0x006688 : 0));
+        if (realmIdx === 0) {
+          // BRAMBLE FOREST: Old Mossy Stone Forest Chapel / Abandoned Cottage with Broken Pitched Roof & Glowing Window!
+          const walls = new THREE.Mesh(new THREE.BoxGeometry(7.2, 4.6, 5.6), wMat); walls.position.y = 2.3; g.add(walls);
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(5.6, 3.4, 4), rfMat); roof.rotation.y = Math.PI * 0.25; roof.position.y = 6.2; g.add(roof);
+          const tower = new THREE.Mesh(new THREE.BoxGeometry(2.6, 8.2, 2.6), wMat); tower.position.set(-2.8, 4.1, -1.6); g.add(tower);
+          const spire = new THREE.Mesh(new THREE.ConeGeometry(2.1, 3.0, 4), rfMat); spire.rotation.y = Math.PI * 0.25; spire.position.set(-2.8, 9.6, -1.6); g.add(spire);
+          const door = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.6, 0.3), new THREE.MeshBasicMaterial({ color: 0xfde047 })); door.position.set(0.6, 1.3, 2.85); g.add(door);
+          const gl = ThreeD.makeGlowSprite(this.tex.gold, 7.2, 0xfde047, 0.52); gl.position.set(0.6, 2.0, 3.4); g.add(gl);
+        } else if (realmIdx === 1 || realmIdx === 5) {
+          // SAVANNA / SOLAR ZENITH: Ancient Sandstone Colonnade Temple & Golden Dome
+          const base = new THREE.Mesh(new THREE.BoxGeometry(9.0, 1.4, 7.6), wMat); base.position.y = 0.7; g.add(base);
+          for (const [cx, cz] of [[-3.4,-2.6],[3.4,-2.6],[-3.4,2.6],[3.4,2.6]]) {
+            const col = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.68, 6.2, 8), wMat); col.position.set(cx, 4.2, cz); g.add(col);
+          }
+          const roof = new THREE.Mesh(new THREE.BoxGeometry(9.4, 1.1, 8.0), rfMat); roof.position.y = 7.6; g.add(roof);
+          const dome = new THREE.Mesh(new THREE.SphereGeometry(2.8, 12, 8, 0, TWO_PI, 0, Math.PI * 0.55), rfMat); dome.position.y = 8.1; g.add(dome);
+        } else if (realmIdx === 2) {
+          // STORM SPIRE: Ruined Highland Stone Castle Keep with Battlements
+          const keep = new THREE.Mesh(new THREE.BoxGeometry(7.6, 8.4, 7.6), wMat); keep.position.y = 4.2; g.add(keep);
+          for (const [cx, cz] of [[-3.6,-3.6],[3.6,-3.6],[-3.6,3.6],[3.6,3.6]]) {
+            const tur = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.6, 10.2, 8), rfMat); tur.position.set(cx, 5.1, cz); g.add(tur);
+          }
+          const win = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 7.8), new THREE.MeshBasicMaterial({ color: 0x38bdf8 })); win.position.y = 5.4; g.add(win);
+        } else if (realmIdx === 3) {
+          // CINDER CALDERA: Ruined Obsidian Forge Tower with Molten Core
+          const body = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4.4, 8.5, 6), wMat); body.position.y = 4.25; g.add(body);
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(3.8, 0.45, 8, 18), new THREE.MeshBasicMaterial({ color: 0xff5500 })); ring.rotation.x = Math.PI / 2; ring.position.y = 6.2; g.add(ring);
+          const gl = ThreeD.makeGlowSprite(this.tex.gold, 10, 0xff4500, 0.72); gl.position.y = 9.0; g.add(gl);
+        } else if (realmIdx === 4) {
+          // CELESTIAL SKY-SEA: Tiered Eastern Pagoda Pavilion
+          const s1 = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.6, 6.8), wMat); s1.position.y = 1.8; g.add(s1);
+          const r1 = new THREE.Mesh(new THREE.ConeGeometry(6.2, 2.0, 4), rfMat); r1.rotation.y = Math.PI * 0.25; r1.position.y = 4.4; g.add(r1);
+          const s2 = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.2, 4.4), wMat); s2.position.y = 6.4; g.add(s2);
+          const r2 = new THREE.Mesh(new THREE.ConeGeometry(4.4, 2.2, 4), rfMat); r2.rotation.y = Math.PI * 0.25; r2.position.y = 8.8; g.add(r2);
+        } else if (realmIdx === 6) {
+          // TIDAL ATOLL: Coastal Stone Lighthouse Tower + Beacon
+          const twr = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 3.0, 10.6, 10), wMat); twr.position.y = 5.3; g.add(twr);
+          const band = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.6, 2.2, 10), rfMat); band.position.y = 5.6; g.add(band);
+          const lamp = ThreeD.makeGlowSprite(this.tex.gold, 9.5, 0xfef08a, 0.85); lamp.position.y = 11.2; g.add(lamp);
+        } else {
+          // ABYSSAL TRENCH: Sunken Atlantean Stone Pillars & Floating Rune Obelisk
+          const ob = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.6, 10.5, 6), wMat); ob.position.y = 5.25; g.add(ob);
+          const rngM = new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.3, 8, 22), new THREE.MeshBasicMaterial({ color: 0x00f0ff })); rngM.rotation.x = Math.PI / 2; rngM.position.y = 7.4; g.add(rngM);
+          const gl = ThreeD.makeGlowSprite(this.tex.cyan, 9.5, 0x00f0ff, 0.72); gl.position.y = 10.8; g.add(gl);
+        }
+        const sh = new THREE.Mesh(this.geo.shadow, this.mats.shadow); sh.scale.setScalar(6.2); sh.position.set(1.6, 0.18, 1.6); g.add(sh);
+        return { mesh: g, r: 4.8, h: 10.6 };
+      },
+
+      buildHazardMesh(kind, realmIdx) {
+        const r = REALMS[realmIdx];
+        const g = new THREE.Group();
+        if (kind === 'torii') {
+          // Glowing Forest Torii Warp Gate!
+          const pMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x660818, emissiveIntensity: 0.55, metalness: 0.4, roughness: 0.4 });
+          for (const sx of [-4.2, 4.2]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.65, 9.2, 8), pMat); p.position.set(sx, 4.6, 0); g.add(p); }
+          const top = new THREE.Mesh(new THREE.BoxGeometry(11.6, 1.0, 1.4), pMat); top.position.y = 9.0; g.add(top);
+          const mid = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.65, 1.0), pMat); mid.position.y = 7.2; g.add(mid);
+          const portal = new THREE.Mesh(new THREE.RingGeometry(2.2, 3.6, 24), new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.75, depthWrite: false }));
+          portal.position.y = 4.2; g.add(portal); g.userData.spin = portal;
+          g.add(ThreeD.makeGlowSprite(this.tex.rose, 14, 0xec4899, 0.62));
+        } else if (kind === 'pylon' || kind === 'monolith') {
+          const col = kind === 'pylon' ? 0xfacc15 : hexNum(r.accent);
+          const ob = new THREE.Mesh(new THREE.OctahedronGeometry(3.8, 0), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.45, metalness: 0.82, roughness: 0.18, flatShading: true }));
+          ob.scale.set(0.85, 2.2, 0.85); ob.position.y = 5.4; g.add(ob); g.userData.spin = ob;
+          const rg = new THREE.Mesh(this.geo.ring, new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.55, depthWrite: false }));
+          rg.scale.setScalar(8.5); rg.position.y = 0.6; g.add(rg);
+        } else {
+          // Ring Zone Marker (Vortex / Thermal / Solar Flare / Jetstream / Dust Gust)
+          const col = hexNum(r.accent);
+          const rg = new THREE.Mesh(this.geo.ring, new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.55, depthWrite: false }));
+          rg.scale.setScalar(14); rg.position.y = 0.65; g.add(rg); g.userData.spin = rg;
+          const rg2 = new THREE.Mesh(this.geo.ring, new THREE.MeshBasicMaterial({ color: hexNum(r.sec), side: THREE.DoubleSide, transparent: true, opacity: 0.42, depthWrite: false }));
+          rg2.scale.setScalar(9.5); rg2.position.y = 0.85; g.add(rg2);
+          const gl = ThreeD.makeGlowSprite(this.tex.gold, 16, col, 0.50); gl.position.y = 2.6; g.add(gl);
+        }
+        this.scene.add(g);
+        return g;
+      },
+
+      populateRealm(realmIdx, rngW) {
+        for (const p of worldProps) if (p.mesh) this.scene.remove(p.mesh);
+        for (const h of hazards) if (h.mesh) this.scene.remove(h.mesh);
+        worldProps.length = 0; hazards.length = 0; lakes.length = 0;
+
+        const scCfg = ARENA_SCALES[Settings.arenaSize] || ARENA_SCALES.massive;
+        const r = REALMS[realmIdx];
+
+        // 1. Carve Scenic 3D Lakes (avoiding center spawn clearing)
+        for (let i = 0; i < scCfg.lakes; i++) {
+          const a = (i / scCfg.lakes) * TWO_PI + rngW() * 0.6;
+          const dist = Math.min(WORLD_W, WORLD_H) * (0.28 + rngW() * 0.16);
+          const lx = wrapVal(WORLD_W * 0.5 + Math.cos(a) * dist, WORLD_W);
+          const lz = wrapVal(WORLD_H * 0.5 + Math.sin(a) * dist, WORLD_H);
+          lakes.push({ x: lx, z: lz, r: 28 + rngW() * 18 });
+        }
+
+        // 2. Scatter Rich Biome-Specific 3D Trees, Boulders & Old Buildings!
+        for (let i = 0; i < scCfg.props; i++) {
+          const wx = rngW() * WORLD_W, wz = rngW() * WORLD_H;
+          // Keep lakes & initial center spawn ring unobstructed
+          if (this.getTerrainHeight(wx, wz, realmIdx) < 0.35) continue;
+          if (Math.hypot(wdx(WORLD_W * 0.5, wx), wdz(WORLD_H * 0.5, wz)) < 46) continue;
+          let tooClose = false;
+          for (let j = 0; j < worldProps.length; j++) {
+            if (Math.hypot(wdx(worldProps[j].x, wx), wdz(worldProps[j].z, wz)) < 18) { tooClose = true; break; }
+          }
+          if (tooClose) continue;
+
+          const roll = rngW();
+          const kind = roll < 0.52 ? 'tree' : (roll < 0.82 ? 'rock' : 'building');
+          const built = this.buildPropMesh(kind, realmIdx, rngW);
+          this.scene.add(built.mesh);
+          worldProps.push({
+            kind, x: wx, z: wz, y: this.getTerrainHeight(wx, wz, realmIdx),
+            r: built.r, h: built.h, mesh: built.mesh, solid: true
+          });
+        }
+
+        // 3. Spawn Interactive Realm Hazards (Torii Portals, Pylons, Vortexes, Thermal Plumes, Monoliths!)
+        for (let i = 0; i < scCfg.hazards; i++) {
+          const a = (i / scCfg.hazards) * TWO_PI + 0.35;
+          const dist = Math.min(WORLD_W, WORLD_H) * (0.22 + (i % 2) * 0.16);
+          const hx = wrapVal(WORLD_W * 0.5 + Math.cos(a) * dist, WORLD_W);
+          const hz = wrapVal(WORLD_H * 0.5 + Math.sin(a) * dist, WORLD_H);
+          const hy = Math.max(-0.6, this.getTerrainHeight(hx, hz, realmIdx));
+          const mesh = this.buildHazardMesh(r.hazard, realmIdx);
+          hazards.push({
+            kind: r.hazard, x: hx, z: hz, y: hy,
+            r: (r.hazard === 'monolith' || r.hazard === 'pylon') ? 5.0 : (r.hazard === 'torii' ? 6.5 : 17.5),
+            ang: rngW() * TWO_PI, phase: rngW() * TWO_PI,
+            pairIdx: (i % 2 === 0) ? Math.min(scCfg.hazards - 1, i + 1) : Math.max(0, i - 1),
+            pulseCd: 1.5 + rngW() * 2.5,
+            mesh
+          });
+        }
+
+        this.applyRealmVisuals(realmIdx);
+      },
+
+      syncPropsAndHazards(camX, camZ, dt) {
+        for (let i = 0; i < worldProps.length; i++) {
+          const p = worldProps[i];
+          const rx = wdx(camX, p.x), rz = wdz(camZ, p.z);
+          const vis = Math.abs(rx) < 285 && Math.abs(rz) < 285;
+          p.mesh.visible = vis;
+          if (vis) p.mesh.position.set(rx, p.y - 0.15, rz);
+        }
+        for (let i = 0; i < hazards.length; i++) {
+          const hz = hazards[i];
+          const rx = wdx(camX, hz.x), rz = wdz(camZ, hz.z);
+          const vis = Math.abs(rx) < 285 && Math.abs(rz) < 285;
+          hz.mesh.visible = vis;
+          if (vis) {
+            hz.mesh.position.set(rx, hz.y, rz);
+            if (hz.mesh.userData.spin) hz.mesh.userData.spin.rotation.z += dt * 1.6;
+          }
+        }
+      }
+    };
+
+    // =========================================================================
+    // 5. 3D ENTITY POOLS (PREY, PICKUPS, BOLTS, 8 UNIQUE 3D WORLD POWERS)
+    // =========================================================================
+    const preyList = [];
+    const pickupList = [];
+    const boltList = [];
+    const powerFxList = [];
+    const floats = [];
+
+    function spawnFloat(x, y, z, text, colour, rot180) {
+      if (floats.length >= 26) floats.shift();
+      floats.push({ x: wrapVal(x, WORLD_W), y, z: wrapVal(z, WORLD_H), text, colour: colour || '#facc15', rot180: !!rot180, life: 1.25, maxLife: 1.25 });
+    }
+
+    function spawnPrey3D(x, z, golden, rngP) {
+      if (preyList.length >= 96) return;
+      const r = REALMS[State.realmIdx];
+      const col = golden ? 0xfacc15 : hexNum(r.sec);
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(World3D.geo.octa, new THREE.MeshBasicMaterial({ color: col }));
+      body.scale.set(0.9, 0.55, 1.5); g.add(body);
+      const wing = new THREE.Mesh(World3D.geo.box, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      wing.scale.set(2.8, 0.14, 0.75); g.add(wing); g.userData.wing = wing;
+      g.add(ThreeD.makeGlowSprite(World3D.tex.gold, golden ? 6.5 : 4.2, col, golden ? 0.80 : 0.48));
+      World3D.scene.add(g);
+      const a = rngP() * TWO_PI, spd = 16 + rngP() * 14;
+      preyList.push({
+        x: wrapVal(x, WORLD_W), z: wrapVal(z, WORLD_H),
+        vx: Math.cos(a) * spd, vz: Math.sin(a) * spd,
+        phase: rngP() * TWO_PI, golden: !!golden, mesh: g
+      });
+    }
+
+    // Pickup kinds: 0=Power Orb, 1=Aether Shard, 2=Wisp Egg, 3=Spirit XP Shard, 4=Astral Clash Orb
+    const PICKUP_COLS = [0xfacc15, 0x00f0ff, 0xe879f9, 0x34d399, 0xffffff];
+    function spawnPickup3D(x, z, kind, vx, vz, life) {
+      if (pickupList.length >= 44) return;
+      const col = PICKUP_COLS[kind] || 0xfacc15;
+      const g = new THREE.Group();
+      const sc = kind === 4 ? 2.4 : (kind === 3 ? 0.95 : 1.35);
+      const core = new THREE.Mesh(World3D.geo.octa, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      core.scale.setScalar(sc); g.add(core);
+      const rg = new THREE.Mesh(new THREE.TorusGeometry(sc * 1.45, 0.20, 8, 18), new THREE.MeshBasicMaterial({ color: col }));
+      rg.rotation.x = Math.PI / 2; g.add(rg);
+      g.add(ThreeD.makeGlowSprite(World3D.tex.gold, sc * 5.2, col, 0.75));
+      World3D.scene.add(g);
+      pickupList.push({
+        x: wrapVal(x, WORLD_W), z: wrapVal(z, WORLD_H),
+        vx: vx || 0, vz: vz || 0, kind, life: life || 20, phase: Math.random() * TWO_PI, mesh: g
+      });
+    }
+
+    function spawnBolt3D(ownerSlot, x, y, z, ang, speed, life, dmg, style, curve, priHex, secHex) {
+      if (boltList.length >= 130) return;
+      const g = new THREE.Group();
+      const col = style === 2 ? secHex : priHex;
+      if (style === 2 || style === 4) {
+        const rg = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.35, 6, 14), new THREE.MeshBasicMaterial({ color: col }));
+        rg.rotation.x = Math.PI / 2; g.add(rg);
+      } else if (style === 5) {
+        const sp = new THREE.Mesh(World3D.geo.sphere, new THREE.MeshBasicMaterial({ color: secHex }));
+        sp.scale.setScalar(1.35); g.add(sp);
+      } else {
+        const bx = new THREE.Mesh(World3D.geo.box, new THREE.MeshBasicMaterial({ color: col }));
+        bx.scale.set(0.65, 0.55, 2.8); g.add(bx);
+      }
+      g.add(ThreeD.makeGlowSprite(World3D.tex.cyan, style === 5 ? 6.8 : 4.5, col, 0.78));
+      World3D.scene.add(g);
+      boltList.push({
+        owner: ownerSlot, x: wrapVal(x, WORLD_W), y, z: wrapVal(z, WORLD_H),
+        vx: Math.cos(ang) * speed, vz: Math.sin(ang) * speed,
+        ang, curve: curve || 0, life, maxLife: life, dmg, style: style || 0, priHex, secHex, mesh: g
+      });
+    }
+
+    // Build Bespoke 3D Mesh for Each of the 8 Species-Unique World-Space Powers!
+    function spawnPowerFx3D(ownerSlot, kind, tier, x, y, z, vx, vz, ang, life, sc, priHex, secHex) {
+      if (powerFxList.length >= 28) return;
+      const g = new THREE.Group();
+      const mPri = new THREE.MeshBasicMaterial({ color: priHex, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+      const mSec = new THREE.MeshBasicMaterial({ color: secHex, transparent: true, opacity: 0.90, side: THREE.DoubleSide, depthWrite: false });
+      const mCore = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false });
+
+      if (kind === 0) {
+        // SOLAR PANTHER: Blazing Phantom Pounce Chevron + Claw Arcs
+        const ch = new THREE.Mesh(new THREE.ConeGeometry(4.5 * sc, 9.5 * sc, 4), mSec);
+        ch.rotation.x = Math.PI / 2; g.add(ch);
+        g.add(ThreeD.makeGlowSprite(World3D.tex.gold, 18 * sc, priHex, 0.82));
+      } else if (kind === 1) {
+        // PLUMED RAPTOR: Spinning 3D Cyclone Tornado Funnel!
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(7.2 * sc, 15 * sc, 12, 1, true), new THREE.MeshBasicMaterial({ color: priHex, wireframe: true, transparent: true, opacity: 0.72 }));
+        cone.rotation.x = Math.PI; cone.position.y = 7.5 * sc; g.add(cone);
+        const r1 = new THREE.Mesh(new THREE.TorusGeometry(6.5 * sc, 0.35, 6, 20), mSec); r1.rotation.x = Math.PI / 2; r1.position.y = 9 * sc; g.add(r1);
+        g.add(ThreeD.makeGlowSprite(World3D.tex.cyan, 18 * sc, priHex, 0.72));
+      } else if (kind === 2) {
+        // OBSIDIAN DRAGON: Erupting 3D Volcanic Lava Crater!
+        const dsk = new THREE.Mesh(new THREE.CircleGeometry((9 + tier * 1.6) * sc, 18), mPri);
+        dsk.rotation.x = -Math.PI / 2; dsk.position.y = 0.5; g.add(dsk);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry((9 + tier * 1.6) * sc, 0.55, 8, 22), mSec);
+        rim.rotation.x = Math.PI / 2; rim.position.y = 0.8; g.add(rim);
+        g.add(ThreeD.makeGlowSprite(World3D.tex.gold, 22 * sc, 0xff4500, 0.82));
+      } else if (kind === 3) {
+        // NINE-TAILED KITSUNE: Rotating 3D Shrine Star-Mandala!
+        const r1 = new THREE.Mesh(new THREE.TorusGeometry((9.5 + tier * 1.6) * sc, 0.40, 8, 24), mPri); r1.rotation.x = Math.PI / 2; g.add(r1);
+        const r2 = new THREE.Mesh(new THREE.TorusGeometry((6.2 + tier * 1.0) * sc, 0.35, 6, 5), mSec); r2.rotation.x = Math.PI / 2; g.add(r2);
+        g.add(ThreeD.makeGlowSprite(World3D.tex.rose, 20 * sc, priHex, 0.82));
+      } else if (kind === 4) {
+        // AZURE LONG: Surging Celestial Dragon-Pearl!
+        const orb = new THREE.Mesh(World3D.geo.sphere, mCore); orb.scale.setScalar((3.4 + tier * 0.5) * sc); g.add(orb);
+        const r1 = new THREE.Mesh(new THREE.TorusGeometry((5.8 + tier * 0.8) * sc, 0.32, 8, 20), mSec); r1.rotation.x = Math.PI / 2; g.add(r1);
+        g.add(ThreeD.makeGlowSprite(World3D.tex.cyan, 20 * sc, priHex, 0.88));
+      } else if (kind === 5) {
+        // CROWNED PHOENIX: Colossal Soaring 3D Spectral Firebird Avatar!
+        const w = new THREE.Mesh(new THREE.BoxGeometry((22 + tier * 3) * sc, 0.6, 5.2 * sc), mSec); g.add(w);
+        const b = new THREE.Mesh(new THREE.ConeGeometry(3.2 * sc, 13 * sc, 5), mPri); b.rotation.x = Math.PI / 2; g.add(b);
+        g.add(ThreeD.makeGlowSprite(World3D.tex.gold, 26 * sc, priHex, 0.88));
+      } else if (kind === 6) {
+        // QUETZALCOATL: Spinning 3D Aztec Sun-Calendar Wheel!
+        const r1 = new THREE.Mesh(new THREE.TorusGeometry((9.2 + tier * 1.6) * sc, 0.65, 8, 16), mSec); r1.rotation.x = Math.PI / 2; g.add(r1);
+        const r2 = new THREE.Mesh(new THREE.TorusGeometry((5.4 + tier) * sc, 0.45, 8, 12), mPri); r2.rotation.x = Math.PI / 2; g.add(r2);
+        g.add(ThreeD.makeGlowSprite(World3D.tex.green, 20 * sc, secHex, 0.82));
+      } else {
+        // ASTRAL KRAKEN: Void Singularity Black Hole!
+        const core = new THREE.Mesh(World3D.geo.sphere, new THREE.MeshBasicMaterial({ color: 0x050210 })); core.scale.setScalar((4.6 + tier * 0.6) * sc); g.add(core);
+        const r1 = new THREE.Mesh(new THREE.TorusGeometry((9.5 + tier * 1.8) * sc, 0.45, 8, 24), mPri); r1.rotation.x = Math.PI / 2; g.add(r1);
+        const r2 = new THREE.Mesh(new THREE.TorusGeometry((6.8 + tier * 1.2) * sc, 0.35, 8, 24), mSec); r2.rotation.x = Math.PI * 0.35; g.add(r2);
+        g.add(ThreeD.makeGlowSprite(World3D.tex.purple, 26 * sc, priHex, 0.88));
+      }
+      World3D.scene.add(g);
+      powerFxList.push({
+        owner: ownerSlot, kind, tier, x: wrapVal(x, WORLD_W), y, z: wrapVal(z, WORLD_H),
+        vx, vz, ang, life, maxLife: life, scale: sc, aux: 0, hitCd: 0, priHex, secHex, mesh: g
+      });
+    }
+
+    // =========================================================================
+    // 6. 3D ARTICULATED MYTHIC BEAST RIG (ALL 8 BEASTS CLIMBING 3D HILLS!)
+    // =========================================================================
+    const MAX_SEGS = 22;
+    class ArenaBeast3D {
+      constructor(slotIdx, spec, seatColour, rot180) {
+        this.slot = slotIdx;
+        this.colour = seatColour;
+        this.priHex = hexNum(seatColour);
+        this.secHex = hexNum(spec.secondary);
+        this.rot180 = !!rot180;
+        this.mode = 'ai';
+        this.spec = Object.assign({}, spec);
+        this.alive = true;
+        this.lives = 1;
+        this.respawnTimer = 0;
+        this.spawnShield = 0;
+
+        this.x = 0; this.y = 2; this.z = 0;
+        this.vx = 0; this.vz = 0;
+        this.kx = 0; this.kz = 0;
+        this.angle = 0;
+        this.phase = slotIdx * 1.4;
+
+        this.tier = 1;
+        this.growth = 0;
+        this.maxHp = spec.maxHp || 115;
+        this.hp = this.maxHp;
+        this.powerLv = 1;
+        this.powerCharge = 0.30;
+        this.score = 0; this.kills = 0; this.eaten = 0;
+        this.hitFlash = 0; this.biteCd = 0; this.atkCd = 0; this.portalCd = 0; this.chillTimer = 0;
+        this.inWater = false; this.waterSplashCd = 0;
+
+        this.comboCount = 0; this.comboTimer = 0; this.lastMoveKind = '';
+        this.atkBag = [0,1,2,3,4,5,6,7]; this.atkBagIdx = 8;
+
+        this.biteTimer = 0; this.attackTimer = 0; this.attackType = 0;
+        this.powerChargeTimer = 0; this.powerReleaseTimer = 0; this.pounceEchoTimer = 0;
+
+        this.wisps = [];
+        this.segX = new Float32Array(MAX_SEGS);
+        this.segY = new Float32Array(MAX_SEGS);
+        this.segZ = new Float32Array(MAX_SEGS);
+        this.segAng = new Float32Array(MAX_SEGS);
+        this.aiState = { wanderAng: slotIdx * 1.5 };
+
+        this.buildMesh3D();
+      }
+
+      getEffectiveScale() { return clamp(this.spec.scale * (0.80 + (this.tier - 1) * 0.09), 0.72, 1.32); }
+      getSegmentCount() { return clamp(Math.max(8, this.spec.segments - 4) + (this.tier - 1) * 2, 8, MAX_SEGS); }
+      getChargeDuration() { return clamp(5.8 - (this.tier - 1) * 0.30 - (this.powerLv - 1) * 0.25, 3.0, 6.0); }
+
+      buildMesh3D() {
+        const root = new THREE.Group();
+        const priMat = new THREE.MeshStandardMaterial({ color: this.priHex, emissive: this.priHex, emissiveIntensity: 0.32, metalness: 0.62, roughness: 0.28, envMap: World3D.envMap, flatShading: true });
+        const secMat = new THREE.MeshStandardMaterial({ color: this.secHex, emissive: this.secHex, emissiveIntensity: 0.42, metalness: 0.72, roughness: 0.22, envMap: World3D.envMap, flatShading: true });
+        const darkMat = new THREE.MeshStandardMaterial({ color: 0x161f33, metalness: 0.65, roughness: 0.38, flatShading: true });
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const id = this.spec.id;
+
+        // 1. Sculpted 3D Head Group (+Z = forward along local rotation!)
+        const head = new THREE.Group();
+        if (id === 'astral_kraken') {
+          const mantle = new THREE.Mesh(new THREE.SphereGeometry(2.6, 12, 10), priMat);
+          mantle.scale.set(1.0, 0.85, 1.45); head.add(mantle);
+          for (const sx of [-1.2, 1.2]) { const eye = new THREE.Mesh(World3D.geo.sphere, secMat); eye.scale.setScalar(0.55); eye.position.set(sx, 0.4, 2.2); head.add(eye); }
+        } else {
+          const skull = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.7, 3.0), priMat); head.add(skull);
+          const snout = new THREE.Mesh(new THREE.ConeGeometry(1.3, 2.8, 5), secMat);
+          snout.rotation.x = Math.PI / 2; snout.position.set(0, -0.1, 2.6); head.add(snout);
+          const jaw = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.55, 2.4), darkMat);
+          jaw.position.set(0, -0.85, 1.6); head.add(jaw); head.userData.jaw = jaw;
+          for (const sx of [-0.95, 0.95]) {
+            const eye = new THREE.Mesh(World3D.geo.sphere, eyeMat); eye.scale.setScalar(0.36); eye.position.set(sx, 0.45, 1.35); head.add(eye);
+            if (id === 'solar_panther' || id === 'nine_tailed_kitsune') {
+              const ear = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.2, 4), priMat);
+              ear.position.set(sx * 1.15, 1.4, -0.5); ear.rotation.z = -sx * 0.32; head.add(ear);
+            }
+          }
+        }
+        // Evolving MK-II+ Horns / Crest + MK-V Sovereign Halo!
+        const horns = new THREE.Group();
+        for (const sx of [-1, 1]) {
+          const h = new THREE.Mesh(new THREE.ConeGeometry(0.35, 3.4, 5), secMat);
+          h.position.set(sx * 1.1, 1.4, -1.4); h.rotation.x = -0.85; h.rotation.z = -sx * 0.35; horns.add(h);
+        }
+        horns.visible = false; head.add(horns); head.userData.horns = horns;
+
+        const halo = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.18, 8, 22), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+        halo.rotation.x = Math.PI / 2; halo.position.y = 2.6; halo.visible = false; head.add(halo); head.userData.halo = halo;
+
+        head.add(ThreeD.makeGlowSprite(World3D.tex.cyan, 8.2, this.priHex, 0.55));
+        root.add(head);
+
+        // 2. Articulated 3D Spine Segments (individually positioned along hills!)
+        const segMeshes = [];
+        const limbMeshes = [];
+        const wingMeshes = [];
+        const tailFanMeshes = [];
+
+        for (let i = 0; i < MAX_SEGS; i++) {
+          const t = i / (MAX_SEGS - 1);
+          const rad = Math.max(0.55, (1.85 - t * 1.25) * this.spec.bodyWidth);
+          const seg = new THREE.Group();
+          const body = new THREE.Mesh(new THREE.DodecahedronGeometry(rad, 0), i % 3 === 0 ? secMat : priMat);
+          body.scale.set(1.05, 0.85, 1.25);
+          seg.add(body);
+          // Dorsal ridge crest / plume on alternating vertebrae
+          if (i > 0 && i < MAX_SEGS - 2 && i % 2 === 0) {
+            const fin = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.45, rad * 1.75, 4), secMat);
+            fin.position.y = rad * 1.1; fin.rotation.x = -0.35; seg.add(fin);
+          }
+
+          // Attach Species-Specific 3D Limbs / Wings / Tails!
+          if ((id === 'solar_panther' || id === 'nine_tailed_kitsune' || id === 'obsidian_dragon') && (i === 2 || i === 6)) {
+            for (const s of [-1, 1]) {
+              const leg = new THREE.Mesh(new THREE.BoxGeometry(0.65, 2.8, 0.85), darkMat);
+              leg.position.set(s * (rad + 0.65), -1.1, 0);
+              seg.add(leg); limbMeshes.push({ mesh: leg, side: s, phaseOff: (i === 2 ? 0 : Math.PI) + (s > 0 ? 0.6 : 0) });
+            }
+          }
+          if (id === 'plumed_raptor' && i === 4) {
+            for (const s of [-1, 1]) {
+              const leg = new THREE.Mesh(new THREE.BoxGeometry(0.75, 3.4, 1.0), secMat);
+              leg.position.set(s * (rad + 0.8), -1.4, 0);
+              seg.add(leg); limbMeshes.push({ mesh: leg, side: s, phaseOff: s > 0 ? Math.PI : 0 });
+            }
+          }
+          if ((id === 'obsidian_dragon' || id === 'crowned_phoenix') && i === 2) {
+            for (const s of [-1, 1]) {
+              const wGrp = new THREE.Group(); wGrp.position.set(s * rad, 0.5, 0);
+              const wMesh = new THREE.Mesh(new THREE.BoxGeometry(id === 'crowned_phoenix' ? 9.5 : 8.5, 0.28, 3.8), id === 'crowned_phoenix' ? secMat : priMat);
+              wMesh.position.set(s * (id === 'crowned_phoenix' ? 4.8 : 4.3), 0, -0.4);
+              wGrp.add(wMesh); seg.add(wGrp); wingMeshes.push({ mesh: wGrp, side: s });
+            }
+          }
+          if (id === 'astral_kraken' && i === 1) {
+            // 8 Writhing 3D Kraken Tentacles!
+            for (let k = 0; k < 8; k++) {
+              const a = ((k / 7) - 0.5) * 2.1;
+              const tent = new THREE.Mesh(new THREE.ConeGeometry(0.45, 7.6, 5), k % 2 === 0 ? priMat : secMat);
+              tent.rotation.x = -Math.PI / 2; tent.rotation.z = a * 0.45;
+              tent.position.set(Math.sin(a) * 2.4, -0.3, -4.0);
+              seg.add(tent); tailFanMeshes.push({ mesh: tent, idx: k, baseA: a });
+            }
+          }
+          if (id === 'nine_tailed_kitsune' && i === 7) {
+            // Up to 9 Fanning Glowing 3D Kitsune Tails!
+            for (let k = 0; k < 9; k++) {
+              const norm = (k / 8) - 0.5;
+              const tail = new THREE.Mesh(new THREE.ConeGeometry(0.62, 7.8, 5), k % 2 === 0 ? priMat : secMat);
+              tail.rotation.x = -Math.PI * 0.42; tail.rotation.z = norm * 1.45;
+              tail.position.set(norm * 3.8, 1.4, -3.4);
+              seg.add(tail); tailFanMeshes.push({ mesh: tail, idx: k, baseA: norm });
+            }
+          }
+
+          root.add(seg);
+          segMeshes.push(seg);
+        }
+
+        // Ground Contact Shadow + Shield Bubble
+        const sh = new THREE.Mesh(World3D.geo.shadow, World3D.mats.shadow);
+        sh.scale.setScalar(3.6);
+        root.add(sh);
+
+        const shield = new THREE.Mesh(new THREE.SphereGeometry(4.4, 14, 10), new THREE.MeshBasicMaterial({ color: 0x34d399, wireframe: true, transparent: true, opacity: 0 }));
+        root.add(shield);
+
+        World3D.scene.add(root);
+        this.root = root;
+        this.headMesh = head;
+        this.segMeshes = segMeshes;
+        this.limbMeshes = limbMeshes;
+        this.wingMeshes = wingMeshes;
+        this.tailFanMeshes = tailFanMeshes;
+        this.shadowMesh = sh;
+        this.shieldMesh = shield;
+        this.wispMeshes = [];
+      }
+
+      destroyMesh() {
+        if (this.root) World3D.scene.remove(this.root);
+        for (const wm of this.wispMeshes) World3D.scene.remove(wm);
+        this.wispMeshes.length = 0;
+      }
+
+      addWisp() {
+        if (this.wisps.length >= 3) return false;
+        this.wisps.push({ ang: this.wisps.length * (TWO_PI / 3), x: this.x, z: this.z, fireCd: 0.4 });
+        const g = new THREE.Group();
+        g.add(new THREE.Mesh(World3D.geo.octa, new THREE.MeshBasicMaterial({ color: 0xffffff })));
+        g.add(ThreeD.makeGlowSprite(World3D.tex.purple, 5.2, 0xe879f9, 0.85));
+        World3D.scene.add(g);
+        this.wispMeshes.push(g);
+        return true;
+      }
+
+      resetAt(cx, cz, ang, keepScore) {
+        this.x = wrapVal(cx, WORLD_W);
+        this.z = wrapVal(cz, WORLD_H);
+        this.y = Math.max(0.4, World3D.getTerrainHeight(this.x, this.z)) + (this.spec.flyer ? 7.2 : 1.5);
+        this.angle = ang;
+        this.vx = Math.cos(ang) * 14; this.vz = Math.sin(ang) * 14;
+        this.kx = 0; this.kz = 0;
+        this.alive = true; this.respawnTimer = 0; this.spawnShield = 2.0;
+        this.hitFlash = 0; this.biteTimer = 0; this.attackTimer = 0;
+        this.powerChargeTimer = 0; this.powerReleaseTimer = 0;
+        this.biteCd = 0; this.atkCd = 0; this.portalCd = 0; this.chillTimer = 0;
+
+        if (!keepScore) {
+          this.tier = 1; this.growth = 0; this.powerLv = 1;
+          this.powerCharge = 0.30; this.score = 0; this.kills = 0; this.eaten = 0;
+          this.comboCount = 0; this.comboTimer = 0;
+          for (const wm of this.wispMeshes) World3D.scene.remove(wm);
+          this.wispMeshes.length = 0; this.wisps.length = 0;
+        }
+        this.maxHp = Math.round((this.spec.maxHp || 115) * (1 + (this.tier - 1) * 0.16));
+        this.hp = this.maxHp;
+
+        const sp = this.spec.segSpacing * this.getEffectiveScale();
+        for (let i = 0; i < MAX_SEGS; i++) {
+          this.segX[i] = wrapVal(this.x - Math.cos(ang) * i * sp, WORLD_W);
+          this.segZ[i] = wrapVal(this.z - Math.sin(ang) * i * sp, WORLD_H);
+          this.segY[i] = Math.max(-0.2, World3D.getTerrainHeight(this.segX[i], this.segZ[i])) + (this.spec.flyer ? 7.2 : 1.5);
+          this.segAng[i] = ang;
+        }
+      }
+
+      addGrowth(amt, rngG) {
+        if (this.tier >= 5) { this.score += Math.round(amt * 6); return; }
+        this.growth += amt;
+        const needed = 75 + (this.tier - 1) * 28;
+        if (this.growth >= needed && this.tier < 5) {
+          this.growth -= needed;
+          this.tier++;
+          const prevMax = this.maxHp;
+          this.maxHp = Math.round((this.spec.maxHp || 115) * (1 + (this.tier - 1) * 0.16));
+          this.hp = Math.min(this.maxHp, this.hp + (this.maxHp - prevMax) + 20);
+          this.score += 350 * this.tier;
+          playCue('evolve', panForWorldX(this.x));
+          spawnFloat(this.x, this.y + 5.5, this.z, `MK-${ROMAN[this.tier - 1]} ${TIER_TITLES[this.tier - 1].toUpperCase()}!`, '#facc15', this.rot180);
+          World3D.fx.spawnShockwave(wdx(State.camX, this.x), this.y, wdz(State.camZ, this.z), this.priHex, 14, 0.45);
+          for (let k = 0; k < 14; k++) {
+            const a = (k / 14) * TWO_PI, sp = 24 + rngG() * 24;
+            spawnParticle3D(this.x, this.y + 1, this.z, Math.cos(a) * sp, 10 + rngG() * 14, Math.sin(a) * sp, 0.55, 1.2, 0xfacc15);
+          }
+        }
+      }
+
+      registerCombo(moveKind, labelText) {
+        if (this.comboTimer > 0 && moveKind !== this.lastMoveKind) {
+          this.comboCount++;
+          const bonus = 180 * this.comboCount;
+          this.score += bonus;
+          this.powerCharge = Math.min(1, this.powerCharge + 0.10);
+          playCue('combo', panForWorldX(this.x));
+          spawnFloat(this.x, this.y + 7, this.z, `${labelText} ×${this.comboCount} +${bonus}`, '#facc15', this.rot180);
+        } else this.comboCount = 1;
+        this.comboTimer = 2.5;
+        this.lastMoveKind = moveKind;
+      }
+
+      nextBagAttack(rngA) {
+        if (this.atkBagIdx >= this.atkBag.length) {
+          for (let i = this.atkBag.length - 1; i > 0; i--) {
+            const j = Math.floor(rngA() * (i + 1));
+            const tmp = this.atkBag[i]; this.atkBag[i] = this.atkBag[j]; this.atkBag[j] = tmp;
+          }
+          this.atkBagIdx = 0;
+        }
+        return this.atkBag[this.atkBagIdx++];
+      }
+
+      triggerBite(rngB) {
+        const tr = this.tier, sc = this.getEffectiveScale();
+        this.biteTimer = 0.42; this.biteCd = 0.45;
+        const nx = wrapVal(this.x + Math.cos(this.angle) * 4.5 * sc, WORLD_W);
+        const nz = wrapVal(this.z + Math.sin(this.angle) * 4.5 * sc, WORLD_H);
+        playCue('bite', panForWorldX(this.x));
+        for (let k = 0; k < 8; k++) {
+          const a = this.angle + (rngB() - 0.5) * 0.9, sp = 18 + rngB() * 24;
+          spawnParticle3D(nx, this.y + 1, nz, Math.cos(a) * sp, 6 + rngB() * 10, Math.sin(a) * sp, 0.35, 1.0, k % 2 === 0 ? this.secHex : this.priHex);
+        }
+      }
+
+      triggerAttack(rngA, rivals) {
+        if (this.atkCd > 0 || !this.alive) return;
+        const tr = this.tier, sc = this.getEffectiveScale();
+        const atkType = this.nextBagAttack(rngA);
+        this.attackType = atkType; this.attackTimer = 0.44; this.atkCd = 0.44;
+
+        const ang = this.angle, fx = Math.cos(ang), fz = Math.sin(ang);
+        const nx = wrapVal(this.x + fx * 4.8 * sc, WORLD_W), nz = wrapVal(this.z + fz * 4.8 * sc, WORLD_H);
+        const baseDmg = 11 + tr * 3.5 + (this.powerLv - 1) * 1.8;
+        playCue('attack', panForWorldX(this.x));
+
+        if (atkType === 2) {
+          // PLUME VOLLEY (2 -> 7 forward 3D darts)
+          const cnt = 2 + tr;
+          for (let k = 0; k < cnt; k++) {
+            const norm = (k / Math.max(1, cnt - 1)) - 0.5;
+            spawnBolt3D(this.slot, nx, this.y + 0.8, nz, ang + norm * (0.28 + tr * 0.08), 86 + tr * 6, 0.72, baseDmg * 0.62, 0, 0, this.priHex, this.secHex);
+          }
+        } else if (atkType === 6) {
+          // FANG CHAKRAM (1 -> 3 curving spinning 3D saw rings)
+          const cnt = tr >= 4 ? 3 : (tr >= 2 ? 2 : 1);
+          for (let k = 0; k < cnt; k++) {
+            const norm = cnt === 1 ? 0 : (k / (cnt - 1)) - 0.5;
+            spawnBolt3D(this.slot, nx, this.y + 0.8, nz, ang + norm * 0.40, 76 + tr * 5, 0.90, baseDmg * 0.88, 4, -norm * 1.6, this.priHex, this.secHex);
+          }
+        } else if (atkType === 0 || atkType === 4) {
+          // SOLAR LANCE / ARC FANG LASH (3D Beam + MDCCore.Collision.D2 segment hit!)
+          const reach = (28 + tr * 5.5) * sc;
+          const rx0 = wdx(State.camX, nx), rz0 = wdz(State.camZ, nz);
+          World3D.fx.spawnBeam(rx0, this.y + 1, rz0, rx0 + fx * reach, this.y + 1, rz0 + fz * reach, atkType === 0 ? this.secHex : this.priHex, 0.24, atkType === 4 ? 2.6 : false);
+          for (const rv of rivals) {
+            if (!rv.alive || rv === this) continue;
+            const rdx = wdx(nx, rv.x), rdz = wdz(nz, rv.z);
+            if (Collision.D2.segmentCircle(0, 0, fx * reach, fz * reach, rdx, rdz, 5.2 * rv.getEffectiveScale())) {
+              applyBeastDamage(rv, this, baseDmg * 1.15, fx * 42, fz * 42, FORWARD_ATTACK_NAMES[atkType], rngA);
+            }
+          }
+        } else {
+          // REND CLAW (1), PLASMA CONE (3), IMPACT CRESCENT (5), VORTEX SNAP (7)
+          const reach = (22 + tr * 4.2) * sc;
+          if (atkType === 5) { this.kx += fx * 45; this.kz += fz * 45; }
+          World3D.fx.spawnShockwave(wdx(State.camX, nx + fx * 6), this.y + 0.8, wdz(State.camZ, nz + fz * 6), this.secHex, reach * 0.55, 0.28);
+          for (const rv of rivals) {
+            if (!rv.alive || rv === this) continue;
+            const rdx = wdx(this.x, rv.x), rdz = wdz(this.z, rv.z);
+            const dist = Math.hypot(rdx, rdz) || 1, dot = (rdx * fx + rdz * fz) / dist;
+            if (dist < reach + 5.2 * rv.getEffectiveScale() && dot > 0.35) {
+              const pull = atkType === 7 ? -46 : 52;
+              applyBeastDamage(rv, this, baseDmg * 1.05, (rdx / dist) * pull, (rdz / dist) * pull, FORWARD_ATTACK_NAMES[atkType], rngA);
+            }
+          }
+        }
+      }
+
+      triggerPower() {
+        if (!this.alive || this.powerCharge < 1 || this.powerChargeTimer > 0) return false;
+        this.powerCharge = 0;
+        this.powerChargeTimer = 0.65;
+        playCue('power_charge', panForWorldX(this.x));
+        spawnFloat(this.x, this.y + 6.5, this.z, `${this.spec.powerName}!`, this.colour, this.rot180);
+        return true;
+      }
+
+      releaseWorldPower(rngP) {
+        const tr = this.tier, sc = this.getEffectiveScale(), id = this.spec.id;
+        const ang = this.angle, fx = Math.cos(ang), fz = Math.sin(ang);
+        const px = -fz, pz = fx;
+        const nx = wrapVal(this.x + fx * 6 * sc, WORLD_W), nz = wrapVal(this.z + fz * 6 * sc, WORLD_H);
+        const bDmg = 13 + tr * 3.5 + (this.powerLv - 1) * 2.4;
+
+        playCue('power_boom', panForWorldX(this.x));
+        loop.shake(4.2 + tr * 0.6); audio.vibrate(32);
+
+        if (id === 'solar_panther') {
+          this.pounceEchoTimer = 0.01; this.kx += fx * 78; this.kz += fz * 78;
+          for (let k = 0; k < 2 + tr; k++) {
+            const norm = (k / Math.max(1, 1 + tr)) - 0.5;
+            spawnBolt3D(this.slot, nx, this.y + 1, nz, ang + norm * 0.45, 86 + tr * 5, 0.85, bDmg, 2, norm * 0.8, this.priHex, this.secHex);
+          }
+          spawnPowerFx3D(this.slot, 0, tr, nx + fx * 5, this.y + 1, nz + fz * 5, fx * 42, fz * 42, ang, 0.68, sc, this.priHex, this.secHex);
+        } else if (id === 'plumed_raptor') {
+          const cyc = tr >= 4 ? 3 : (tr >= 2 ? 2 : 1);
+          for (let cI = 0; cI < cyc; cI++) {
+            const norm = cyc === 1 ? 0 : (cI / (cyc - 1)) - 0.5, ca = ang + norm * 0.36;
+            spawnPowerFx3D(this.slot, 1, tr, nx, this.y, nz, Math.cos(ca) * (48 + tr * 4), Math.sin(ca) * (48 + tr * 4), ca, 1.25 + tr * 0.12, sc, this.priHex, this.secHex);
+          }
+          for (let f = 0; f < 4 + tr * 2; f++) {
+            const norm = (f / Math.max(1, 3 + tr * 2)) - 0.5;
+            spawnBolt3D(this.slot, nx, this.y + 1, nz, ang + norm * 0.72, 96 + tr * 4, 0.75, bDmg * 0.7, 0, 0, this.priHex, this.secHex);
+          }
+        } else if (id === 'obsidian_dragon') {
+          for (let cI = 0; cI < 2 + tr; cI++) {
+            const d = (14 + cI * 12) * sc, lat = (cI % 2 === 0 ? 1 : -1) * (cI === 0 ? 0 : 5 * sc);
+            const cx = wrapVal(nx + fx * d + px * lat, WORLD_W), cz = wrapVal(nz + fz * d + pz * lat, WORLD_H);
+            spawnPowerFx3D(this.slot, 2, tr, cx, Math.max(-0.4, World3D.getTerrainHeight(cx, cz)), cz, 0, 0, rngP() * TWO_PI, 1.2 + tr * 0.12, sc, this.priHex, this.secHex);
+          }
+          for (let m = 0; m < 2 + tr; m++) {
+            const norm = (m / Math.max(1, 1 + tr)) - 0.5;
+            spawnBolt3D(this.slot, nx, this.y + 1.4, nz, ang + norm * 0.55, 68 + tr * 5, 0.85, bDmg, 5, 0, this.priHex, this.secHex);
+          }
+        } else if (id === 'nine_tailed_kitsune') {
+          const d = 18 * sc, sx = wrapVal(nx + fx * d, WORLD_W), sz = wrapVal(nz + fz * d, WORLD_H);
+          spawnPowerFx3D(this.slot, 3, tr, sx, Math.max(0.5, World3D.getTerrainHeight(sx, sz)) + 1.5, sz, fx * 14, fz * 14, ang, 1.35 + tr * 0.12, sc, this.priHex, this.secHex);
+          for (let l = 0; l < 3 + tr * 2; l++) {
+            const side = l % 2 === 0 ? 1 : -1, sp = side * (0.20 + Math.floor(l / 2) * 0.14);
+            spawnBolt3D(this.slot, nx, this.y + 1, nz, ang + sp, 68 + tr * 4, 0.95, bDmg * 0.78, 1, -side * 1.5, this.priHex, this.secHex);
+          }
+        } else if (id === 'azure_long') {
+          const cnt = tr >= 5 ? 3 : (tr >= 3 ? 2 : 1);
+          for (let pI = 0; pI < cnt; pI++) {
+            const norm = cnt === 1 ? 0 : (pI / (cnt - 1)) - 0.5, pa = ang + norm * 0.34;
+            spawnPowerFx3D(this.slot, 4, tr, nx, this.y + 1.2, nz, Math.cos(pa) * (58 + tr * 5), Math.sin(pa) * (58 + tr * 5), pa, 1.05 + tr * 0.08, sc, this.priHex, this.secHex);
+          }
+        } else if (id === 'crowned_phoenix') {
+          spawnPowerFx3D(this.slot, 5, tr, nx + fx * 5, this.y + 1.5, nz + fz * 5, fx * (66 + tr * 5), fz * (66 + tr * 5), ang, 1.05 + tr * 0.10, sc, this.priHex, this.secHex);
+        } else if (id === 'quetzalcoatl') {
+          spawnPowerFx3D(this.slot, 6, tr, nx + fx * 8, this.y + 1.2, nz + fz * 8, fx * (44 + tr * 4), fz * (44 + tr * 4), ang, 1.30 + tr * 0.12, sc, this.priHex, this.secHex);
+          for (let d = 0; d < 2 + tr * 2; d++) {
+            const norm = (d / Math.max(1, 1 + tr * 2)) - 0.5;
+            spawnBolt3D(this.slot, nx, this.y + 1, nz, ang + norm * 0.6, 88 + tr * 4, 0.75, bDmg * 0.7, 0, 0, this.priHex, this.secHex);
+          }
+        } else {
+          const sx = wrapVal(nx + fx * 22 * sc, WORLD_W), sz = wrapVal(nz + fz * 22 * sc, WORLD_H);
+          spawnPowerFx3D(this.slot, 7, tr, sx, Math.max(1.5, World3D.getTerrainHeight(sx, sz) + 3.0), sz, fx * 9, fz * 9, ang, 1.35 + tr * 0.12, sc, this.priHex, this.secHex);
+          for (let s = 0; s < 2 + tr; s++) {
+            const norm = (s / Math.max(1, 1 + tr)) - 0.5;
+            spawnBolt3D(this.slot, nx, this.y + 1, nz, ang + norm * 0.48, 76 + tr * 4, 0.78, bDmg * 0.85, 3, -norm * 1.1, this.priHex, this.secHex);
+          }
+        }
+      }
+
+      update(dt, steerX, steerZ, wantAtk, wantPwr, rivals, rngU) {
+        if (!this.alive) {
+          this.root.visible = false;
+          for (const wm of this.wispMeshes) wm.visible = false;
+          if (this.respawnTimer > 0) {
+            this.respawnTimer -= dt;
+            if (this.respawnTimer <= 0) {
+              this.resetAt(rngU() * WORLD_W, rngU() * WORLD_H, rngU() * TWO_PI, true);
+              playCue('warp', panForWorldX(this.x));
+              spawnFloat(this.x, this.y + 5, this.z, 'WARP IN!', this.colour, this.rot180);
+            }
+          }
+          return;
+        }
+        this.root.visible = true;
+
+        const sc = this.getEffectiveScale();
+        if (this.spawnShield > 0) this.spawnShield = Math.max(0, this.spawnShield - dt);
+        if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt);
+        if (this.biteTimer > 0) this.biteTimer = Math.max(0, this.biteTimer - dt);
+        if (this.attackTimer > 0) this.attackTimer = Math.max(0, this.attackTimer - dt);
+        if (this.biteCd > 0) this.biteCd = Math.max(0, this.biteCd - dt);
+        if (this.atkCd > 0) this.atkCd = Math.max(0, this.atkCd - dt);
+        if (this.portalCd > 0) this.portalCd = Math.max(0, this.portalCd - dt);
+        if (this.chillTimer > 0) this.chillTimer = Math.max(0, this.chillTimer - dt);
+        if (this.waterSplashCd > 0) this.waterSplashCd = Math.max(0, this.waterSplashCd - dt);
+        if (this.comboTimer > 0) { this.comboTimer -= dt; if (this.comboTimer <= 0) this.comboCount = 0; }
+
+        if (this.powerChargeTimer <= 0 && this.powerReleaseTimer <= 0) {
+          this.powerCharge = Math.min(1, this.powerCharge + dt / this.getChargeDuration());
+        }
+        if (wantAtk) this.triggerAttack(rngU, rivals);
+        if (wantPwr) this.triggerPower();
+
+        if (this.spec.id === 'solar_panther' && this.powerReleaseTimer > 0.25) {
+          this.pounceEchoTimer -= dt;
+          if (this.pounceEchoTimer <= 0) {
+            this.pounceEchoTimer = 0.14;
+            spawnPowerFx3D(this.slot, 0, this.tier, this.x, this.y + 0.8, this.z, 0, 0, this.angle, 0.36, sc, this.priHex, this.secHex);
+          }
+        }
+        if (this.powerChargeTimer > 0) {
+          this.powerChargeTimer -= dt;
+          if (this.powerChargeTimer <= 0) {
+            this.powerChargeTimer = 0; this.powerReleaseTimer = 0.72 + this.tier * 0.05;
+            this.releaseWorldPower(rngU);
+          }
+        } else if (this.powerReleaseTimer > 0) this.powerReleaseTimer = Math.max(0, this.powerReleaseTimer - dt);
+
+        // Steering
+        const mag = Math.hypot(steerX, steerZ);
+        let throttle = 0.34;
+        if (mag > 0.12) {
+          const desired = Math.atan2(steerZ, steerX);
+          const diff = wrapAngle(desired - this.angle);
+          const turnRate = (this.spec.flyer ? 4.2 : 5.0) * (0.9 + this.spec.speed * 0.15);
+          this.angle = wrapAngle(this.angle + clamp(diff, -turnRate * dt, turnRate * dt));
+          throttle = clamp(mag, 0.45, 1.0);
+        }
+
+        // Lake & Lava Terrain Interaction!
+        const groundH = World3D.getTerrainHeight(this.x, this.z);
+        const realm = REALMS[State.realmIdx];
+        const inLake = !this.spec.flyer && groundH < -0.82;
+        if (inLake && !this.inWater) {
+          playCue('splash', panForWorldX(this.x));
+          World3D.fx.spawnShockwave(wdx(State.camX, this.x), -0.65, wdz(State.camZ, this.z), realm.lava ? 0xff4500 : 0x7dd3fc, 8, 0.42);
+        }
+        this.inWater = inLake;
+        if (inLake && this.waterSplashCd <= 0) {
+          this.waterSplashCd = 0.28;
+          spawnParticle3D(this.x, -0.5, this.z, (rngU() - 0.5) * 14, 8 + rngU() * 8, (rngU() - 0.5) * 14, 0.4, 0.9, realm.lava ? 0xff5500 : 0xe0f2fe);
+          if (realm.lava && this.spec.id !== 'obsidian_dragon') {
+            applyBeastDamage(this, null, 6, 0, 0, null, rngU);
+          }
+        }
+
+        const waterSpeedMul = inLake ? (this.spec.swimmer ? 1.18 : 0.68) : 1.0;
+        const pounceBoost = (this.spec.id === 'solar_panther' && this.powerReleaseTimer > 0.25) ? 1.72 : 1.0;
+        const chillMul = this.chillTimer > 0 ? 0.65 : 1.0;
+        const speed = 44 * this.spec.speed * waterSpeedMul * pounceBoost * chillMul;
+
+        this.phase += dt * 6.2 * (0.48 + throttle * 0.85);
+        this.kx *= Math.pow(0.05, dt); this.kz *= Math.pow(0.05, dt);
+        this.vx = Math.cos(this.angle) * speed * throttle + this.kx;
+        this.vz = Math.sin(this.angle) * speed * throttle + this.kz;
+        this.x = wrapVal(this.x + this.vx * dt, WORLD_W);
+        this.z = wrapVal(this.z + this.vz * dt, WORLD_H);
+
+        // 3D Terrain Elevation Tracking (Creatures run up & down hills, or soar above terrain!)
+        const newG = World3D.getTerrainHeight(this.x, this.z);
+        const targetY = this.spec.flyer
+          ? Math.max(4.5, newG + 7.2) + Math.sin(this.phase * 0.6) * 0.75
+          : (inLake ? -0.35 + Math.sin(this.phase) * 0.22 : newG + 1.45 * sc);
+        this.y = lerp(this.y, targetY, clamp(dt * 14, 0, 1));
+
+        // 3D Solid Obstacle Collision via MDCCore.Collision.D3.cylinderAABB!
+        const myR = 2.6 * sc;
+        const yMin = this.y - 1.2 * sc, yMax = this.y + 2.4 * sc;
+        for (let i = 0; i < worldProps.length; i++) {
+          const pr = worldProps[i];
+          const dx = wdx(pr.x, this.x), dz = wdz(pr.z, this.z);
+          if (Math.abs(dx) > pr.r + myR + 2 || Math.abs(dz) > pr.r + myR + 2) continue;
+          if (Collision.D3.cylinderAABB(dx, yMin, yMax, dz, myR, -pr.r, pr.y - 1.0, -pr.r, pr.r, pr.y + pr.h, pr.r, _col3d)) {
+            this.x = wrapVal(this.x + _col3d.nx * _col3d.depth, WORLD_W);
+            this.z = wrapVal(this.z + _col3d.nz * _col3d.depth, WORLD_H);
+            if (_col3d.depth > 0.35) {
+              playCue('bump', panForWorldX(this.x));
+              spawnParticle3D(this.x, this.y + 1, this.z, _col3d.nx * 16, 8, _col3d.nz * 16, 0.3, 0.9, 0xfde68a);
+            }
+          }
+        }
+
+        // Update Wrap-Safe 3D Spine Segments Hugging the 3D Hills!
+        const cnt = this.getSegmentCount();
+        const spacing = this.spec.segSpacing * sc;
+        this.segX[0] = this.x; this.segY[0] = this.y; this.segZ[0] = this.z; this.segAng[0] = this.angle;
+        for (let i = 1; i < cnt; i++) {
+          const px = this.segX[i - 1], pz = this.segZ[i - 1];
+          const dx = wdx(px, this.segX[i]), dz = wdz(pz, this.segZ[i]);
+          let a = Math.atan2(dz, dx);
+          const back = wrapAngle(this.segAng[i - 1] + Math.PI);
+          a = back + clamp(wrapAngle(a - back), -0.45, 0.45) + Math.sin(this.phase - i * 0.48) * 0.06;
+          this.segX[i] = wrapVal(px + Math.cos(a) * spacing, WORLD_W);
+          this.segZ[i] = wrapVal(pz + Math.sin(a) * spacing, WORLD_H);
+          const sg = World3D.getTerrainHeight(this.segX[i], this.segZ[i]);
+          const sy = this.spec.flyer ? Math.max(4.5, sg + 7.2) : (sg < -0.82 ? -0.35 : sg + 1.35 * sc);
+          this.segY[i] = lerp(this.segY[i], sy, clamp(dt * 14, 0, 1));
+          this.segAng[i] = wrapAngle(a + Math.PI);
+        }
+
+        // Orbiting Support Wisp Familiars
+        for (let wi = 0; wi < this.wisps.length; wi++) {
+          const w = this.wisps[wi];
+          w.ang += dt * 3.0; w.fireCd = Math.max(0, w.fireCd - dt);
+          w.x = wrapVal(this.x + Math.cos(w.ang) * 8.5 * sc, WORLD_W);
+          w.z = wrapVal(this.z + Math.sin(w.ang) * 8.5 * sc, WORLD_H);
+          if (w.fireCd <= 0) {
+            let best = null, bd = 64;
+            for (const rv of rivals) {
+              if (!rv.alive || rv === this) continue;
+              const d = Math.hypot(wdx(w.x, rv.x), wdz(w.z, rv.z));
+              if (d < bd) { bd = d; best = rv; }
+            }
+            if (best) {
+              w.fireCd = 1.05;
+              const a = Math.atan2(wdz(w.z, best.z), wdx(w.x, best.x));
+              spawnBolt3D(this.slot, w.x, this.y + 1.2, w.z, a, 88, 0.65, 5 + this.tier, 1, 0, this.priHex, 0xe879f9);
+            }
+          }
+        }
+      }
+
+      syncMesh3D(camX, camZ) {
+        if (!this.alive) return;
+        const sc = this.getEffectiveScale(), cnt = this.getSegmentCount();
+        const hx = wdx(camX, this.x), hz = wdz(camZ, this.z);
+        const vis = Math.abs(hx) < 285 && Math.abs(hz) < 285;
+        this.root.visible = vis;
+        if (!vis) { for (const wm of this.wispMeshes) wm.visible = false; return; }
+
+        ThreeD.setGroupFlash(this.root, this.hitFlash > 0);
+
+        // Head transform (local +Z faces `angle` -> rotation.y = Math.PI/2 - angle!)
+        this.headMesh.position.set(hx, this.y, hz);
+        this.headMesh.scale.setScalar(sc);
+        const slopePitch = clamp((this.segY[0] - this.segY[Math.min(2, cnt - 1)]) * 0.22, -0.45, 0.45);
+        this.headMesh.rotation.set(-slopePitch, Math.PI * 0.5 - this.angle, 0);
+        if (this.headMesh.userData.jaw) {
+          this.headMesh.userData.jaw.rotation.x = this.biteTimer > 0 ? Math.sin((this.biteTimer / 0.42) * Math.PI) * 0.65 : 0;
+        }
+        if (this.headMesh.userData.horns) this.headMesh.userData.horns.visible = this.tier >= 2;
+        if (this.headMesh.userData.halo) {
+          this.headMesh.userData.halo.visible = this.tier >= 5;
+          if (this.tier >= 5) this.headMesh.userData.halo.rotation.z += 0.06;
+        }
+
+        // Spine segments positioned individually on the 3D hills!
+        for (let i = 0; i < MAX_SEGS; i++) {
+          const sm = this.segMeshes[i];
+          sm.visible = i < cnt;
+          if (i >= cnt) continue;
+          const sx = wdx(camX, this.segX[i]), sz = wdz(camZ, this.segZ[i]);
+          sm.position.set(sx, this.segY[i], sz);
+          sm.scale.setScalar(sc);
+          sm.rotation.set(0, Math.PI * 0.5 - this.segAng[i], 0);
+        }
+
+        // Animate Limbs, Flapping Wings & Fanning Tails/Tentacles!
+        for (const lm of this.limbMeshes) lm.mesh.rotation.x = Math.sin(this.phase + lm.phaseOff) * 0.85;
+        for (const wm of this.wingMeshes) wm.mesh.rotation.z = wm.side * (0.15 + Math.sin(this.phase * 1.15) * 0.58);
+        const kitsuneTails = clamp(this.tier * 2 - 1, 1, 9);
+        for (const tm of this.tailFanMeshes) {
+          if (this.spec.id === 'nine_tailed_kitsune') tm.mesh.visible = tm.idx < kitsuneTails;
+          tm.mesh.rotation.y = Math.sin(this.phase * 1.1 + tm.idx * 0.7) * 0.32;
+        }
+
+        const gY = Math.max(-0.75, World3D.getTerrainHeight(this.x, this.z));
+        this.shadowMesh.position.set(hx + 1.2, gY + 0.16, hz + 1.0);
+        this.shadowMesh.scale.setScalar(3.6 * sc);
+
+        this.shieldMesh.position.set(hx, this.y, hz);
+        this.shieldMesh.material.opacity = this.spawnShield > 0 ? 0.32 : (this.chillTimer > 0 ? 0.28 : 0);
+        this.shieldMesh.material.color.setHex(this.chillTimer > 0 ? 0x38bdf8 : 0x34d399);
+        this.shieldMesh.rotation.y += 0.05;
+
+        for (let wi = 0; wi < this.wisps.length; wi++) {
+          const wm = this.wispMeshes[wi], w = this.wisps[wi];
+          if (wm) {
+            wm.visible = true;
+            wm.position.set(wdx(camX, w.x), this.y + 1.8, wdz(camZ, w.z));
+            wm.rotation.y += 0.12;
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // 7. SETTINGS, STATE, COMBAT, ECOLOGY & UTILITY AI
+    // =========================================================================
+    const settingsStore = CoreSettings.create({
+      storageKey: 'mythos_flow_3d_v20',
+      schema: [
+        { key: 'arenaSize', type: 'seg', default: 'massive', options: [['large','LARGE'],['massive','MASSIVE'],['titan','TITAN'],['ridiculous','RIDIC'],['ludicrous','LUDIC']] },
+        { key: 'rounds',    type: 'seg', default: '3',       options: [['1','1'],['3','3'],['5','5'],['endless','ENDLESS']] },
+        { key: 'respawn',   type: 'seg', default: '1life',   options: [['off','OFF'],['1life','1 LIFE'],['3lives','3 LIVES'],['timed','TIMED']] },
+        { key: 'realmMode', type: 'seg', default: 'roulette',options: [['roulette','ROULETTE'],['0','0'],['1','1'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6'],['7','7']] },
+        { key: 'camTilt',   type: 'tog', default: true },
+        { key: 'extraWide', type: 'tog', default: false },
+        { key: 'minimap',   type: 'tog', default: true },
+        { key: 'crt',       type: 'tog', default: false },
+        { key: 'music',     type: 'tog', default: true },
+        { key: 'sfx',       type: 'tog', default: true }
+      ]
+    });
+
+    const Settings = {
+      get arenaSize() { return settingsStore.get('arenaSize') || 'massive'; },
+      set arenaSize(v){ settingsStore.set('arenaSize', v); },
+      get rounds()    { return String(settingsStore.get('rounds') || '3'); },
+      set rounds(v)   { settingsStore.set('rounds', String(v)); },
+      get respawn()   { return settingsStore.get('respawn') || '1life'; },
+      set respawn(v)  { settingsStore.set('respawn', v); },
+      get realmMode() { return String(settingsStore.get('realmMode') || 'roulette'); },
+      set realmMode(v){ settingsStore.set('realmMode', String(v)); },
+      get camTilt()   { return !!settingsStore.get('camTilt'); },
+      set camTilt(v)  { settingsStore.set('camTilt', !!v); },
+      get extraWide() { return !!settingsStore.get('extraWide'); },
+      set extraWide(v){ settingsStore.set('extraWide', !!v); },
+      get minimap()   { return !!settingsStore.get('minimap'); },
+      set minimap(v)  { settingsStore.set('minimap', !!v); },
+      get crt()       { return !!settingsStore.get('crt'); },
+      set crt(v)      { settingsStore.set('crt', !!v); },
+      get music()     { return !!settingsStore.get('music'); },
+      set music(v)    { settingsStore.set('music', !!v); },
+      get sfx()       { return !!settingsStore.get('sfx'); },
+      set sfx(v)      { settingsStore.set('sfx', !!v); }
+    };
+    audio.setMusicEnabled(Settings.music);
+    audio.setEnabled(Settings.sfx);
+
+    const seatConfigs = [
+      { id: 0, tag: 'P1', colour: '#00f0ff', rot180: false, mode: 'human', creatureIdx: 3 },
+      { id: 1, tag: 'P2', colour: '#ff2e93', rot180: true,  mode: 'ai',    creatureIdx: 0 },
+      { id: 2, tag: 'P3', colour: '#39ff14', rot180: true,  mode: 'ai',    creatureIdx: 2 },
+      { id: 3, tag: 'P4', colour: '#ffb800', rot180: false, mode: 'ai',    creatureIdx: 5 }
+    ];
+    let editingSeat = 0;
+
+    let rng = M.mulberry32(20261218);
+    const _col3d = Collision.createContact3D();
+    const beasts = [];
+    function getBeastBySlot(slot) {
+      for (let i = 0; i < beasts.length; i++) if (beasts[i].slot === slot) return beasts[i];
+      return null;
+    }
+
+    const State = {
+      screen: 'START',
+      time: 0,
+      realmIdx: 0,
+      lastRealmIdx: -1,
+      round: 1,
+      roundWins: [0, 0, 0, 0],
+      rouletteTimer: 0,
+      rouletteStep: 0,
+      frenzyTimer: 0,
+      nextFrenzyAt: 42,
+      frenzyLabel: '',
+      pickupTimer: 5.0,
+      bestScore: 0,
+      camX: 280, camZ: 220, camY: 92, camZoomPct: 100, zoomCapped: false
+    };
+    try { State.bestScore = parseInt(localStorage.getItem('mythos_flow_3d_best') || '0', 10) || 0; } catch (_) {}
+
+    function panForWorldX(wx) { return clamp(wdx(State.camX, wx) / 95, -0.82, 0.82); }
+
+    function clearArenaEntities() {
+      for (const b of beasts) b.destroyMesh();
+      beasts.length = 0;
+      for (const arr of [preyList, pickupList, boltList, powerFxList]) {
+        for (const it of arr) if (it.mesh) World3D.scene.remove(it.mesh);
+        arr.length = 0;
+      }
+      for (const pt of particles) pt.active = false;
+      if (World3D.fx) World3D.fx.clear();
+      floats.length = 0;
+    }
+
+    function applyBeastDamage(victim, attacker, dmg, knockX, knockZ, moveLabel, rngRef) {
+      if (!victim || !victim.alive || victim.spawnShield > 0) return;
+      const armourMul = 1 - (victim.spec.stats.arm - 60) * 0.0045;
+      const finalDmg = Math.max(2, dmg * armourMul);
+      victim.hp -= finalDmg;
+      victim.hitFlash = 0.14;
+      victim.kx += knockX || 0;
+      victim.kz += knockZ || 0;
+
+      playCue('hit', panForWorldX(victim.x));
+      World3D.fx.spawnShockwave(wdx(State.camX, victim.x), victim.y + 0.5, wdz(State.camZ, victim.z), attacker ? attacker.priHex : 0xffffff, 8, 0.30);
+      for (let k = 0; k < 7; k++) {
+        const a = rngRef() * TWO_PI, sp = 18 + rngRef() * 24;
+        spawnParticle3D(victim.x, victim.y + 1.2, victim.z, Math.cos(a) * sp, 8 + rngRef() * 12, Math.sin(a) * sp, 0.38, 1.0, attacker ? attacker.secHex : 0xfacc15);
+      }
+
+      if (attacker && attacker !== victim) {
+        attacker.score += Math.round(finalDmg * 4);
+        if (moveLabel) attacker.registerCombo(moveLabel, moveLabel);
+      }
+      if (victim.hp <= 0) eliminateBeast(victim, attacker, rngRef);
+    }
+
+    function eliminateBeast(victim, killer, rngRef) {
+      victim.alive = false;
+      victim.hp = 0;
+      victim.lives = Math.max(0, victim.lives - 1);
+      playCue('ko', panForWorldX(victim.x));
+      loop.hitStop(0.048);
+      loop.shake(7.5);
+
+      World3D.fx.spawnShockwave(wdx(State.camX, victim.x), victim.y + 1, wdz(State.camZ, victim.z), victim.priHex, 20, 0.52);
+      for (let k = 0; k < 24; k++) {
+        const a = (k / 24) * TWO_PI, sp = 22 + rngRef() * 40;
+        spawnParticle3D(victim.x, victim.y + 1.5, victim.z, Math.cos(a) * sp, 12 + rngRef() * 20, Math.sin(a) * sp, 0.65, 1.4, victim.priHex);
+      }
+      for (let s = 0; s < 5 + victim.tier; s++) {
+        const a = (s / (5 + victim.tier)) * TWO_PI, sp = 20 + rngRef() * 18;
+        spawnPickup3D(victim.x, victim.z, 3, Math.cos(a) * sp, Math.sin(a) * sp, 18);
+      }
+
+      if (killer && killer !== victim) {
+        killer.kills++;
+        killer.score += 650 + victim.tier * 150;
+        killer.addGrowth(48, rngRef);
+        killer.registerCombo('FINISHER', 'APEX FINISHER');
+        spawnFloat(victim.x, victim.y + 6, victim.z, `SHATTERED BY P${killer.slot + 1}!`, killer.colour, victim.rot180);
+      }
+
+      const timedMode = Settings.respawn === 'timed' || Settings.rounds === 'endless';
+      if (timedMode || victim.lives > 0) {
+        victim.respawnTimer = 2.0;
+      } else {
+        checkRoundEnd();
+      }
+    }
+
+    function checkRoundEnd() {
+      if (State.screen !== 'PLAYING' || Settings.rounds === 'endless' || Settings.respawn === 'timed') return;
+      const contenders = beasts.filter((b) => b.alive || b.respawnTimer > 0 || b.lives > 0);
+      if (contenders.length <= 1) {
+        const winner = contenders[0] || beasts.slice().sort((a, b) => b.score - a.score)[0];
+        if (winner) { State.roundWins[winner.slot]++; winner.score += 1000; }
+        finishRound(winner);
+      }
+    }
+
+    function updateEcologyAndCombat(dt) {
+      const scCfg = ARENA_SCALES[Settings.arenaSize] || ARENA_SCALES.massive;
+
+      // 1. Living 3D Prey Boids + Auto-Devour
+      const targetPrey = scCfg.prey + (State.frenzyTimer > 0 && State.frenzyLabel === 'PREY BLOOM!' ? 20 : 0);
+      if (preyList.length < targetPrey && rng() < dt * 5.5) {
+        spawnPrey3D(rng() * WORLD_W, rng() * WORLD_H, State.frenzyTimer > 0 || rng() < 0.14, rng);
+      }
+
+      for (let i = preyList.length - 1; i >= 0; i--) {
+        const pr = preyList[i];
+        let eaten = false;
+        for (const b of beasts) {
+          if (!b.alive) continue;
+          const dx = wdx(b.x, pr.x), dz = wdz(b.z, pr.z), dSq = dx * dx + dz * dz;
+          const eatR = 5.4 * b.getEffectiveScale();
+          if (dSq < eatR * eatR) {
+            eaten = true;
+            b.eaten++;
+            b.hp = Math.min(b.maxHp, b.hp + (pr.golden ? 16 : 9));
+            b.score += pr.golden ? 120 : 50;
+            b.powerCharge = Math.min(1, b.powerCharge + (pr.golden ? 0.09 : 0.04));
+            b.addGrowth(pr.golden ? 30 : 14, rng);
+            if (b.biteTimer <= 0) b.biteTimer = 0.24;
+            playCue('eat', panForWorldX(pr.x));
+            spawnParticle3D(pr.x, b.y + 1, pr.z, 0, 12, 0, 0.35, 1.0, pr.golden ? 0xfacc15 : 0x34d399);
+            break;
+          }
+          for (const w of b.wisps) {
+            if (Math.hypot(wdx(w.x, pr.x), wdz(w.z, pr.z)) < 5.0) {
+              eaten = true;
+              b.eaten++; b.hp = Math.min(b.maxHp, b.hp + 7); b.score += 65; b.addGrowth(14, rng);
+              playCue('eat', panForWorldX(pr.x));
+              break;
+            }
+          }
+          if (eaten) break;
+          if (dSq < 36 * 36 && dSq > 0.1) {
+            const d = Math.sqrt(dSq);
+            pr.vx += (dx / d) * 62 * dt; pr.vz += (dz / d) * 62 * dt;
+          }
+        }
+        if (eaten) { World3D.scene.remove(pr.mesh); preyList.splice(i, 1); continue; }
+
+        const wA = Math.sin(State.time * 2.1 + pr.phase) * 1.4;
+        pr.vx += Math.cos(wA) * 10 * dt; pr.vz += Math.sin(wA) * 10 * dt;
+        const spd = Math.hypot(pr.vx, pr.vz) || 1, maxS = pr.golden ? 34 : 26;
+        if (spd > maxS) { pr.vx = (pr.vx / spd) * maxS; pr.vz = (pr.vz / spd) * maxS; }
+        pr.x = wrapVal(pr.x + pr.vx * dt, WORLD_W);
+        pr.z = wrapVal(pr.z + pr.vz * dt, WORLD_H);
+      }
+
+      // 2. Pickups (Power Orbs, Aether Shards, Wisp Eggs, Spirit Shards, Astral Clash Orb)
+      State.pickupTimer -= dt;
+      if (State.pickupTimer <= 0 && pickupList.length < 14) {
+        State.pickupTimer = 4.6 + rng() * 2.8;
+        const r = rng();
+        spawnPickup3D(rng() * WORLD_W, rng() * WORLD_H, r < 0.44 ? 0 : (r < 0.78 ? 1 : 2), 0, 0, 24);
+      }
+      for (let i = pickupList.length - 1; i >= 0; i--) {
+        const pk = pickupList[i];
+        pk.life -= dt;
+        if (pk.life <= 0) { World3D.scene.remove(pk.mesh); pickupList.splice(i, 1); continue; }
+        pk.x = wrapVal(pk.x + pk.vx * dt, WORLD_W);
+        pk.z = wrapVal(pk.z + pk.vz * dt, WORLD_H);
+        pk.vx *= Math.pow(0.08, dt); pk.vz *= Math.pow(0.08, dt);
+
+        let taken = false;
+        for (const b of beasts) {
+          if (!b.alive) continue;
+          if (Math.hypot(wdx(b.x, pk.x), wdz(b.z, pk.z)) < 6.4 * b.getEffectiveScale()) {
+            taken = true;
+            playCue('pickup', panForWorldX(pk.x));
+            if (pk.kind === 0) {
+              b.powerLv = Math.min(5, b.powerLv + 1); b.powerCharge = Math.min(1, b.powerCharge + 0.35); b.score += 180;
+              spawnFloat(pk.x, b.y + 5, pk.z, `POWER LV.${b.powerLv}!`, '#facc15', b.rot180);
+            } else if (pk.kind === 1) {
+              b.powerCharge = Math.min(1, b.powerCharge + 0.5 / b.getChargeDuration()); b.hp = Math.min(b.maxHp, b.hp + 20); b.score += 140;
+              spawnFloat(pk.x, b.y + 5, pk.z, 'AETHER SURGE!', '#00f0ff', b.rot180);
+            } else if (pk.kind === 2) {
+              if (b.addWisp()) spawnFloat(pk.x, b.y + 5, pk.z, `SPIRIT WISP ${b.wisps.length}/3!`, '#e879f9', b.rot180);
+              else { b.score += 260; b.hp = b.maxHp; }
+            } else if (pk.kind === 3) {
+              b.hp = Math.min(b.maxHp, b.hp + 16); b.addGrowth(24, rng); b.score += 110;
+            } else if (pk.kind === 4) {
+              b.powerCharge = 1.0; b.spawnShield = 3.5; b.hp = b.maxHp; b.score += 500;
+              playCue('evolve', panForWorldX(pk.x));
+              spawnFloat(pk.x, b.y + 6, pk.z, 'APEX CLASH ORB!', '#ffffff', b.rot180);
+            }
+            break;
+          }
+        }
+        if (taken) { World3D.scene.remove(pk.mesh); pickupList.splice(i, 1); }
+      }
+
+      // 3. Frenzy Events
+      if (State.screen === 'PLAYING') {
+        if (State.frenzyTimer > 0) State.frenzyTimer = Math.max(0, State.frenzyTimer - dt);
+        if (State.time >= State.nextFrenzyAt) {
+          State.nextFrenzyAt = State.time + 45 + rng() * 14;
+          State.frenzyTimer = 5.5;
+          if (rng() < 0.55) {
+            State.frenzyLabel = 'PREY BLOOM!';
+            showBanners('✨ LUMINOUS PREY BLOOM — FEED TO EVOLVE!', '#facc15', 2200);
+            for (let k = 0; k < 14; k++) spawnPrey3D(State.camX + (rng() - 0.5) * 140, State.camZ + (rng() - 0.5) * 110, true, rng);
+          } else {
+            State.frenzyLabel = 'ASTRAL ORB!';
+            showBanners('⚡ CENTRE ASTRAL CLASH ORB — CONTEST IT!', '#00f0ff', 2200);
+            spawnPickup3D(WORLD_W * 0.5, WORLD_H * 0.5, 4, 0, 0, 20);
+          }
+          playCue('evolve', 0);
+        }
+      }
+
+      // 4. Interactive 3D Realm Hazards
+      for (const hz of hazards) {
+        hz.phase += dt * 1.8;
+        if (hz.kind === 'pylon') {
+          hz.pulseCd -= dt;
+          if (hz.pulseCd <= 0) {
+            hz.pulseCd = 3.6 + rng() * 1.6;
+            for (const b of beasts) {
+              if (!b.alive) continue;
+              const d = Math.hypot(wdx(hz.x, b.x), wdz(hz.z, b.z));
+              if (d < 36) {
+                World3D.fx.spawnBeam(wdx(State.camX, hz.x), hz.y + 6, wdz(State.camZ, hz.z), wdx(State.camX, b.x), b.y + 1, wdz(State.camZ, b.z), 0xfacc15, 0.25, 2.5);
+                applyBeastDamage(b, null, 9, (wdx(hz.x, b.x) / Math.max(1, d)) * 34, (wdz(hz.z, b.z) / Math.max(1, d)) * 34, null, rng);
+              }
+            }
+          }
+        }
+        for (const b of beasts) {
+          if (!b.alive) continue;
+          const dx = wdx(hz.x, b.x), dz = wdz(hz.z, b.z), dist = Math.hypot(dx, dz);
+          if (hz.kind === 'jetstream' || hz.kind === 'dust_gust') {
+            if (dist < hz.r * 1.35) { b.kx += Math.cos(hz.ang) * 90 * dt; b.kz += Math.sin(hz.ang) * 90 * dt; }
+          } else if (hz.kind === 'thermal') {
+            if (dist < hz.r) b.powerCharge = Math.min(1, b.powerCharge + dt * 0.36);
+          } else if (hz.kind === 'vortex') {
+            if (dist < hz.r * 1.6 && dist > 3.5) {
+              const pwr = (1 - dist / (hz.r * 1.6)) * 75 * dt;
+              b.kx -= (dx / dist) * pwr + (dz / dist) * pwr * 0.45;
+              b.kz -= (dz / dist) * pwr - (dx / dist) * pwr * 0.45;
+            }
+          } else if (hz.kind === 'solar_flare') {
+            if (Math.sin(hz.phase) > 0.45 && dist < hz.r) {
+              b.kx += Math.cos(b.angle) * 55 * dt; b.kz += Math.sin(b.angle) * 55 * dt;
+            }
+          } else if (hz.kind === 'torii') {
+            if (dist < hz.r && b.portalCd <= 0) {
+              const dest = hazards[hz.pairIdx];
+              if (dest && dest !== hz) {
+                b.portalCd = 2.6;
+                b.resetAt(dest.x + Math.cos(b.angle) * 11, dest.z + Math.sin(b.angle) * 11, b.angle, true);
+                b.spawnShield = 0.65;
+                playCue('warp', panForWorldX(dest.x));
+                World3D.fx.spawnShockwave(wdx(State.camX, dest.x), dest.y + 2, wdz(State.camZ, dest.z), 0xfde047, 14, 0.42);
+              }
+            }
+          } else if (hz.kind === 'monolith') {
+            const minR = hz.r + 3.0 * b.getEffectiveScale();
+            if (dist < minR && dist > 0.1) {
+              const nx = dx / dist, nz = dz / dist;
+              b.x = wrapVal(b.x + nx * (minR - dist), WORLD_W);
+              b.z = wrapVal(b.z + nz * (minR - dist), WORLD_H);
+              b.kx += nx * 36; b.kz += nz * 36;
+            }
+          }
+        }
+      }
+
+      // 5. Beast-vs-Beast Automatic Flank Jaw Bites & Head-to-Head Mass Clashes
+      for (let i = 0; i < beasts.length; i++) {
+        const a = beasts[i];
+        if (!a.alive) continue;
+        const aSc = a.getEffectiveScale();
+        for (let j = i + 1; j < beasts.length; j++) {
+          const b = beasts[j];
+          if (!b.alive) continue;
+          const bSc = b.getEffectiveScale();
+          const dx = wdx(a.x, b.x), dz = wdz(a.z, b.z), dist = Math.hypot(dx, dz);
+
+          if (dist < (5.0 * aSc + 5.0 * bSc)) {
+            const nx = dx / Math.max(0.5, dist), nz = dz / Math.max(0.5, dist);
+            a.kx -= nx * 58 * (b.tier / Math.max(1, a.tier)); a.kz -= nz * 58 * (b.tier / Math.max(1, a.tier));
+            b.kx += nx * 58 * (a.tier / Math.max(1, b.tier)); b.kz += nz * 58 * (a.tier / Math.max(1, b.tier));
+            if (a.biteCd <= 0) { a.triggerBite(rng); applyBeastDamage(b, a, 9 + a.tier * 2.5, nx * 32, nz * 32, 'CLASH', rng); loop.hitStop(0.030); }
+            if (b.biteCd <= 0) { b.triggerBite(rng); applyBeastDamage(a, b, 9 + b.tier * 2.5, -nx * 32, -nz * 32, 'CLASH', rng); }
+            continue;
+          }
+          if (a.biteCd <= 0) {
+            const bCnt = b.getSegmentCount();
+            for (let s = 2; s < bCnt; s += 2) {
+              if (Math.hypot(wdx(a.x, b.segX[s]), wdz(a.z, b.segZ[s])) < 4.8 * aSc) {
+                a.triggerBite(rng);
+                applyBeastDamage(b, a, 12 + a.tier * 3.0, Math.cos(a.angle) * 44, Math.sin(a.angle) * 44, 'BITE', rng);
+                a.addGrowth(16, rng); break;
+              }
+            }
+          }
+          if (b.biteCd <= 0) {
+            const aCnt = a.getSegmentCount();
+            for (let s = 2; s < aCnt; s += 2) {
+              if (Math.hypot(wdx(b.x, a.segX[s]), wdz(b.z, a.segZ[s])) < 4.8 * bSc) {
+                b.triggerBite(rng);
+                applyBeastDamage(a, b, 12 + b.tier * 3.0, Math.cos(b.angle) * 44, Math.sin(b.angle) * 44, 'BITE', rng);
+                b.addGrowth(16, rng); break;
+              }
+            }
+          }
+        }
+      }
+
+      // 6. Update 3D Bolts + Hits
+      for (let i = boltList.length - 1; i >= 0; i--) {
+        const bl = boltList[i];
+        bl.life -= dt;
+        if (bl.life <= 0) {
+          if (bl.style === 5) {
+            World3D.fx.spawnShockwave(wdx(State.camX, bl.x), bl.y, wdz(State.camZ, bl.z), bl.secHex, 12, 0.35);
+            for (const rv of beasts) {
+              if (rv.alive && rv.slot !== bl.owner && Math.hypot(wdx(bl.x, rv.x), wdz(bl.z, rv.z)) < 14) {
+                applyBeastDamage(rv, getBeastBySlot(bl.owner), 12, 0, 0, 'METEOR', rng);
+              }
+            }
+          }
+          World3D.scene.remove(bl.mesh); boltList.splice(i, 1); continue;
+        }
+        if (bl.curve !== 0) {
+          const spd = Math.hypot(bl.vx, bl.vz);
+          bl.ang += bl.curve * dt;
+          bl.vx = Math.cos(bl.ang) * spd; bl.vz = Math.sin(bl.ang) * spd;
+        }
+        bl.x = wrapVal(bl.x + bl.vx * dt, WORLD_W);
+        bl.z = wrapVal(bl.z + bl.vz * dt, WORLD_H);
+        bl.y = Math.max(bl.y, World3D.getTerrainHeight(bl.x, bl.z) + 1.4);
+
+        let hit = false;
+        for (const rv of beasts) {
+          if (!rv.alive || rv.slot === bl.owner) continue;
+          if (Math.hypot(wdx(bl.x, rv.x), wdz(bl.z, rv.z)) < 4.8 * rv.getEffectiveScale()) {
+            applyBeastDamage(rv, getBeastBySlot(bl.owner), bl.dmg, bl.vx * 0.45, bl.vz * 0.45, 'BOLT', rng);
+            hit = true; break;
+          }
+        }
+        if (hit) { World3D.scene.remove(bl.mesh); boltList.splice(i, 1); }
+      }
+
+      // 7. Update 3D World-Space Signature Powers
+      for (let i = powerFxList.length - 1; i >= 0; i--) {
+        const fx = powerFxList[i];
+        fx.life -= dt; fx.aux += dt; fx.hitCd = Math.max(0, fx.hitCd - dt);
+        fx.x = wrapVal(fx.x + fx.vx * dt, WORLD_W);
+        fx.z = wrapVal(fx.z + fx.vz * dt, WORLD_H);
+        const rad = (fx.kind === 5 ? 14 : (fx.kind === 7 ? 15 : 11)) * fx.scale * (0.85 + fx.tier * 0.08);
+
+        for (const rv of beasts) {
+          if (!rv.alive || rv.slot === fx.owner) continue;
+          const dx = wdx(fx.x, rv.x), dz = wdz(fx.z, rv.z), d = Math.hypot(dx, dz);
+          if (d < rad * 1.5 && (fx.kind === 7 || fx.kind === 1)) {
+            const pwr = (fx.kind === 7 ? 95 : 55) * dt;
+            rv.kx -= (dx / Math.max(1, d)) * pwr; rv.kz -= (dz / Math.max(1, d)) * pwr;
+          }
+          if (d < rad && fx.hitCd <= 0) {
+            if (fx.kind === 3) rv.chillTimer = 1.6;
+            applyBeastDamage(rv, getBeastBySlot(fx.owner), 10 + fx.tier * 3.2, (dx / Math.max(1, d)) * (fx.kind === 7 ? -35 : 44), (dz / Math.max(1, d)) * (fx.kind === 7 ? -35 : 44), 'SUPER POWER', rng);
+            fx.hitCd = 0.24;
+          }
+        }
+        if (fx.life <= 0) {
+          if (fx.kind === 7 || fx.kind === 4) {
+            World3D.fx.spawnShockwave(wdx(State.camX, fx.x), fx.y + 1, wdz(State.camZ, fx.z), fx.secHex, 20 * fx.scale, 0.48);
+            for (const rv of beasts) {
+              if (!rv.alive || rv.slot === fx.owner) continue;
+              const dx = wdx(fx.x, rv.x), dz = wdz(fx.z, rv.z), d = Math.hypot(dx, dz);
+              if (d < 22 * fx.scale) applyBeastDamage(rv, getBeastBySlot(fx.owner), 18 + fx.tier * 4.5, (dx / Math.max(1, d)) * 60, (dz / Math.max(1, d)) * 60, 'CATACLYSM', rng);
+            }
+          }
+          World3D.scene.remove(fx.mesh); powerFxList.splice(i, 1);
+        }
+      }
+
+      // 8. Update 3D Particles, FX & Floating Callouts
+      World3D.fx.update(dt);
+      for (let i = 0; i < MAX_PARTICLES; i++) {
+        const pt = particles[i];
+        if (!pt.active) continue;
+        pt.life -= dt;
+        if (pt.life <= 0) { pt.active = false; continue; }
+        pt.x = wrapVal(pt.x + pt.vx * dt, WORLD_W);
+        pt.y += pt.vy * dt;
+        pt.z = wrapVal(pt.z + pt.vz * dt, WORLD_H);
+        pt.vy -= 18 * dt;
+      }
+      for (let i = floats.length - 1; i >= 0; i--) {
+        floats[i].life -= dt; floats[i].y += 5.5 * dt;
+        if (floats[i].life <= 0) floats.splice(i, 1);
+      }
+    }
+
+    function computeAI(b, dt) {
+      let tx = 0, tz = 0, wantAtk = false, wantPwr = false;
+      const needGrow = b.tier < 3 || b.hp < b.maxHp * 0.55;
+
+      let bestD = 95, hasTgt = false;
+      for (const pk of pickupList) {
+        const dx = wdx(b.x, pk.x), dz = wdz(b.z, pk.z), d = Math.hypot(dx, dz);
+        const w = pk.kind === 4 ? 0.45 : 0.85;
+        if (d * w < bestD) { bestD = d * w; tx = dx; tz = dz; hasTgt = true; }
+      }
+      if (!hasTgt && needGrow) {
+        let pB = 85;
+        for (const pr of preyList) {
+          const dx = wdx(b.x, pr.x), dz = wdz(b.z, pr.z), d = Math.hypot(dx, dz);
+          if (d < pB) { pB = d; tx = dx; tz = dz; hasTgt = true; }
+        }
+      }
+      let nearRv = null, rD = 9999;
+      for (const rv of beasts) {
+        if (!rv.alive || rv === b) continue;
+        const dx = wdx(b.x, rv.x), dz = wdz(b.z, rv.z), d = Math.hypot(dx, dz);
+        if (d < rD) { rD = d; nearRv = { dx, dz, d }; }
+      }
+      if (nearRv) {
+        if (!hasTgt || nearRv.d < 68) { tx = nearRv.dx; tz = nearRv.dz; hasTgt = true; }
+        const diff = Math.abs(wrapAngle(Math.atan2(nearRv.dz, nearRv.dx) - b.angle));
+        if (nearRv.d < 46 && diff < 0.52 && b.atkCd <= 0 && rng() < 0.14) wantAtk = true;
+        if (nearRv.d < 68 && diff < 0.48 && b.powerCharge >= 1 && rng() < 0.08) wantPwr = true;
+      }
+      if (!hasTgt) {
+        b.aiState.wanderAng += (rng() - 0.5) * 2.2 * dt;
+        tx = Math.cos(b.aiState.wanderAng); tz = Math.sin(b.aiState.wanderAng);
+      }
+      const l = Math.hypot(tx, tz) || 1;
+      return { sx: tx / l, sz: tz / l, wantAtk, wantPwr };
+    }
+
+    // =========================================================================
+    // 8. SMART DYNAMIC 3D CAMERA ZOOM + TOROIDAL WRAP-AROUND MANAGER
+    // =========================================================================
+    const hudView = Viewport.create('#hud-canvas', { alpha: true, desynchronized: false, maxDpr: 2.0 });
+    const hCtx = hudView.ctx;
+    const hud = UI.createDirtyHUD();
+    const ovCtrl = UI.createOverlays({
+      start: 'start-overlay', pause: 'pause-overlay', victory: 'victory-overlay', legend: 'legend-overlay'
+    }, document.getElementById('webgl-canvas'));
+
+    function updateCamera3D(dt) {
+      const humans = beasts.filter((b) => b.alive && b.mode === 'human');
+      const tracked = (State.screen === 'START' || humans.length === 0)
+        ? beasts.filter((b) => b.alive)
+        : humans;
+      if (tracked.length === 0) return;
+
+      // Shortest wrapped toroidal bounding box across all tracked players!
+      const ref = tracked[0];
+      let sumX = 0, sumZ = 0, minX = 0, maxX = 0, minZ = 0, maxZ = 0;
+      for (let i = 1; i < tracked.length; i++) {
+        const dx = wdx(ref.x, tracked[i].x), dz = wdz(ref.z, tracked[i].z);
+        sumX += dx; sumZ += dz;
+        if (dx < minX) minX = dx; if (dx > maxX) maxX = dx;
+        if (dz < minZ) minZ = dz; if (dz > maxZ) maxZ = dz;
+      }
+
+      const rawSpanX = maxX - minX, rawSpanZ = maxZ - minZ;
+      const maxSpan = Math.max(rawSpanX, rawSpanZ * 1.35);
+
+      // If players run VERY far apart (> 240 units) on TITAN/LUDICROUS arenas, cap zoom so beasts stay crisp
+      // and focus smoothly on P1 (or nearest wrapped pair) while edge beacons guide the offscreen player!
+      const MAX_READABLE_SPAN = 235;
+      let targetX, targetZ, effSpan;
+      if (tracked.length > 1 && maxSpan > MAX_READABLE_SPAN) {
+        State.zoomCapped = true;
+        targetX = ref.x; targetZ = ref.z;
+        effSpan = MAX_READABLE_SPAN;
+      } else {
+        State.zoomCapped = false;
+        targetX = wrapVal(ref.x + sumX / tracked.length, WORLD_W);
+        targetZ = wrapVal(ref.z + sumZ / tracked.length, WORLD_H);
+        effSpan = Math.max(tracked.length === 1 ? 72 : 90, maxSpan + 52);
+      }
+
+      const asp = World3D.stage.viewW / Math.max(1, World3D.stage.viewH);
+      const aspComp = Math.max(1.0, 1.48 / asp);
+      const targetCamY = clamp(effSpan * (Settings.camTilt ? 0.86 : 1.18) * aspComp, 72, 235);
+
+      State.camX = wrapVal(State.camX + wdx(State.camX, targetX) * clamp(dt * 6.5, 0, 1), WORLD_W);
+      State.camZ = wrapVal(State.camZ + wdz(State.camZ, targetZ) * clamp(dt * 6.5, 0, 1), WORLD_H);
+      const zRate = targetCamY > State.camY ? 6.5 : 2.8; // Faster zoom-out than zoom-in!
+      State.camY = lerp(State.camY, targetCamY, clamp(dt * zRate, 0, 1));
+      State.camZoomPct = Math.round((86 / State.camY) * 100);
+
+      const shakeX = loop.shakeOffset ? loop.shakeOffset.x * 0.45 : 0;
+      const shakeZ = loop.shakeOffset ? loop.shakeOffset.y * 0.45 : 0;
+      const camZBack = Settings.camTilt ? State.camY * 0.82 : State.camY * 0.18;
+      const groundMid = Math.max(0, World3D.getTerrainHeight(State.camX, State.camZ));
+      World3D.camera.position.set(shakeX, groundMid + State.camY, camZBack + shakeZ);
+      World3D.camera.lookAt(shakeX * 0.3, groundMid + 1.5, Settings.camTilt ? -4 : 0);
+    }
+
+    const _p2d = { x: 0, y: 0 };
+    function renderAll3DAndHUD(dt) {
+      const cx = State.camX, cz = State.camZ;
+      World3D.updateTerrain(cx, cz);
+      World3D.syncPropsAndHazards(cx, cz, dt);
+
+      // Sync Prey, Pickups, Bolts, World Powers & Beasts in camera-relative wrapped coordinates!
+      for (const pr of preyList) {
+        const rx = wdx(cx, pr.x), rz = wdz(cz, pr.z);
+        const vis = Math.abs(rx) < 280 && Math.abs(rz) < 280;
+        pr.mesh.visible = vis;
+        if (vis) {
+          const gy = Math.max(-0.2, World3D.getTerrainHeight(pr.x, pr.z));
+          pr.mesh.position.set(rx, gy + 2.2 + Math.sin(State.time * 5 + pr.phase) * 0.65, rz);
+          pr.mesh.rotation.y = Math.PI * 0.5 - Math.atan2(pr.vz, pr.vx);
+          if (pr.mesh.userData.wing) pr.mesh.userData.wing.rotation.z = Math.sin(State.time * 14 + pr.phase) * 0.55;
+        }
+      }
+      for (const pk of pickupList) {
+        const rx = wdx(cx, pk.x), rz = wdz(cz, pk.z);
+        const vis = Math.abs(rx) < 280 && Math.abs(rz) < 280;
+        pk.mesh.visible = vis;
+        if (vis) {
+          const gy = Math.max(-0.2, World3D.getTerrainHeight(pk.x, pk.z));
+          pk.mesh.position.set(rx, gy + 3.2 + Math.sin(State.time * 4 + pk.phase) * 0.85, rz);
+          pk.mesh.rotation.y += dt * 2.4;
+        }
+      }
+      for (const bl of boltList) {
+        const rx = wdx(cx, bl.x), rz = wdz(cz, bl.z);
+        const vis = Math.abs(rx) < 280 && Math.abs(rz) < 280;
+        bl.mesh.visible = vis;
+        if (vis) {
+          bl.mesh.position.set(rx, bl.y, rz);
+          bl.mesh.rotation.y = (bl.style === 2 || bl.style === 4) ? (State.time * 12) : (Math.PI * 0.5 - bl.ang);
+        }
+      }
+      for (const fx of powerFxList) {
+        const rx = wdx(cx, fx.x), rz = wdz(cz, fx.z);
+        const vis = Math.abs(rx) < 285 && Math.abs(rz) < 285;
+        fx.mesh.visible = vis;
+        if (vis) {
+          fx.mesh.position.set(rx, fx.y, rz);
+          if (fx.kind === 1 || fx.kind === 3 || fx.kind === 6 || fx.kind === 7) fx.mesh.rotation.y += dt * 4.5;
+          else fx.mesh.rotation.y = Math.PI * 0.5 - fx.ang;
+        }
+      }
+      for (const b of beasts) b.syncMesh3D(cx, cz);
+
+      // Sync Instanced 3D Particles
+      let pCnt = 0;
+      for (let i = 0; i < MAX_PARTICLES; i++) {
+        const pt = particles[i];
+        if (!pt.active) continue;
+        const rx = wdx(cx, pt.x), rz = wdz(cz, pt.z);
+        if (Math.abs(rx) > 280 || Math.abs(rz) > 280) continue;
+        const u = clamp(pt.life / pt.maxLife, 0, 1);
+        World3D.pField.set(pCnt++, rx, pt.y, rz, pt.size * (0.25 + u * 0.85), pt.colHex, pt.life * 4, pt.life * 6);
+      }
+      World3D.pField.commit(pCnt);
+
+      // Render WebGL 3D Scene
+      World3D.stage.render();
+
+      // Render 2D Projected Tactical HUD Canvas (desynchronized: false -> ZERO flicker!)
+      hudView.applyScreenTransform();
+      const vw = World3D.stage.viewW, vh = World3D.stage.viewH;
+      hCtx.clearRect(0, 0, vw, vh);
+
+      if (State.screen === 'PLAYING') {
+        // 1. Overhead Beast Energy & Power Charge Bars + Offscreen Directional Edge Beacons!
+        hCtx.font = '900 10px ui-monospace, monospace';
+        hCtx.textAlign = 'center';
+        for (const b of beasts) {
+          if (!b.alive) continue;
+          const rx = wdx(cx, b.x), rz = wdz(cz, b.z);
+          const onScr = World3D.stage.projectToScreen(rx, b.y + 4.8, rz, _p2d) && _p2d.x >= 16 && _p2d.x <= vw - 16 && _p2d.y >= 16 && _p2d.y <= vh - 16;
+          if (onScr) {
+            const bw = 44;
+            hCtx.fillStyle = 'rgba(5, 8, 18, 0.78)'; hCtx.fillRect(_p2d.x - bw * 0.5 - 1, _p2d.y - 5, bw + 2, 9);
+            hCtx.fillStyle = b.colour; hCtx.fillRect(_p2d.x - bw * 0.5, _p2d.y - 4, bw * clamp(b.hp / b.maxHp, 0, 1), 3.5);
+            hCtx.fillStyle = b.powerCharge >= 1 ? '#facc15' : '#38bdf8'; hCtx.fillRect(_p2d.x - bw * 0.5, _p2d.y + 0.5, bw * clamp(b.powerCharge, 0, 1), 2.5);
+          } else {
+            // Directional Edge Beacon + Wrapped Distance Readout!
+            const ang = Math.atan2(rz, rx);
+            const distM = Math.round(Math.hypot(rx, rz));
+            const ex = clamp(vw * 0.5 + Math.cos(ang) * (vw * 0.45), 34, vw - 34);
+            const ey = clamp(vh * 0.5 + Math.sin(ang) * (vh * 0.43), 52, vh - 52);
+            hCtx.save(); hCtx.translate(ex, ey); hCtx.rotate(ang);
+            hCtx.fillStyle = b.colour;
+            hCtx.beginPath(); hCtx.moveTo(10, 0); hCtx.lineTo(-7, -6); hCtx.lineTo(-7, 6); hCtx.closePath(); hCtx.fill();
+            hCtx.restore();
+            hCtx.fillStyle = b.colour;
+            hCtx.fillText(`P${b.slot + 1} ${distM}m`, ex, ey - 10);
+          }
+        }
+
+        // 2. Floating Callouts (180°-rotated for top seats)
+        hCtx.font = '900 12px ui-monospace, monospace';
+        for (const fl of floats) {
+          const rx = wdx(cx, fl.x), rz = wdz(cz, fl.z);
+          if (World3D.stage.projectToScreen(rx, fl.y, rz, _p2d)) {
+            const a = clamp(fl.life / 0.45, 0, 1);
+            hCtx.save(); hCtx.translate(_p2d.x, _p2d.y);
+            if (fl.rot180) hCtx.rotate(Math.PI);
+            hCtx.fillStyle = colA('#05070e', a * 0.85); hCtx.fillText(fl.text, 1.5, 1.5);
+            hCtx.fillStyle = colA(fl.colour, a);        hCtx.fillText(fl.text, 0, 0);
+            hCtx.restore();
+          }
+        }
+
+        // 3. Live 3D-Synced Toroidal Radar Minimap (Shows Lakes, Old Buildings, Hazards, Prey & Beasts!)
+        if (Settings.minimap) {
+          const realm = REALMS[State.realmIdx];
+          const mw = 136, mh = Math.round(mw * (WORLD_H / WORLD_W));
+          const mx = vw * 0.5 - mw * 0.5, my = vh - mh - 10;
+          hCtx.save();
+          hCtx.fillStyle = 'rgba(5, 8, 18, 0.78)';
+          hCtx.strokeStyle = colA(realm.accent, 0.55);
+          hCtx.lineWidth = 1.4;
+          hCtx.fillRect(mx, my, mw, mh); hCtx.strokeRect(mx, my, mw, mh);
+          // Lakes
+          hCtx.fillStyle = realm.lava ? 'rgba(255,75,15,0.55)' : 'rgba(14,165,233,0.45)';
+          for (const lk of lakes) {
+            hCtx.beginPath(); safeArc(hCtx, mx + (lk.x / WORLD_W) * mw, my + (lk.z / WORLD_H) * mh, Math.max(3, (lk.r / WORLD_W) * mw), 0, TWO_PI); hCtx.fill();
+          }
+          // Old Buildings (amber dots)
+          hCtx.fillStyle = 'rgba(250,204,21,0.55)';
+          for (const pr of worldProps) {
+            if (pr.kind === 'building') hCtx.fillRect(mx + (pr.x / WORLD_W) * mw - 1.2, my + (pr.z / WORLD_H) * mh - 1.2, 2.4, 2.4);
+          }
+          // Pickups & Beasts
+          for (const pk of pickupList) {
+            hCtx.fillStyle = pk.kind === 4 ? '#ffffff' : '#facc15';
+            hCtx.fillRect(mx + (pk.x / WORLD_W) * mw - 1, my + (pk.z / WORLD_H) * mh - 1, 2.2, 2.2);
+          }
+          for (const b of beasts) {
+            if (!b.alive) continue;
+            hCtx.fillStyle = b.colour;
+            hCtx.beginPath(); safeArc(hCtx, mx + (b.x / WORLD_W) * mw, my + (b.z / WORLD_H) * mh, 3.4, 0, TWO_PI); hCtx.fill();
+          }
+          hCtx.restore();
+        }
+      }
+    }
+
+    // =========================================================================
+    // 9. 1-4P TABLETOP TOUCH, KEYBOARD, GAMEPAD & ROSTER SELECT UI
+    // =========================================================================
+    const keys = new Set();
+    const touchLayer = document.getElementById('touch-layer');
+    const padInputs = [0, 1, 2, 3].map((i) => ({
+      sx: 0, sz: 0, atk: false, pwr: false, pointerId: null, ox: 0, oy: 0,
+      podEl: document.getElementById(`pod-p${i + 1}`),
+      stickEl: document.getElementById(`stick-p${i + 1}`),
+      atkEl: document.getElementById(`atk-p${i + 1}`),
+      pwrEl: document.getElementById(`pwr-p${i + 1}`)
+    }));
+
+    function resetAllInputs() {
+      keys.clear();
+      for (const p of padInputs) {
+        p.sx = p.sz = 0; p.atk = p.pwr = false; p.pointerId = null;
+        if (p.stickEl) { const kn = p.stickEl.querySelector('.stick-knob'); if (kn) kn.style.transform = 'translate3d(0,0,0)'; }
+      }
+    }
+    window.addEventListener('blur', resetAllInputs);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) resetAllInputs(); });
+
+    padInputs.forEach((p, idx) => {
+      const rot180 = seatConfigs[idx].rot180;
+      const knob = p.stickEl.querySelector('.stick-knob');
+      const upd = (e) => {
+        const r = p.stickEl.getBoundingClientRect(), maxR = Math.max(22, r.width * 0.36);
+        const rawDx = e.clientX - p.ox, rawDy = e.clientY - p.oy, d = Math.hypot(rawDx, rawDy);
+        const c = d > maxR ? maxR / d : 1, cx = rawDx * c, cy = rawDy * c;
+        p.sx = cx / maxR; p.sz = cy / maxR;
+        const kx = rot180 ? -cx : cx, ky = rot180 ? -cy : cy;
+        knob.style.transform = `translate3d(${kx.toFixed(1)}px,${ky.toFixed(1)}px,0)`;
+      };
+      p.stickEl.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); audio.unlock(); touchLayer.classList.remove('auto-dim');
+        if (p.pointerId !== null) return;
+        p.pointerId = e.pointerId;
+        const r = p.stickEl.getBoundingClientRect();
+        p.ox = r.left + r.width * 0.5; p.oy = r.top + r.height * 0.5;
+        try { p.stickEl.setPointerCapture(e.pointerId); } catch (_) {}
+        upd(e);
+      });
+      p.stickEl.addEventListener('pointermove', (e) => { if (e.pointerId === p.pointerId) upd(e); });
+      const end = (e) => { if (e.pointerId === p.pointerId) { p.pointerId = null; p.sx = p.sz = 0; knob.style.transform = 'translate3d(0,0,0)'; } };
+      p.stickEl.addEventListener('pointerup', end); p.stickEl.addEventListener('pointercancel', end);
+
+      p.atkEl.addEventListener('pointerdown', (e) => { e.preventDefault(); audio.unlock(); touchLayer.classList.remove('auto-dim'); p.atk = true; p.atkEl.classList.add('pressed'); });
+      ['pointerup','pointercancel','pointerleave'].forEach((ev) => p.atkEl.addEventListener(ev, () => p.atkEl.classList.remove('pressed')));
+      p.pwrEl.addEventListener('pointerdown', (e) => { e.preventDefault(); audio.unlock(); touchLayer.classList.remove('auto-dim'); p.pwr = true; p.pwrEl.classList.add('pressed'); });
+      ['pointerup','pointercancel','pointerleave'].forEach((ev) => p.pwrEl.addEventListener(ev, () => p.pwrEl.classList.remove('pressed')));
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+      keys.add(e.code);
+      if (e.code === 'KeyP' || e.code === 'F1') {
+        if (State.screen === 'PLAYING') setScreen('PAUSED');
+        else if (State.screen === 'PAUSED') setScreen('PLAYING');
+      } else if (e.code === 'Escape') {
+        const leg = document.getElementById('legend-overlay');
+        if (!leg.classList.contains('hidden')) leg.classList.add('hidden');
+        else if (State.screen === 'PLAYING' || State.screen === 'PAUSED') startAttractMode();
+      }
+    }, { passive: false });
+    window.addEventListener('keyup', (e) => keys.delete(e.code));
+
+    const prevGpA = [false, false, false, false], prevGpB = [false, false, false, false];
+    function sampleHumanInput(slotIdx, humanCount) {
+      const pd = padInputs[slotIdx];
+      let sx = pd.sx, sz = pd.sz, wantAtk = pd.atk, wantPwr = pd.pwr;
+      pd.atk = false; pd.pwr = false;
+      if (slotIdx === 0) {
+        if (keys.has('KeyA') || (humanCount === 1 && keys.has('ArrowLeft'))) sx -= 1;
+        if (keys.has('KeyD') || (humanCount === 1 && keys.has('ArrowRight'))) sx += 1;
+        if (keys.has('KeyW') || (humanCount === 1 && keys.has('ArrowUp'))) sz -= 1;
+        if (keys.has('KeyS') || (humanCount === 1 && keys.has('ArrowDown'))) sz += 1;
+        if (keys.has('Space') || keys.has('KeyE')) { wantAtk = true; keys.delete('Space'); keys.delete('KeyE'); }
+        if (keys.has('ShiftLeft') || keys.has('KeyQ')) { wantPwr = true; keys.delete('ShiftLeft'); keys.delete('KeyQ'); }
+      } else if (slotIdx === 1) {
+        if (keys.has('ArrowLeft')) sx -= 1; if (keys.has('ArrowRight')) sx += 1;
+        if (keys.has('ArrowUp')) sz -= 1;   if (keys.has('ArrowDown')) sz += 1;
+        if (keys.has('Enter') || keys.has('ShiftRight')) { wantAtk = true; keys.delete('Enter'); keys.delete('ShiftRight'); }
+        if (keys.has('Slash') || keys.has('Backslash')) { wantPwr = true; keys.delete('Slash'); keys.delete('Backslash'); }
+      } else if (slotIdx === 2) {
+        if (keys.has('KeyJ')) sx -= 1; if (keys.has('KeyL')) sx += 1;
+        if (keys.has('KeyI')) sz -= 1; if (keys.has('KeyK')) sz += 1;
+        if (keys.has('KeyU')) { wantAtk = true; keys.delete('KeyU'); }
+        if (keys.has('KeyO')) { wantPwr = true; keys.delete('KeyO'); }
+      } else if (slotIdx === 3) {
+        if (keys.has('KeyF')) sx -= 1; if (keys.has('KeyH')) sx += 1;
+        if (keys.has('KeyT')) sz -= 1; if (keys.has('KeyG')) sz += 1;
+        if (keys.has('KeyR') || keys.has('Numpad0')) { wantAtk = true; keys.delete('KeyR'); keys.delete('Numpad0'); }
+        if (keys.has('KeyY') || keys.has('NumpadAdd')) { wantPwr = true; keys.delete('KeyY'); keys.delete('NumpadAdd'); }
+      }
+      if (navigator.getGamepads) {
+        const gp = navigator.getGamepads()[slotIdx];
+        if (gp && gp.connected) {
+          if (Math.abs(gp.axes[0]) > 0.22 || Math.abs(gp.axes[1]) > 0.22) { sx = gp.axes[0]; sz = gp.axes[1]; }
+          const aNow = !!(gp.buttons[0] && gp.buttons[0].pressed);
+          const bNow = !!((gp.buttons[1] && gp.buttons[1].pressed) || (gp.buttons[5] && gp.buttons[5].pressed));
+          if (aNow && !prevGpA[slotIdx]) wantAtk = true;
+          if (bNow && !prevGpB[slotIdx]) wantPwr = true;
+          prevGpA[slotIdx] = aNow; prevGpB[slotIdx] = bNow;
+        }
+      }
+      const l = Math.hypot(sx, sz);
+      if (l > 1) { sx /= l; sz /= l; }
+      return { sx, sz, wantAtk, wantPwr };
+    }
+
+    // Live Animated 2D Vector Portraits inside the Start Overlay Roster Grid
+    const portraitCanvases = [];
+    const _portPt = new Types.Vec2();
+    function buildRosterUI() {
+      const grid = document.getElementById('roster-grid');
+      grid.textContent = ''; portraitCanvases.length = 0;
+
+      CREATURE_DEFS.forEach((def, idx) => {
+        const tile = document.createElement('button');
+        tile.type = 'button'; tile.className = 'beast-tile'; tile.dataset.idx = String(idx);
+        const cv = document.createElement('canvas'); cv.width = 120; cv.height = 56;
+        portraitCanvases.push({ cv, ctx: cv.getContext('2d'), def, idx });
+        const badges = document.createElement('div'); badges.className = 'beast-badges'; badges.id = `b-badges-${idx}`;
+        const nm = document.createElement('span'); nm.className = 'bt-name'; nm.textContent = def.name;
+        const wl = document.createElement('span'); wl.className = 'bt-world'; wl.textContent = REALMS[def.worldIdx].shortName;
+        tile.appendChild(badges); tile.appendChild(cv); tile.appendChild(nm); tile.appendChild(wl);
+        tile.addEventListener('click', () => {
+          audio.unlock(); playCue('click', 0);
+          seatConfigs[editingSeat].creatureIdx = idx;
+          if (seatConfigs[editingSeat].mode === 'off') seatConfigs[editingSeat].mode = 'human';
+          syncRosterUI();
+        });
+        grid.appendChild(tile);
+      });
+
+      const seatsCol = document.getElementById('seats-col');
+      seatsCol.textContent = '';
+      seatConfigs.forEach((sc, sIdx) => {
+        const card = document.createElement('div');
+        card.className = `seat-card p${sIdx + 1}`; card.id = `seat-card-${sIdx}`;
+        const head = document.createElement('div'); head.className = 'seat-head';
+        const title = document.createElement('span'); title.className = 'seat-title'; title.style.color = sc.colour; title.textContent = `${sc.tag} SEAT`;
+        const mBtn = document.createElement('button'); mBtn.type = 'button'; mBtn.className = 'seat-mode-btn'; mBtn.id = `seat-mode-${sIdx}`;
+        mBtn.addEventListener('click', (e) => {
+          e.stopPropagation(); audio.unlock(); playCue('click', 0);
+          const order = sIdx === 0 ? ['human', 'ai'] : ['human', 'ai', 'off'];
+          sc.mode = order[(order.indexOf(sc.mode) + 1) % order.length];
+          syncRosterUI();
+        });
+        head.appendChild(title); head.appendChild(mBtn);
+        const bLine = document.createElement('div'); bLine.className = 'seat-beast-line'; bLine.id = `seat-beast-${sIdx}`;
+        const pLine = document.createElement('div'); pLine.className = 'seat-power-line'; pLine.id = `seat-pwr-${sIdx}`;
+        const statsRow = document.createElement('div'); statsRow.className = 'mini-stats'; statsRow.id = `seat-stats-${sIdx}`;
+        ['SPD','ARM','RCH','CHG'].forEach((lbl) => {
+          const box = document.createElement('div');
+          const sp = document.createElement('span'); sp.textContent = lbl;
+          const trk = document.createElement('div'); trk.className = 'ms-trk';
+          const fl = document.createElement('div'); fl.className = 'ms-fill'; fl.style.background = sc.colour;
+          trk.appendChild(fl); box.appendChild(sp); box.appendChild(trk); statsRow.appendChild(box);
+        });
+        card.appendChild(head); card.appendChild(bLine); card.appendChild(pLine); card.appendChild(statsRow);
+        card.addEventListener('click', () => { editingSeat = sIdx; playCue('click', 0); syncRosterUI(); });
+        seatsCol.appendChild(card);
+      });
+      syncRosterUI();
+    }
+
+    function syncRosterUI() {
+      const editCIdx = seatConfigs[editingSeat].creatureIdx;
+      document.querySelectorAll('#roster-grid .beast-tile').forEach((tile) => {
+        const idx = Number(tile.dataset.idx);
+        tile.classList.toggle('selected', idx === editCIdx);
+        const host = document.getElementById(`b-badges-${idx}`);
+        host.textContent = '';
+        seatConfigs.forEach((sc) => {
+          if (sc.mode !== 'off' && sc.creatureIdx === idx) {
+            const pip = document.createElement('span');
+            pip.className = 'seat-pip'; pip.style.background = sc.colour; pip.textContent = sc.tag;
+            host.appendChild(pip);
+          }
+        });
+      });
+      seatConfigs.forEach((sc, sIdx) => {
+        const card = document.getElementById(`seat-card-${sIdx}`);
+        card.classList.toggle('editing', sIdx === editingSeat);
+        card.style.opacity = sc.mode === 'off' ? '0.45' : '1';
+        document.getElementById(`seat-mode-${sIdx}`).textContent = sc.mode === 'human' ? 'HUMAN' : (sc.mode === 'ai' ? 'AI BOT' : 'OFF');
+        const def = CREATURE_DEFS[sc.creatureIdx];
+        document.getElementById(`seat-beast-${sIdx}`).textContent = sc.mode === 'off' ? '— INACTIVE —' : `${def.name} · ${def.archetype}`;
+        document.getElementById(`seat-pwr-${sIdx}`).textContent = sc.mode === 'off' ? '' : `POWER: ${def.powerName}`;
+        const fills = document.querySelectorAll(`#seat-stats-${sIdx} .ms-fill`);
+        [def.stats.spd, def.stats.arm, def.stats.rch, def.stats.chg].forEach((v, k) => { fills[k].style.width = v + '%'; });
+      });
+    }
+
+    function animatePortraits() {
+      if (State.screen !== 'START') return;
+      for (const p of portraitCanvases) {
+        const c = p.ctx, def = p.def, t = State.time * 3.8 + p.idx;
+        c.fillStyle = '#060a16'; c.fillRect(0, 0, 120, 56);
+        _portPt.set(66, 28); Vector.drawGlow(c, _portPt, 28, def.primary, 0.48, true);
+        c.strokeStyle = def.primary; c.lineWidth = 3.2; c.lineCap = 'round';
+        c.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const x = 86 - i * 7.2, y = 28 + Math.sin(t - i * 0.55) * (3 + i * 0.45);
+          if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+        }
+        c.stroke();
+        c.fillStyle = def.secondary;
+        c.beginPath(); safeArc(c, 88, 28 + Math.sin(t) * 2.5, 5.2, 0, TWO_PI); c.fill();
+        c.fillStyle = '#ffffff';
+        c.beginPath(); safeArc(c, 90, 26.5 + Math.sin(t) * 2.5, 1.5, 0, TWO_PI); c.fill();
+      }
+    }
+
+    const bannerBot = document.getElementById('banner-bot');
+    const bannerTop = document.getElementById('banner-top');
+    let bannerTimerId = 0;
+    function showBanners(text, col, ms) {
+      const c = col || '#00f0ff';
+      bannerBot.textContent = text; bannerBot.style.borderColor = c; bannerBot.classList.add('show');
+      if (seatConfigs[1].mode === 'human' || seatConfigs[2].mode === 'human') {
+        bannerTop.textContent = text; bannerTop.style.borderColor = c; bannerTop.classList.add('show');
+      } else bannerTop.classList.remove('show');
+      clearTimeout(bannerTimerId);
+      bannerTimerId = setTimeout(() => { bannerBot.classList.remove('show'); bannerTop.classList.remove('show'); }, ms || 2000);
+    }
+
+    function configureTouchPods() {
+      const playing = State.screen === 'PLAYING';
+      const humans = beasts.filter((b) => b.mode === 'human');
+      touchLayer.classList.toggle('hidden', !playing || humans.length === 0);
+      const quad = humans.length >= 3 || seatConfigs[2].mode === 'human' || seatConfigs[3].mode === 'human';
+      const topPods = humans.some((b) => b.slot === 1 || b.slot === 2);
+      document.body.classList.toggle('touch-active', playing && humans.length > 0);
+      document.body.classList.toggle('quad-seats', quad);
+      document.body.classList.toggle('top-pods', topPods);
+      padInputs.forEach((pd, idx) => {
+        const b = getBeastBySlot(idx);
+        pd.podEl.classList.toggle('active', playing && !!b && b.mode === 'human');
+        pd.podEl.classList.toggle('extra-wide', Settings.extraWide);
+        if (idx === 0) { pd.podEl.classList.toggle('p1-solo', !quad); pd.podEl.classList.toggle('p1-multi', quad); }
+        else if (idx === 1) { pd.podEl.classList.toggle('p2-top', !quad); pd.podEl.classList.toggle('p2-quad', quad); }
+      });
+    }
+
+    function setScreen(next) {
+      State.screen = next;
+      if (next === 'START') ovCtrl.show('start');
+      else if (next === 'PAUSED') ovCtrl.show('pause');
+      else if (next === 'VICTORY') ovCtrl.show('victory');
+      else ovCtrl.hideAll();
+      configureTouchPods();
+    }
+
+    function updateHud() {
+      const realm = REALMS[State.realmIdx];
+      hud.setText('hud-world-pill', realm.name);
+      hud.setText('hud-round-pill', Settings.rounds === 'endless' ? 'ENDLESS' : `RD ${State.round}/${Settings.rounds}`);
+      hud.setText('hud-zoom-pill', State.zoomCapped ? 'ZOOM MAX · WRAP' : `ZOOM ${State.camZoomPct}%`);
+      hud.setClass('hud-frenzy-pill', 'show', State.frenzyTimer > 0);
+      if (State.frenzyTimer > 0) hud.setText('hud-frenzy-pill', State.frenzyLabel);
+
+      const showHud = State.screen === 'PLAYING' || State.screen === 'PAUSED';
+      for (let i = 0; i < 4; i++) {
+        const b = getBeastBySlot(i), id = `hud-p${i + 1}`;
+        hud.setClass(id, 'hidden', !showHud || !b);
+        if (!b || !showHud) continue;
+        hud.setClass(id, 'rot180', b.rot180 && b.mode === 'human');
+        hud.setText(`${id}-tag`, `${b.mode === 'ai' ? 'AI' : 'P' + (i + 1)} ${b.spec.short}`);
+        hud.setText(`${id}-score`, String(b.score).padStart(4, '0'));
+        hud.setWidth(`${id}-hp`, Math.round(clamp(b.hp / b.maxHp, 0, 1) * 100));
+        hud.setWidth(`${id}-pwr`, Math.round(clamp(b.powerCharge, 0, 1) * 100));
+        hud.setText(`${id}-evo`, `MK-${ROMAN[b.tier - 1]}`);
+        hud.setText(`${id}-lives`, Settings.respawn === 'timed' || Settings.rounds === 'endless' ? '∞' : `♥${b.lives}`);
+        const pPct = Math.round(clamp(b.powerCharge, 0, 1) * 100);
+        hud.setText(`pwr-pct-p${i + 1}`, pPct >= 100 ? 'READY' : `${pPct}%`);
+        hud.setClass(`pwr-p${i + 1}`, 'ready', pPct >= 100);
+      }
+    }
+
+    function setupWorldForRound(realmIdx, resetScores) {
+      const scCfg = ARENA_SCALES[Settings.arenaSize] || ARENA_SCALES.massive;
+      WORLD_W = scCfg.w; WORLD_H = scCfg.h;
+      State.realmIdx = realmIdx; State.lastRealmIdx = realmIdx;
+      State.frenzyTimer = 0; State.nextFrenzyAt = State.time + 42; State.pickupTimer = 4.0;
+
+      const prevScores = beasts.map((b) => ({ slot: b.slot, score: b.score, kills: b.kills, eaten: b.eaten, tier: b.tier }));
+      clearArenaEntities();
+      World3D.populateRealm(realmIdx, rng);
+
+      for (let i = 0; i < scCfg.prey; i++) spawnPrey3D(rng() * WORLD_W, rng() * WORLD_H, rng() < 0.14, rng);
+      for (let i = 0; i < 6; i++) spawnPickup3D(rng() * WORLD_W, rng() * WORLD_H, i % 3, 0, 0, 24);
+
+      const startLives = Settings.respawn === 'off' ? 1 : (Settings.respawn === '1life' ? 2 : (Settings.respawn === '3lives' ? 4 : 99));
+      const activeSeats = seatConfigs.filter((s) => s.mode !== 'off');
+      if (activeSeats.length < 2) { seatConfigs[1].mode = 'ai'; activeSeats.push(seatConfigs[1]); }
+
+      const cx = WORLD_W * 0.5, cz = WORLD_H * 0.5, rad = 28;
+      activeSeats.forEach((sc, idx) => {
+        const b = new ArenaBeast3D(sc.id, CREATURE_DEFS[sc.creatureIdx], sc.colour, sc.rot180);
+        b.mode = sc.mode; b.lives = startLives;
+        if (!resetScores) {
+          const old = prevScores.find((o) => o.slot === sc.id);
+          if (old) { b.score = old.score; b.kills = old.kills; b.eaten = old.eaten; }
+        }
+        const a = (idx / activeSeats.length) * TWO_PI + 0.4;
+        b.resetAt(cx + Math.cos(a) * rad, cz + Math.sin(a) * rad, a + Math.PI, !resetScores);
+        beasts.push(b);
+      });
+
+      State.camX = cx; State.camZ = cz; State.camY = 92;
+      World3D.updateTerrain(cx, cz);
+    }
+
+    function startAttractMode() {
+      State.round = 1; State.roundWins = [0, 0, 0, 0];
+      const startR = Settings.realmMode === 'roulette' ? 0 : (parseInt(Settings.realmMode, 10) || 0);
+      setupWorldForRound(startR, true);
+      beasts.forEach((b) => { b.mode = 'ai'; b.tier = 3; b.maxHp = 240; b.hp = 240; });
+      setScreen('START');
+    }
+
+    function launchMatch(isNewMatch) {
+      audio.unlock();
+      if (isNewMatch) { State.round = 1; State.roundWins = [0, 0, 0, 0]; }
+      let targetRealm = 0;
+      if (Settings.realmMode === 'roulette') {
+        do { targetRealm = Math.floor(rng() * REALMS.length); } while (targetRealm === State.lastRealmIdx);
+      } else targetRealm = clamp(parseInt(Settings.realmMode, 10) || 0, 0, REALMS.length - 1);
+
+      setupWorldForRound(targetRealm, isNewMatch);
+      if (Settings.realmMode === 'roulette') {
+        State.rouletteTimer = 0.85; State.rouletteStep = 0;
+        setScreen('ROULETTE');
+      } else {
+        setScreen('PLAYING');
+        showBanners(`🌍 ${REALMS[targetRealm].name} — ${REALMS[targetRealm].desc.toUpperCase()}`, REALMS[targetRealm].accent, 2600);
+      }
+    }
+
+    function finishRound(winner) {
+      playCue('victory', 0);
+      const ranked = beasts.slice().sort((a, b) => (b.alive - a.alive) || (b.score - a.score));
+      const topScore = ranked[0] ? ranked[0].score : 0;
+      if (topScore > State.bestScore) {
+        State.bestScore = topScore;
+        try { localStorage.setItem('mythos_flow_3d_best', String(State.bestScore)); } catch (_) {}
+      }
+      const maxRounds = Settings.rounds === 'endless' ? 999 : parseInt(Settings.rounds, 10);
+      const matchOver = State.round >= maxRounds;
+      const winLabel = winner ? `P${winner.slot + 1} ${winner.spec.name.toUpperCase()} WINS!` : 'ROUND COMPLETE';
+      document.getElementById('victoryKicker').textContent = matchOver ? 'APEX TOURNAMENT CHAMPION' : `ROUND ${State.round} OF ${Settings.rounds} COMPLETE`;
+      document.getElementById('victoryTitle').textContent = winLabel;
+      document.getElementById('victorySub').textContent = `3D Land: ${REALMS[State.realmIdx].name} · All-Time Best: ${String(State.bestScore).padStart(4, '0')}`;
+      const mir = document.getElementById('victoryMirror');
+      mir.classList.toggle('show', seatConfigs[1].mode === 'human'); mir.textContent = winLabel;
+
+      const list = document.getElementById('podium-list');
+      list.textContent = '';
+      ranked.forEach((b, idx) => {
+        const row = document.createElement('div');
+        row.className = idx === 0 ? 'podium-row winner' : 'podium-row';
+        const left = document.createElement('span'); left.style.color = b.colour;
+        left.textContent = `#${idx + 1} ${b.mode === 'ai' ? 'AI' : 'P' + (b.slot + 1)} ${b.spec.name} (MK-${ROMAN[b.tier - 1]})`;
+        const right = document.createElement('span');
+        right.textContent = `${b.score} PTS · ${b.kills} KO · ${b.eaten} PREY · W:${State.roundWins[b.slot]}`;
+        row.appendChild(left); row.appendChild(right); list.appendChild(row);
+      });
+      document.getElementById('nextRoundBtn').style.display = matchOver ? 'none' : 'inline-block';
+      setScreen('VICTORY');
+    }
+
+    function syncSettingsUI() {
+      document.querySelectorAll('[data-setting="arenaSize"] .seg-btn').forEach((btn) => btn.classList.toggle('active', btn.dataset.val === Settings.arenaSize));
+      const respMap = { off: 'OFF', '1life': '1 LIFE', '3lives': '3 LIVES', timed: 'TIMED' };
+      document.getElementById('optRoundsBtn').textContent = `ROUNDS: ${Settings.rounds.toUpperCase()}`;
+      document.getElementById('optRespawnBtn').textContent = `RESPAWN: ${respMap[Settings.respawn] || '1 LIFE'}`;
+      document.getElementById('optRealmBtn').textContent = Settings.realmMode === 'roulette' ? 'LAND: ROULETTE' : `LAND: ${REALMS[Number(Settings.realmMode)].shortName}`;
+
+      const camTxt = 'CAM: ' + (Settings.camTilt ? '3D TILT' : 'HIGH TOP');
+      ['optCamBtn','pauseCamBtn','rimCamBtn'].forEach((id) => { const el = document.getElementById(id); if (el) { el.textContent = camTxt; el.classList.toggle('active', Settings.camTilt); } });
+      ['optSpacingBtn','pauseSpacingBtn'].forEach((id) => { const el = document.getElementById(id); if (el) el.textContent = `2P STICKS: ${Settings.extraWide ? 'EXTRA WIDE' : 'WIDE'}`; });
+      ['optMapBtn','pauseMapBtn','rimMapBtn'].forEach((id) => { const el = document.getElementById(id); if (el) { el.textContent = (id === 'rimMapBtn' ? 'MAP: ' : 'MINIMAP: ') + (Settings.minimap ? 'ON' : 'OFF'); el.classList.toggle('active', Settings.minimap); } });
+      ['optCrtBtn','pauseCrtBtn'].forEach((id) => { const el = document.getElementById(id); if (el) { el.textContent = 'CRT: ' + (Settings.crt ? 'ON' : 'OFF'); el.classList.toggle('active', Settings.crt); } });
+      document.getElementById('scanlines').classList.toggle('off', !Settings.crt);
+      ['optMusicBtn','pauseMusicBtn','rimMusicBtn'].forEach((id) => { const el = document.getElementById(id); if (el) { el.textContent = 'MUSIC: ' + (Settings.music ? 'ON' : 'OFF'); el.classList.toggle('active', Settings.music); } });
+      ['optSfxBtn','pauseSfxBtn','rimSfxBtn'].forEach((id) => { const el = document.getElementById(id); if (el) { el.textContent = 'SFX: ' + (Settings.sfx ? 'ON' : 'OFF'); el.classList.toggle('active', Settings.sfx); } });
+      configureTouchPods();
+    }
+
+    function bindClick(id, fn) { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); }
+    document.querySelectorAll('[data-setting="arenaSize"] .seg-btn').forEach((btn) => btn.addEventListener('click', () => { Settings.arenaSize = btn.dataset.val; playCue('click', 0); if (State.screen === 'START') startAttractMode(); syncSettingsUI(); }));
+    bindClick('optRoundsBtn', () => { const o = ['1','3','5','endless']; Settings.rounds = o[(o.indexOf(Settings.rounds) + 1) % o.length]; playCue('click', 0); syncSettingsUI(); });
+    bindClick('optRespawnBtn', () => { const o = ['off','1life','3lives','timed']; Settings.respawn = o[(o.indexOf(Settings.respawn) + 1) % o.length]; playCue('click', 0); syncSettingsUI(); });
+    bindClick('optRealmBtn', () => {
+      const o = ['roulette','0','1','2','3','4','5','6','7'];
+      Settings.realmMode = o[(o.indexOf(Settings.realmMode) + 1) % o.length];
+      playCue('click', 0);
+      if (State.screen === 'START') startAttractMode();
+      syncSettingsUI();
+    });
+    bindClick('btnRandRoster', () => {
+      audio.unlock(); playCue('click', 0);
+      const pool = [0,1,2,3,4,5,6,7].sort(() => rng() - 0.5);
+      seatConfigs.forEach((sc, i) => { sc.creatureIdx = pool[i]; }); syncRosterUI();
+    });
+    ['optCamBtn','pauseCamBtn','rimCamBtn'].forEach((id) => bindClick(id, () => { Settings.camTilt = !Settings.camTilt; playCue('click', 0); syncSettingsUI(); }));
+    ['optSpacingBtn','pauseSpacingBtn'].forEach((id) => bindClick(id, () => { Settings.extraWide = !Settings.extraWide; playCue('click', 0); syncSettingsUI(); }));
+    ['optMapBtn','pauseMapBtn','rimMapBtn'].forEach((id) => bindClick(id, () => { Settings.minimap = !Settings.minimap; playCue('click', 0); syncSettingsUI(); }));
+    ['optCrtBtn','pauseCrtBtn'].forEach((id) => bindClick(id, () => { Settings.crt = !Settings.crt; playCue('click', 0); syncSettingsUI(); }));
+    ['optMusicBtn','pauseMusicBtn','rimMusicBtn'].forEach((id) => bindClick(id, () => { Settings.music = !Settings.music; audio.setMusicEnabled(Settings.music); playCue('click', 0); syncSettingsUI(); }));
+    ['optSfxBtn','pauseSfxBtn','rimSfxBtn'].forEach((id) => bindClick(id, () => { Settings.sfx = !Settings.sfx; audio.setEnabled(Settings.sfx); playCue('click', 0); syncSettingsUI(); }));
+
+    bindClick('startBtn', () => launchMatch(true));
+    bindClick('rimPauseBtn', () => { if (State.screen === 'PLAYING') setScreen('PAUSED'); else if (State.screen === 'PAUSED') setScreen('PLAYING'); });
+    bindClick('resumeBtn', () => setScreen('PLAYING'));
+    bindClick('restartBtn', () => launchMatch(true));
+    bindClick('mainMenuBtn', () => startAttractMode());
+    bindClick('nextRoundBtn', () => { State.round++; launchMatch(false); });
+    bindClick('rematchBtn', () => launchMatch(true));
+    bindClick('victoryMenuBtn', () => startAttractMode());
+    bindClick('openLegendBtn', () => document.getElementById('legend-overlay').classList.remove('hidden'));
+    bindClick('pauseLegendBtn', () => document.getElementById('legend-overlay').classList.remove('hidden'));
+    bindClick('closeLegendBtn', () => document.getElementById('legend-overlay').classList.add('hidden'));
+
+    World3D.init();
+    hudView.onResize((vp) => { if (World3D.stage) World3D.stage.resize(vp.view.width, vp.view.height, vp.dpr); });
+    buildRosterUI();
+    syncSettingsUI();
+    startAttractMode();
+
+    let lastRenderDt = 0.016;
+    const loop = Loop.create({
+      fixedHz: 0,
+      maxDt: 0.05,
+      onUpdate: (dt) => {
+        lastRenderDt = dt;
+        State.time += dt;
+        if (State.screen === 'ROULETTE') {
+          State.rouletteTimer -= dt; State.rouletteStep += dt;
+          if (State.rouletteStep >= 0.09) {
+            State.rouletteStep = 0;
+            const showIdx = State.rouletteTimer < 0.16 ? State.realmIdx : Math.floor(rng() * REALMS.length);
+            showBanners(`🌍 3D REALM ROULETTE: ${REALMS[showIdx].name}`, REALMS[showIdx].accent, 220);
+            playCue('roulette', 0);
+          }
+          if (State.rouletteTimer <= 0) {
+            setScreen('PLAYING');
+            showBanners(`⚔️ ${REALMS[State.realmIdx].name} — ${REALMS[State.realmIdx].desc.toUpperCase()}`, REALMS[State.realmIdx].accent, 2800);
+          }
+          updateCamera3D(dt);
+          return;
+        }
+        if (State.screen !== 'PLAYING' && State.screen !== 'START') return;
+
+        tickMythicMusic(dt, State.screen === 'PLAYING', State.frenzyTimer > 0);
+        const humanCount = beasts.filter((b) => b.mode === 'human').length;
+
+        for (const b of beasts) {
+          const inp = (State.screen === 'START' || b.mode === 'ai') ? computeAI(b, dt) : sampleHumanInput(b.slot, humanCount);
+          b.update(dt, inp.sx, inp.sz, inp.wantAtk, inp.wantPwr, beasts, rng);
+        }
+        updateEcologyAndCombat(dt);
+        updateCamera3D(dt);
+        animatePortraits();
+        updateHud();
+      },
+      onRender: () => renderAll3DAndHUD(lastRenderDt),
+      onFlushHUD: () => hud.flush(),
+      onError: (err) => {
+        console.error('[MYTHOS FLOW 3D Error]', err);
+        const el = document.getElementById('mf-err');
+        if (el) { el.style.display = 'block'; el.textContent = 'MYTHOS FLOW 3D ERROR: ' + (err && err.message ? err.message : String(err)); }
+      }
+    });
+    loop.start();
+  }
+
+  let __mf3dBooted = false;
+  function tryBootMythosFlow3D() {
+    if (__mf3dBooted || !window.MDCCoreReady) return;
+    if (!window.MDCCore || !window.MDCCore.ThreeD || !window.MDCCore.Collision) {
+      const base = (window.MDC_CORE_BOOT.localBase || '../engine/');
+      if (!window.MDCCore.ThreeD && !window.__mf3dTried) {
+        window.__mf3dTried = true;
+        const s1 = document.createElement('script'); s1.src = base + 'core/mdc-core-3d.js?v=2.3.1'; s1.onload = tryBootMythosFlow3D; document.head.appendChild(s1);
+      }
+      if (!window.MDCCore.Collision && !window.__mfColTried) {
+        window.__mfColTried = true;
+        const s2 = document.createElement('script'); s2.src = base + 'core/mdc-core-collision.js?v=2.3.1'; s2.onload = tryBootMythosFlow3D; document.head.appendChild(s2);
+      }
+      return;
+    }
+    __mf3dBooted = true;
+    window.MDCCore.ThreeD.loadThree().then(() => {
+      try { bootMythosFlow3D(); }
+      catch (err) {
+        console.error('[MYTHOS FLOW 3D Boot Error]', err);
+        const el = document.getElementById('mf-err');
+        if (el) { el.style.display = 'block'; el.textContent = 'MYTHOS FLOW 3D BOOT ERROR: ' + (err && err.message ? err.message : String(err)); }
+      }
+    }).catch((err) => {
+      const el = document.getElementById('mf-err');
+      if (el) { el.style.display = 'block'; el.textContent = err.message || 'THREE.JS FAILED TO LOAD'; }
+    });
+  }
+  window.addEventListener('mdc-core-ready', tryBootMythosFlow3D);
+  tryBootMythosFlow3D();
+  </script>
+</body>
+</html>

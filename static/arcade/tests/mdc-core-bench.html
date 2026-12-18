@@ -19,11 +19,11 @@
       css: false,
       localBase: '../engine/',
       remoteBase: 'https://mdcooper-mc.github.io/arcade/engine/',
-      version: '2.1.1'
+      version: '2.3.3'
     };
   </script>
-  <script src="../engine/mdc-core-loader.js?v=2.1.1"
-          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.1.1';document.head.appendChild(s);})()"></script>
+  <script src="../engine/mdc-core-loader.js?v=2.3.3"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.3';document.head.appendChild(s);})()"></script>
 </head>
 <body>
   <h1>MDC Core v2.1.1 — Fitness Functions &amp; TFBO Microbenchmarks</h1>
@@ -455,8 +455,8 @@
           const swamp = C.Lands.create({ land: 'toxic-swamp' });
           const z = swamp.populateZones({ width: 600, height: 600 }, { seed: 7, count: 1, margin: 100 });
           assert(z.length === 1 && z[0].type === 'bog', 'Swamp zone creation failed');
-          const sWalk = swamp.sampleSurface(z[0].x, z[0].y, 'walk');
-          const sSwim = swamp.sampleSurface(z[0].x, z[0].y, 'swim');
+          const sWalk = swamp.sampleSurface(z[0].x, z[0].y, 'walk', {});
+          const sSwim = swamp.sampleSurface(z[0].x, z[0].y, 'swim', {});
           assert(sWalk.inZone && sWalk.speedMult < 0.6 && sSwim.speedMult > 1.1, 'Locomotion zone differential failed');
 
           const space = C.Lands.create({ land: 'obsidian-neon' });

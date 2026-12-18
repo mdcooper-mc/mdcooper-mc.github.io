@@ -292,83 +292,150 @@
 
   function createFX(scene, ringGeo) {
     const THREE = global.THREE;
+    const ownRingGeo = !ringGeo;
     const rGeo = ringGeo || (() => { const g = new THREE.RingGeometry(0.75, 1.0, 28); g.rotateX(-Math.PI / 2); return g; })();
     const shockwaves = [];
     const beams = [];
+    const _swPool = [];
+    const _bmPool = [];
+    const MAX_POOL = 96;
+
+    function acquireShockwave(colHex) {
+      let sw = _swPool.pop();
+      if (sw) {
+        sw.mesh.material.color.setHex(colHex != null ? colHex : 0x38f2ff);
+        sw.mesh.material.opacity = 0.9;
+        sw.mesh.visible = true;
+        return sw;
+      }
+      const m = new THREE.Mesh(rGeo, new THREE.MeshBasicMaterial({
+        color: colHex != null ? colHex : 0x38f2ff,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.9,
+        depthWrite: false
+      }));
+      scene.add(m);
+      return { mesh: m, wx: 0, wy: 0, wz: 0, maxR: 18, life: 0, max: 0.36 };
+    }
+
+    function acquireBeam(colHex) {
+      let bm = _bmPool.pop();
+      if (bm) {
+        bm.line.material.color.setHex(colHex != null ? colHex : 0x80f8ff);
+        bm.line.material.opacity = 1;
+        bm.line.visible = true;
+        return bm;
+      }
+      const buf = new Float32Array(7 * 3);
+      const attr = new THREE.BufferAttribute(buf, 3);
+      if (attr.setUsage && THREE.DynamicDrawUsage) attr.setUsage(THREE.DynamicDrawUsage);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', attr);
+      const mat = new THREE.LineBasicMaterial({
+        color: colHex != null ? colHex : 0x80f8ff,
+        transparent: true,
+        opacity: 1
+      });
+      const line = new THREE.Line(geo, mat);
+      line.frustumCulled = false;
+      scene.add(line);
+      return { line, buf, attr, geo, life: 0, max: 0.22 };
+    }
 
     return {
       shockwaves,
       beams,
 
       spawnShockwave(wx, wy, wz, colHex, maxR, lifeSec) {
-        const m = new THREE.Mesh(rGeo, new THREE.MeshBasicMaterial({
-          color: colHex != null ? colHex : 0x38f2ff,
-          side: THREE.DoubleSide,
-          transparent: true,
-          opacity: 0.9,
-          depthWrite: false
-        }));
-        m.position.set(wx, wy, wz);
-        scene.add(m);
+        const sw = acquireShockwave(colHex);
         const maxL = lifeSec != null ? lifeSec : 0.36;
-        shockwaves.push({ mesh: m, wx, wy, wz, maxR: maxR || 18, life: maxL, max: maxL });
+        sw.wx = wx; sw.wy = wy; sw.wz = wz;
+        sw.maxR = maxR || 18;
+        sw.life = maxL; sw.max = maxL;
+        sw.mesh.position.set(wx, wy, wz);
+        sw.mesh.scale.setScalar(1.4);
+        shockwaves.push(sw);
       },
 
       spawnBeam(x1, y1, z1, x2, y2, z2, colHex, lifeSec, jagged) {
-        const pts = [];
+        const bm = acquireBeam(colHex);
+        const buf = bm.buf;
+        let vCount = 2;
         if (jagged) {
+          vCount = 7;
+          const jMag = typeof jagged === 'number' ? jagged : 3.6;
           for (let s = 0; s <= 6; s++) {
             const u = s / 6;
-            const j = (s === 0 || s === 6) ? 0 : (typeof jagged === 'number' ? jagged : 3.6);
-            pts.push(new THREE.Vector3(
-              x1 + (x2 - x1) * u + (Math.random() - 0.5) * j,
-              y1 + (y2 - y1) * u + (j ? 0.4 : 0),
-              z1 + (z2 - z1) * u + (Math.random() - 0.5) * j
-            ));
+            const j = (s === 0 || s === 6) ? 0 : jMag;
+            const o = s * 3;
+            buf[o]     = x1 + (x2 - x1) * u + (j ? (Math.random() - 0.5) * j : 0);
+            buf[o + 1] = y1 + (y2 - y1) * u + (j ? 0.4 : 0);
+            buf[o + 2] = z1 + (z2 - z1) * u + (j ? (Math.random() - 0.5) * j : 0);
           }
         } else {
-          pts.push(new THREE.Vector3(x1, y1, z1), new THREE.Vector3(x2, y2, z2));
+          buf[0] = x1; buf[1] = y1; buf[2] = z1;
+          buf[3] = x2; buf[4] = y2; buf[5] = z2;
         }
-        const line = new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints(pts),
-          new THREE.LineBasicMaterial({ color: colHex != null ? colHex : 0x80f8ff, transparent: true, opacity: 1 })
-        );
-        scene.add(line);
+        bm.attr.needsUpdate = true;
+        if (bm.geo.setDrawRange) bm.geo.setDrawRange(0, vCount);
         const maxL = lifeSec != null ? lifeSec : 0.22;
-        beams.push({ line, life: maxL, max: maxL });
+        bm.life = maxL; bm.max = maxL;
+        beams.push(bm);
       },
 
       update(dt, px, pz, wrapDeltaFn) {
         for (let i = shockwaves.length - 1; i >= 0; i--) {
           const sw = shockwaves[i];
           sw.life -= dt;
-          const u = 1 - Math.max(0, sw.life / sw.max);
+          if (sw.life <= 0) {
+            sw.mesh.visible = false;
+            if (_swPool.length < MAX_POOL) _swPool.push(sw);
+            else { scene.remove(sw.mesh); sw.mesh.material.dispose(); }
+            shockwaves[i] = shockwaves[shockwaves.length - 1]; shockwaves.pop();
+            continue;
+          }
+          const u = 1 - sw.life / sw.max;
           if (wrapDeltaFn) sw.mesh.position.set(wrapDeltaFn(sw.wx, px), sw.wy, wrapDeltaFn(sw.wz, pz));
           sw.mesh.scale.setScalar(1.4 + u * sw.maxR);
-          sw.mesh.material.opacity = Math.max(0, (1 - u) * 0.88);
-          if (sw.life <= 0) {
-            scene.remove(sw.mesh); sw.mesh.material.dispose();
-            shockwaves[i] = shockwaves[shockwaves.length - 1]; shockwaves.pop();
-          }
+          sw.mesh.material.opacity = (1 - u) * 0.88;
         }
         for (let i = beams.length - 1; i >= 0; i--) {
           const bm = beams[i];
           bm.life -= dt;
-          bm.line.material.opacity = Math.max(0, bm.life / bm.max);
           if (bm.life <= 0) {
-            scene.remove(bm.line); bm.line.geometry.dispose(); bm.line.material.dispose();
+            bm.line.visible = false;
+            if (_bmPool.length < MAX_POOL) _bmPool.push(bm);
+            else { scene.remove(bm.line); bm.line.geometry.dispose(); bm.line.material.dispose(); }
             beams[i] = beams[beams.length - 1]; beams.pop();
+            continue;
           }
+          bm.line.material.opacity = bm.life / bm.max;
         }
       },
 
       clear() {
-        for (const sw of shockwaves) { scene.remove(sw.mesh); sw.mesh.material.dispose(); }
-        for (const bm of beams) { scene.remove(bm.line); bm.line.geometry.dispose(); bm.line.material.dispose(); }
+        for (let i = 0; i < shockwaves.length; i++) {
+          const sw = shockwaves[i];
+          sw.mesh.visible = false;
+          if (_swPool.length < MAX_POOL) _swPool.push(sw);
+          else { scene.remove(sw.mesh); sw.mesh.material.dispose(); }
+        }
+        for (let i = 0; i < beams.length; i++) {
+          const bm = beams[i];
+          bm.line.visible = false;
+          if (_bmPool.length < MAX_POOL) _bmPool.push(bm);
+          else { scene.remove(bm.line); bm.line.geometry.dispose(); bm.line.material.dispose(); }
+        }
         shockwaves.length = 0; beams.length = 0;
       },
 
-      destroy() { this.clear(); }
+      destroy() {
+        this.clear();
+        while (_swPool.length) { const sw = _swPool.pop(); scene.remove(sw.mesh); sw.mesh.material.dispose(); }
+        while (_bmPool.length) { const bm = _bmPool.pop(); scene.remove(bm.line); bm.line.geometry.dispose(); bm.line.material.dispose(); }
+        if (ownRingGeo && rGeo && rGeo.dispose) rGeo.dispose();
+      }
     };
   }
 

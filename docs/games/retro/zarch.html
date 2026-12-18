@@ -21,7 +21,7 @@
         css: true,
         localBase: candidates[0],
         remoteBase: remote,
-        version: '2.1.1'
+        version: '2.3.3'
       };
 
       function loadCore(i) {
@@ -34,7 +34,7 @@
         var base = candidates[i];
         window.MDC_CORE_BOOT.localBase = base;
         var s = document.createElement('script');
-        s.src = base + 'mdc-core-loader.js?v=2.1.1';
+        s.src = base + 'mdc-core-loader.js?v=2.3.3';
         s.onerror = function () { loadCore(i + 1); };
         document.head.appendChild(s);
       }

@@ -93,13 +93,14 @@
 
     homing(p, dt, bounds, targets) {
       if (!p.target || p.target.dead || (p.target.hp !== undefined && p.target.hp <= 0)) {
-        let best = null, bestD = Infinity;
+        let best = null, bestD2 = Infinity;
         if (targets) {
           for (let t = 0; t < targets.length; t++) {
             const cand = targets[t];
             if (!cand || cand.dead || cand.id === p.owner) continue;
-            const d = Math.hypot(cand.x - p.x, cand.y - p.y);
-            if (d < bestD) { bestD = d; best = cand; }
+            const dx = cand.x - p.x, dy = cand.y - p.y;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < bestD2) { bestD2 = d2; best = cand; }
           }
         }
         p.target = best;
@@ -112,9 +113,12 @@
       }
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      if (p.trail) {
-        p.trail.push({ x: p.x, y: p.y });
-        if (p.trail.length > 9) p.trail.shift();
+      if (p._hasTrail) {
+        const idx = p._trailHead;
+        p._trailX[idx] = p.x;
+        p._trailY[idx] = p.y;
+        p._trailHead = (idx + 1) % 10;
+        if (p._trailLen < 10) p._trailLen++;
       }
       return false;
     },
@@ -147,12 +151,18 @@
       p.spinAng += dt * 16;
       if (p.age > 0.45 && p.ownerRef && !p.ownerRef.dead) {
         const dx = p.ownerRef.x - p.x, dy = p.ownerRef.y - p.y;
-        const d = Math.hypot(dx, dy);
-        if (d < (p.ownerRef.r || 14) + p.r) return true; // Caught by owner!
+        const catchR = (p.ownerRef.r || 14) + p.r;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < catchR * catchR) return true; // Caught by owner!
+        const d = Math.sqrt(d2) || 1;
         p.vx += (dx / d) * 1150 * dt;
         p.vy += (dy / d) * 1150 * dt;
-        const s = Math.hypot(p.vx, p.vy);
-        if (s > p.spd * 1.25) { p.vx = (p.vx / s) * p.spd * 1.25; p.vy = (p.vy / s) * p.spd * 1.25; }
+        const maxS = p.spd * 1.25;
+        const s2 = p.vx * p.vx + p.vy * p.vy;
+        if (s2 > maxS * maxS) {
+          const invS = maxS / Math.sqrt(s2);
+          p.vx *= invS; p.vy *= invS;
+        }
       }
       p.x += p.vx * dt;
       p.y += p.vy * dt;
@@ -394,15 +404,97 @@
   /* --------------------------------------------------------------------------
      3. LIVE COMPOSABLE ARSENAL ENGINE: Weapons.createArsenal(opts)
      -------------------------------------------------------------------------- */
-  function createArsenal(opts = {}) {
+  const _EMPTY_OPTS = Object.freeze({});
+  const _EMPTY_CB = Object.freeze({});
+
+  function createArsenal(opts = _EMPTY_OPTS) {
     const maxProj = opts.maxProjectiles || 320;
     const projectiles = [];
     const arcs = [];
     const zones = [];
+    const _projPool = [];
+    const _arcPool = [];
+    const _zonePool = [];
+    const _liveTargets = [];
+    const _liveRadii = [];
+    const _chainVisited = new Set();
+    const _chainHits = [];
+    const _chainMeta = { kind: 'chain', owner: 0, team: 0, col: '#ffffff' };
 
-    function swapPop(arr, i) {
-      const last = arr.pop();
-      if (i < arr.length) arr[i] = last;
+    function acquireProj(wantPierce, wantTrail) {
+      let p = _projPool.pop();
+      if (!p) {
+        p = {
+          kind: 'bolt', mover: 'linear', weaponId: 'gun',
+          x: 0, y: 0, z: 0, vz: 0, gravity: 620,
+          vx: 0, vy: 0, ang: 0, baseAng: 0, spinAng: 0, phase: 0,
+          spd: 0, accel: 520, maxSpd: 1000, r: 4, dmg: 1, col: '#ffffff',
+          pierce: false, splashR: 0, splitInto: null, splitCount: 0,
+          drag: 1, expand: 0, turnRate: 7.5, waveAmp: 210, waveFreq: 15,
+          bounces: 3, armT: 0, glow: true, owner: 0, team: 0, es: 1,
+          ownerRef: null, target: null, age: 0, life: 1, maxLife: 1,
+          hitCD: 0, detonateNow: false,
+          hitSet: null, _setRef: null,
+          _hasTrail: false, _trailX: null, _trailY: null, _trailHead: 0, _trailLen: 0,
+          _pooled: false
+        };
+      }
+      p._pooled = false;
+      if (wantPierce) {
+        if (!p._setRef) p._setRef = new Set();
+        else p._setRef.clear();
+        p.hitSet = p._setRef;
+      } else {
+        p.hitSet = null;
+      }
+      if (wantTrail) {
+        if (!p._trailX) { p._trailX = new Float32Array(10); p._trailY = new Float32Array(10); }
+        p._hasTrail = true; p._trailHead = 0; p._trailLen = 0;
+      } else {
+        p._hasTrail = false; p._trailLen = 0;
+      }
+      return p;
+    }
+
+    function removeProj(i) {
+      const dead = projectiles[i];
+      const last = projectiles.pop();
+      if (i < projectiles.length) projectiles[i] = last;
+      if (dead && !dead._pooled && _projPool.length < maxProj) {
+        dead._pooled = true;
+        dead.ownerRef = null;
+        dead.target = null;
+        if (dead._setRef) dead._setRef.clear();
+        _projPool.push(dead);
+      }
+    }
+
+    function pushArc(x1, y1, x2, y2, col, life) {
+      let a = _arcPool.pop();
+      if (!a) a = { x1: 0, y1: 0, x2: 0, y2: 0, col: '#ffffff', life: 0, maxLife: 0 };
+      a.x1 = x1; a.y1 = y1; a.x2 = x2; a.y2 = y2; a.col = col; a.life = life; a.maxLife = life;
+      arcs.push(a);
+    }
+
+    function removeArc(i) {
+      const dead = arcs[i];
+      const last = arcs.pop();
+      if (i < arcs.length) arcs[i] = last;
+      if (dead && _arcPool.length < 128) _arcPool.push(dead);
+    }
+
+    function pushZone(x, y, r, col, life) {
+      let z = _zonePool.pop();
+      if (!z) z = { x: 0, y: 0, r: 0, col: '#ffffff', life: 0, maxLife: 0 };
+      z.x = x; z.y = y; z.r = r; z.col = col; z.life = life; z.maxLife = life;
+      zones.push(z);
+    }
+
+    function removeZone(i) {
+      const dead = zones[i];
+      const last = zones.pop();
+      if (i < zones.length) zones[i] = last;
+      if (dead && _zonePool.length < 128) _zonePool.push(dead);
     }
 
     function spawnSubmunitions(parent) {
@@ -413,26 +505,25 @@
         if (projectiles.length >= maxProj) break;
         const a = (k * TWO_PI) / cnt + (parent.ang || 0);
         const spd = (subW.speed || 420) * 0.78;
-        projectiles.push({
-          kind: subW.kind, mover: subW.mover || 'linear', weaponId: subW.id,
-          x: parent.x, y: parent.y, z: 0, vz: 0, gravity: 620,
-          vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
-          ang: a, baseAng: a, spinAng: a, phase: k, spd,
-          accel: subW.accel || 500, maxSpd: subW.maxSpd || spd * 2,
-          r: (subW.radius || 4) * (parent.es || 1), dmg: (subW.dmg ? subW.dmg[0] : 1.5),
-          col: subW.col || parent.col, pierce: !!subW.pierce,
-          splashR: 0, splitInto: null, splitCount: 0,
-          drag: subW.drag || 1, expand: 0, turnRate: subW.turnRate || 6,
-          waveAmp: subW.waveAmp || 160, waveFreq: subW.waveFreq || 14,
-          bounces: subW.bounces || 2, armT: 0, glow: subW.glow !== false,
-          owner: parent.owner, team: parent.team, ownerRef: parent.ownerRef, target: null,
-          es: parent.es || 1, age: 0, life: 0.75, maxLife: 0.75, hitCD: 0, detonateNow: false,
-          hitSet: subW.pierce ? new Set() : null, trail: null
-        });
+        const p = acquireProj(!!subW.pierce, false);
+        p.kind = subW.kind; p.mover = subW.mover || 'linear'; p.weaponId = subW.id;
+        p.x = parent.x; p.y = parent.y; p.z = 0; p.vz = 0; p.gravity = 620;
+        p.vx = Math.cos(a) * spd; p.vy = Math.sin(a) * spd;
+        p.ang = a; p.baseAng = a; p.spinAng = a; p.phase = k; p.spd = spd;
+        p.accel = subW.accel || 500; p.maxSpd = subW.maxSpd || spd * 2;
+        p.r = (subW.radius || 4) * (parent.es || 1); p.dmg = (subW.dmg ? subW.dmg[0] : 1.5);
+        p.col = subW.col || parent.col; p.pierce = !!subW.pierce;
+        p.splashR = 0; p.splitInto = null; p.splitCount = 0;
+        p.drag = subW.drag || 1; p.expand = 0; p.turnRate = subW.turnRate || 6;
+        p.waveAmp = subW.waveAmp || 160; p.waveFreq = subW.waveFreq || 14;
+        p.bounces = subW.bounces || 2; p.armT = 0; p.glow = subW.glow !== false;
+        p.owner = parent.owner; p.team = parent.team; p.ownerRef = parent.ownerRef; p.target = null;
+        p.es = parent.es || 1; p.age = 0; p.life = 0.75; p.maxLife = 0.75; p.hitCD = 0; p.detonateNow = false;
+        projectiles.push(p);
       }
     }
 
-    function fire(weaponId, level, origin, dirAngle, owner, fOpts = {}) {
+    function fire(weaponId, level, origin, dirAngle, owner, fOpts = _EMPTY_OPTS) {
       const w = typeof weaponId === 'object' ? weaponId : get(weaponId);
       const lv = clamp((level | 0) || 1, 1, 3);
       const li = lv - 1;
@@ -447,28 +538,42 @@
         const maxJumps = (w.count && w.count[li]) || (lv * 2);
         const dmg = ((w.dmg && w.dmg[li]) || 2.2) * dmgMult;
         const targets = fOpts.targets || [];
-        let cx = origin.x + Math.cos(dirAngle) * 16 * es;
-        let cy = origin.y + Math.sin(dirAngle) * 16 * es;
-        const visited = new Set(), hitList = [];
+        const cosD = Math.cos(dirAngle), sinD = Math.sin(dirAngle);
+        let cx = origin.x + cosD * 16 * es;
+        let cy = origin.y + sinD * 16 * es;
+        _chainVisited.clear();
+        _chainHits.length = 0;
         for (let j = 0; j < maxJumps; j++) {
-          let best = null, bestD = (j === 0 ? (w.range || 240) : (w.jumpRange || 130)) * es;
+          const maxR = (j === 0 ? (w.range || 240) : (w.jumpRange || 130)) * es;
+          let best = null, bestD2 = maxR * maxR;
           for (let i = 0; i < targets.length; i++) {
             const t = targets[i];
-            if (!t || t.dead || visited.has(t)) continue;
+            if (!t || t.dead || _chainVisited.has(t)) continue;
             if (t.owner === owner && fOpts.ignoreOwner !== false) continue;
-            const d = Math.hypot(t.x - cx, t.y - cy);
-            if (j === 0 && (((t.x - origin.x) * Math.cos(dirAngle) + (t.y - origin.y) * Math.sin(dirAngle)) / (d || 1)) < 0.2) continue;
-            if (d < bestD) { bestD = d; best = t; }
+            const dx = t.x - cx, dy = t.y - cy;
+            const d2 = dx * dx + dy * dy;
+            if (d2 >= bestD2) continue;
+            if (j === 0) {
+              const odx = t.x - origin.x, ody = t.y - origin.y;
+              const dot = odx * cosD + ody * sinD;
+              if (dot <= 0 || dot * dot < 0.04 * (odx * odx + ody * ody)) continue;
+            }
+            bestD2 = d2; best = t;
           }
           if (!best) {
-            if (j === 0) arcs.push({ x1: cx, y1: cy, x2: cx + Math.cos(dirAngle) * 140 * es, y2: cy + Math.sin(dirAngle) * 140 * es, col, life: 0.15, maxLife: 0.15 });
+            if (j === 0) pushArc(cx, cy, cx + cosD * 140 * es, cy + sinD * 140 * es, col, 0.15);
             break;
           }
-          visited.add(best); hitList.push(best);
-          arcs.push({ x1: cx, y1: cy, x2: best.x, y2: best.y, col, life: 0.17, maxLife: 0.17 });
+          _chainVisited.add(best); _chainHits.push(best);
+          pushArc(cx, cy, best.x, best.y, col, 0.17);
           cx = best.x; cy = best.y;
         }
-        if (fOpts.onHit) for (let i = 0; i < hitList.length; i++) fOpts.onHit(hitList[i], dmg, { kind: 'chain', owner, team, col });
+        if (fOpts.onHit && _chainHits.length) {
+          _chainMeta.owner = owner; _chainMeta.team = team; _chainMeta.col = col;
+          for (let i = 0; i < _chainHits.length; i++) fOpts.onHit(_chainHits[i], dmg, _chainMeta);
+        }
+        _chainVisited.clear();
+        _chainHits.length = 0;
         return rate;
       }
 
@@ -480,7 +585,9 @@
       const spd = (w.speed || 460) * sm;
       const radius = (w.radius || 4) * es;
       const life = (w.life || 1.2) * (fOpts.lifeMult || 1);
-      const px = -Math.sin(dirAngle), py = Math.cos(dirAngle);
+      const cosDir = Math.cos(dirAngle), sinDir = Math.sin(dirAngle);
+      const px = -sinDir, py = cosDir;
+      const wantTrail = mover === 'homing' || mover === 'accelerate';
 
       for (let k = 0; k < count; k++) {
         if (projectiles.length >= maxProj) break;
@@ -490,50 +597,54 @@
         const side = lateral ? frac * lateral * 2 : 0;
         const offFwd = (w.kind === 'mine' ? -20 : 16) * es;
 
-        projectiles.push({
-          kind: w.kind, mover, weaponId: w.id,
-          x: origin.x + px * side + Math.cos(dirAngle) * offFwd,
-          y: origin.y + py * side + Math.sin(dirAngle) * offFwd,
-          z: mover === 'arc' ? 4 : 0,
-          vz: mover === 'arc' ? (w.vz || 260) : 0,
-          gravity: w.gravity || 620,
-          vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
-          ang: a, baseAng: a, spinAng: a,
-          phase: (k & 1) === 0 ? 0 : Math.PI,
-          spd, accel: (w.accel || 520) * sm, maxSpd: (w.maxSpd || spd * 2.4) * sm,
-          r: radius, dmg, col,
-          pierce: !!w.pierce,
-          splashR: (w.splashR || 0) * es * (1 + li * 0.18),
-          splitInto: w.splitInto || null,
-          splitCount: (w.splitCount || 0) + (w.splitInto ? li * 2 : 0),
-          drag: w.drag || 1,
-          expand: (w.expand || 0) * es,
-          turnRate: w.turnRate || 7.5,
-          waveAmp: (w.waveAmp || 210) * sm,
-          waveFreq: w.waveFreq || 15,
-          bounces: (w.bounces || 3) + li,
-          armT: w.armTime || 0,
-          glow: w.glow !== false,
-          owner, team, es,
-          ownerRef: fOpts.ownerRef || null,
-          target: fOpts.target || null,
-          age: 0, life, maxLife: life, hitCD: 0, detonateNow: false,
-          hitSet: w.pierce ? new Set() : null,
-          trail: mover === 'homing' || mover === 'accelerate' ? [] : null
-        });
+        const p = acquireProj(!!w.pierce, wantTrail);
+        p.kind = w.kind; p.mover = mover; p.weaponId = w.id;
+        p.x = origin.x + px * side + cosDir * offFwd;
+        p.y = origin.y + py * side + sinDir * offFwd;
+        p.z = mover === 'arc' ? 4 : 0;
+        p.vz = mover === 'arc' ? (w.vz || 260) : 0;
+        p.gravity = w.gravity || 620;
+        p.vx = Math.cos(a) * spd; p.vy = Math.sin(a) * spd;
+        p.ang = a; p.baseAng = a; p.spinAng = a;
+        p.phase = (k & 1) === 0 ? 0 : Math.PI;
+        p.spd = spd; p.accel = (w.accel || 520) * sm; p.maxSpd = (w.maxSpd || spd * 2.4) * sm;
+        p.r = radius; p.dmg = dmg; p.col = col;
+        p.pierce = !!w.pierce;
+        p.splashR = (w.splashR || 0) * es * (1 + li * 0.18);
+        p.splitInto = w.splitInto || null;
+        p.splitCount = (w.splitCount || 0) + (w.splitInto ? li * 2 : 0);
+        p.drag = w.drag || 1;
+        p.expand = (w.expand || 0) * es;
+        p.turnRate = w.turnRate || 7.5;
+        p.waveAmp = (w.waveAmp || 210) * sm;
+        p.waveFreq = w.waveFreq || 15;
+        p.bounces = (w.bounces || 3) + li;
+        p.armT = w.armTime || 0;
+        p.glow = w.glow !== false;
+        p.owner = owner; p.team = team; p.es = es;
+        p.ownerRef = fOpts.ownerRef || null;
+        p.target = fOpts.target || null;
+        p.age = 0; p.life = life; p.maxLife = life; p.hitCD = 0; p.detonateNow = false;
+        projectiles.push(p);
       }
       return rate;
     }
 
     function detonateSplash(p, targets, cb) {
-      zones.push({ x: p.x, y: p.y, r: p.splashR, col: p.col, life: 0.30, maxLife: 0.30 });
+      pushZone(p.x, p.y, p.splashR, p.col, 0.30);
       if (cb.onExplode) cb.onExplode(p.x, p.y, p.splashR, p.col, p);
       if (targets) {
+        const px = p.x, py = p.y, sr = p.splashR;
         for (let k = targets.length - 1; k >= 0; k--) {
           const kt = targets[k];
           if (!kt || kt.dead) continue;
-          if (cb.canHit && !cb.canHit(p, kt)) continue;
-          if (Math.hypot(kt.x - p.x, kt.y - p.y) <= p.splashR + (kt.r || kt.radius || 14)) {
+          const rSum = sr + (kt.r || kt.radius || 14);
+          const dx = kt.x - px;
+          if (dx > rSum || dx < -rSum) continue;
+          const dy = kt.y - py;
+          if (dy > rSum || dy < -rSum) continue;
+          if (dx * dx + dy * dy <= rSum * rSum) {
+            if (cb.canHit && !cb.canHit(p, kt)) continue;
             if (cb.onHit) cb.onHit(kt, p.dmg, p);
           }
         }
@@ -541,12 +652,28 @@
       spawnSubmunitions(p);
     }
 
-    function update(dt, bounds, targets, cb = {}) {
+    function update(dt, bounds, targets, cb = _EMPTY_CB) {
       const minX = bounds.x || 0, minY = bounds.y || 0;
       const maxX = minX + (bounds.width || 640), maxY = minY + (bounds.height || 480);
 
-      for (let i = arcs.length - 1; i >= 0; i--) { arcs[i].life -= dt; if (arcs[i].life <= 0) swapPop(arcs, i); }
-      for (let i = zones.length - 1; i >= 0; i--) { zones[i].life -= dt; if (zones[i].life <= 0) swapPop(zones, i); }
+      for (let i = arcs.length - 1; i >= 0; i--) { arcs[i].life -= dt; if (arcs[i].life <= 0) removeArc(i); }
+      for (let i = zones.length - 1; i >= 0; i--) { zones[i].life -= dt; if (zones[i].life <= 0) removeZone(i); }
+
+      // Pre-collect live targets & radii once per frame (avoids P x T dead checks & property lookups)
+      _liveTargets.length = 0;
+      _liveRadii.length = 0;
+      if (targets) {
+        for (let j = 0, n = targets.length; j < n; j++) {
+          const t = targets[j];
+          if (t && !t.dead) {
+            _liveTargets.push(t);
+            _liveRadii.push(t.r || t.radius || 14);
+          }
+        }
+      }
+      const liveCount = _liveTargets.length;
+      const canHitFn = cb.canHit || null;
+      const onHitFn = cb.onHit || null;
 
       for (let i = projectiles.length - 1; i >= 0; i--) {
         const p = projectiles[i];
@@ -557,11 +684,11 @@
 
         // Execute stateless composable movement strategy!
         const moverFn = MOVERS[p.mover] || MOVERS.linear;
-        const expiredByMover = moverFn(p, dt, bounds, targets);
+        const expiredByMover = moverFn(p, dt, bounds, _liveTargets);
 
         if (p.detonateNow) {
           detonateSplash(p, targets, cb);
-          swapPop(projectiles, i);
+          removeProj(i);
           continue;
         }
 
@@ -569,23 +696,30 @@
           (p.mover !== 'ricochet' && (p.x < minX || p.x > maxX || p.y < minY || p.y > maxY));
 
         // Lobbed 'arc' projectiles fly overhead while z > 18 and detonate on landing!
-        const canCollide = !remove && p.armT <= 0 && p.z < 18 && targets && targets.length > 0;
-        if (canCollide) {
-          for (let j = targets.length - 1; j >= 0; j--) {
-            const t = targets[j];
-            if (!t || t.dead) continue;
-            if (cb.canHit && !cb.canHit(p, t)) continue;
-            if (p.hitSet && p.hitSet.has(t) && p.mover !== 'boomerang') continue;
-            if (p.mover === 'boomerang' && p.hitCD > 0) continue;
+        if (!remove && liveCount > 0 && p.armT <= 0 && p.z < 18) {
+          const px = p.x, py = p.y, pr = p.r;
+          const isBoom = p.mover === 'boomerang';
+          if (!isBoom || p.hitCD <= 0) {
+            for (let j = liveCount - 1; j >= 0; j--) {
+              const t = _liveTargets[j];
+              if (t.dead) continue;
+              const rSum = _liveRadii[j] + pr;
+              const dx = t.x - px;
+              if (dx > rSum || dx < -rSum) continue;
+              const dy = t.y - py;
+              if (dy > rSum || dy < -rSum) continue;
+              if (dx * dx + dy * dy > rSum * rSum) continue;
 
-            if (Math.hypot(t.x - p.x, t.y - p.y) <= (t.r || t.radius || 14) + p.r) {
+              if (canHitFn && !canHitFn(p, t)) continue;
+              if (!isBoom && p.hitSet && p.hitSet.has(t)) continue;
+
               if (p.splashR > 0) {
                 detonateSplash(p, targets, cb);
                 remove = true;
                 break;
               } else {
-                if (cb.onHit) cb.onHit(t, p.dmg, p);
-                if (p.mover === 'boomerang') p.hitCD = 0.14;
+                if (onHitFn) onHitFn(t, p.dmg, p);
+                if (isBoom) p.hitCD = 0.14;
                 else if (p.hitSet) p.hitSet.add(t);
                 else {
                   if (p.splitInto) spawnSubmunitions(p);
@@ -596,17 +730,21 @@
           }
         }
 
-        if (remove) swapPop(projectiles, i);
+        if (remove) removeProj(i);
       }
     }
 
     function render(ctx, scale = 1, quality = 1.0) {
-      for (let i = 0; i < zones.length; i++) {
-        const z = zones[i], u = Math.max(0, z.life / z.maxLife);
-        ctx.save();
-        ctx.strokeStyle = z.col; ctx.globalAlpha = u * 0.85; ctx.lineWidth = 3 * scale;
-        ctx.beginPath(); ctx.arc(z.x, z.y, z.r * (1.15 - u * 0.55), 0, TWO_PI); ctx.stroke();
-        ctx.restore();
+      if (zones.length > 0) {
+        const prevA = ctx.globalAlpha;
+        ctx.lineWidth = 3 * scale;
+        for (let i = 0; i < zones.length; i++) {
+          const z = zones[i], u = Math.max(0, z.life / z.maxLife);
+          ctx.strokeStyle = z.col;
+          ctx.globalAlpha = u * 0.85;
+          ctx.beginPath(); ctx.arc(z.x, z.y, z.r * (1.15 - u * 0.55), 0, TWO_PI); ctx.stroke();
+        }
+        ctx.globalAlpha = prevA;
       }
 
       for (let i = 0; i < projectiles.length; i++) {
@@ -639,11 +777,14 @@
           ctx.beginPath(); ctx.moveTo(-len * 0.8, 0); ctx.lineTo(len * 0.5, 0); ctx.stroke();
           ctx.restore();
         } else if (p.kind === 'missile') {
-          if (p.trail && p.trail.length > 1) {
+          if (p._hasTrail && p._trailLen > 1) {
             ctx.strokeStyle = p.col; ctx.globalAlpha = 0.65; ctx.lineWidth = 2.4 * scale;
             ctx.beginPath();
-            for (let k = 0; k < p.trail.length; k++) {
-              if (k === 0) ctx.moveTo(p.trail[k].x, p.trail[k].y); else ctx.lineTo(p.trail[k].x, p.trail[k].y);
+            const start = p._trailLen < 10 ? 0 : p._trailHead;
+            for (let k = 0; k < p._trailLen; k++) {
+              const ti = (start + k) % 10;
+              if (k === 0) ctx.moveTo(p._trailX[ti], p._trailY[ti]);
+              else ctx.lineTo(p._trailX[ti], p._trailY[ti]);
             }
             ctx.stroke(); ctx.globalAlpha = 1;
           }
@@ -684,17 +825,20 @@
         }
       }
 
-      for (let i = 0; i < arcs.length; i++) {
-        const a = arcs[i], u = Math.max(0, a.life / a.maxLife);
-        const mx = (a.x1 + a.x2) * 0.5 + (Math.random() - 0.5) * 18 * scale;
-        const my = (a.y1 + a.y2) * 0.5 + (Math.random() - 0.5) * 18 * scale;
-        ctx.save();
+      if (arcs.length > 0) {
+        const prevA = ctx.globalAlpha, prevC = ctx.globalCompositeOperation;
         ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = a.col; ctx.globalAlpha = u * 0.55; ctx.lineWidth = 6 * scale;
-        ctx.beginPath(); ctx.moveTo(a.x1, a.y1); ctx.lineTo(mx, my); ctx.lineTo(a.x2, a.y2); ctx.stroke();
-        ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = u; ctx.lineWidth = 2.2 * scale;
-        ctx.stroke();
-        ctx.restore();
+        for (let i = 0; i < arcs.length; i++) {
+          const a = arcs[i], u = Math.max(0, a.life / a.maxLife);
+          const mx = (a.x1 + a.x2) * 0.5 + (Math.random() - 0.5) * 18 * scale;
+          const my = (a.y1 + a.y2) * 0.5 + (Math.random() - 0.5) * 18 * scale;
+          ctx.strokeStyle = a.col; ctx.globalAlpha = u * 0.55; ctx.lineWidth = 6 * scale;
+          ctx.beginPath(); ctx.moveTo(a.x1, a.y1); ctx.lineTo(mx, my); ctx.lineTo(a.x2, a.y2); ctx.stroke();
+          ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = u; ctx.lineWidth = 2.2 * scale;
+          ctx.stroke();
+        }
+        ctx.globalCompositeOperation = prevC;
+        ctx.globalAlpha = prevA;
       }
     }
 
@@ -705,7 +849,11 @@
       fire,
       update,
       render,
-      clear() { projectiles.length = 0; arcs.length = 0; zones.length = 0; }
+      clear() {
+        while (projectiles.length) removeProj(projectiles.length - 1);
+        while (arcs.length) removeArc(arcs.length - 1);
+        while (zones.length) removeZone(zones.length - 1);
+      }
     };
   }
 

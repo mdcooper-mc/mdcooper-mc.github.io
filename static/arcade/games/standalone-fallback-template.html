@@ -10,11 +10,11 @@
       css: true,
       localBase: '../engine/',
       remoteBase: 'https://mdcooper-mc.github.io/arcade/engine/',
-      version: '2.1.1'
+      version: '2.3.3'
     };
   </script>
-  <script src="../engine/mdc-core-loader.js?v=2.1.1"
-          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.1.1';document.head.appendChild(s);})()"></script>
+  <script src="../engine/mdc-core-loader.js?v=2.3.3"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.3';document.head.appendChild(s);})()"></script>
 </head>
 <body>
   <canvas id="gameCanvas" tabindex="0"></canvas>
@@ -350,7 +350,7 @@
             if (s.fireCd > 0) s.fireCd -= dt;
             if (s.dashCd > 0) s.dashCd -= dt;
 
-            let mx = 0, my = 0, fire = false, dash = false;
+            let mx = 0, my = 0, fire = false, dash = false, aimActive = false;
 
             if (!playing || s.isBot) {
               // Live attract-mode / AI companion patrol
@@ -365,7 +365,8 @@
               const inp = controls.get(i);
               mx = inp.move.x;
               my = inp.move.y;
-              if (inp.aimActive && (inp.aim.x !== 0 || inp.aim.y !== 0)) {
+              aimActive = Boolean(inp.aimActive);
+              if (aimActive && (inp.aim.x !== 0 || inp.aim.y !== 0)) {
                 s.turretAng = Math.atan2(inp.aim.y, inp.aim.x);
               }
               fire = (inp.actions & 1) !== 0;
@@ -375,7 +376,7 @@
             if (mx !== 0 || my !== 0) {
               const desired = Math.atan2(my, mx);
               s.angle = M.lerpAngle(s.angle, desired, Math.min(1, dt * 11));
-              if (!inp.aimActive) s.turretAng = s.angle;
+              if (!aimActive) s.turretAng = s.angle;
               const spd = Math.hypot(mx, my) * 260 * arena.speedScale;
               s.vel.x += (M.fastCos(s.angle) * spd - s.vel.x) * Math.min(1, dt * 7);
               s.vel.y += (M.fastSin(s.angle) * spd - s.vel.y) * Math.min(1, dt * 7);
