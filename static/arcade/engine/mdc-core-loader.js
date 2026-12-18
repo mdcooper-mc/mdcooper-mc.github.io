@@ -1,5 +1,5 @@
 /*!
- * mdc-core-loader.js v2.3.3 — Parallel Async Local-First + Remote Fallback Loader for MDC Core.
+ * mdc-core-loader.js v2.3.4 — Parallel Async Local-First + Remote Fallback Loader for MDC Core.
  * Supports all 21 C_e=0 modular core scripts with parallel async loading, remote-origin short-circuit,
  * canonical URL deduplication, and WebKit-safe stylesheet replacement + timeout guard.
  */
@@ -32,7 +32,7 @@
 
   const ALL_ORDER = Object.freeze(Object.keys(MODULE_FILES));
   const DEFAULT_REMOTE = 'https://mdcooper-mc.github.io/arcade/engine/';
-  const DEFAULT_VERSION = '2.3.3';
+  const DEFAULT_VERSION = '2.3.4';
 
   const currentScript = typeof document !== 'undefined' ? document.currentScript : null;
   const loaderSrc = (currentScript && currentScript.src) ? currentScript.src : '';
@@ -49,6 +49,22 @@
     } catch (_) {
       return u;
     }
+  }
+
+  function parseSemver(v) {
+    if (!v) return [0, 0, 0];
+    const m = String(v).match(/(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
+    return m ? [Number(m[1]) || 0, Number(m[2]) || 0, Number(m[3]) || 0] : [0, 0, 0];
+  }
+
+  function maxSemver(a, b) {
+    if (!a) return b || DEFAULT_VERSION;
+    if (!b) return a;
+    const pa = parseSemver(a), pb = parseSemver(b);
+    for (let i = 0; i < 3; i++) {
+      if (pa[i] !== pb[i]) return pa[i] > pb[i] ? a : b;
+    }
+    return a;
   }
 
   const status = {
@@ -86,6 +102,7 @@
       const timer = setTimeout(() => {
         if (settled) return;
         settled = true;
+        link.remove(); // Prevent late-arriving primary stylesheet from duplicating fallback
         resolve(false);
       }, timeoutMs || 5000);
 
@@ -146,16 +163,25 @@
     return new Promise((resolve) => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
   }
 
+  let _localHits = 0, _remoteHits = 0;
+
   function load(opts) {
-    if (_loadPromise) return _loadPromise;
     const o = opts || global.MDC_CORE_BOOT || {};
-    const ver = o.version || DEFAULT_VERSION;
+    const ver = (o.pinVersion && o.version) ? o.version : maxSemver(DEFAULT_VERSION, o.version);
     const q = ver ? '?v=' + encodeURIComponent(ver) : '';
-    const localBase = normBase(o.localBase || '../engine/');
-    const remoteBase = normBase(o.remoteBase || DEFAULT_REMOTE);
+    const localBase = normBase(o.localBase || status.localBase || '../engine/');
+    const remoteBase = normBase(o.remoteBase || status.remoteBase || DEFAULT_REMOTE);
     const reqMods = (o.modules === 'all' || !Array.isArray(o.modules))
       ? ALL_ORDER
       : o.modules;
+
+    const pendingKeys = [];
+    for (let i = 0; i < reqMods.length; i++) {
+      const key = String(reqMods[i] || '').trim();
+      if (key && !_loadedKeys.has(key) && pendingKeys.indexOf(key) === -1) pendingKeys.push(key);
+    }
+    const needCss = o.css !== false && !_cssLoaded;
+    if (_loadPromise && !pendingKeys.length && !needCss) return _loadPromise;
 
     // If loader itself fell back to remoteBase, skip 21 local 404 probes
     const skipLocal = Boolean(
@@ -168,16 +194,13 @@
     status.version = ver;
     status.localBase = localBase;
     status.remoteBase = remoteBase;
-    status.loaded = [];
-    status.failed = [];
 
-    let localHits = 0, remoteHits = 0;
     const tasks = [];
-    if (o.css !== false) tasks.push(loadCSS(localBase, remoteBase, q, skipLocal));
+    if (_loadPromise) tasks.push(_loadPromise);
+    if (needCss) tasks.push(loadCSS(localBase, remoteBase, q, skipLocal));
 
-    for (let i = 0; i < reqMods.length; i++) {
-      const key = String(reqMods[i] || '').trim();
-      if (!key || _loadedKeys.has(key)) continue;
+    for (let i = 0; i < pendingKeys.length; i++) {
+      const key = pendingKeys[i];
       const rel = MODULE_FILES[key] || (key.endsWith('.js') ? key : null);
       if (!rel) continue;
 
@@ -188,17 +211,17 @@
       if (skipLocal && fallback) {
         tasks.push(
           loadScript(fallback)
-            .then(() => { _loadedKeys.add(key); remoteHits++; status.loaded.push(key); })
+            .then(() => { _loadedKeys.add(key); _remoteHits++; status.loaded.push(key); })
             .catch(() => { status.failed.push(key); })
         );
       } else {
         tasks.push(
           loadScript(primary)
-            .then(() => { _loadedKeys.add(key); localHits++; status.loaded.push(key); })
+            .then(() => { _loadedKeys.add(key); _localHits++; status.loaded.push(key); })
             .catch(() => {
               if (sameUrl) { status.failed.push(key); return; }
               return loadScript(fallback)
-                .then(() => { _loadedKeys.add(key); remoteHits++; status.loaded.push(key); })
+                .then(() => { _loadedKeys.add(key); _remoteHits++; status.loaded.push(key); })
                 .catch(() => { status.failed.push(key); });
             })
         );
@@ -207,15 +230,17 @@
 
     _loadPromise = Promise.all(tasks).then(() => waitDom()).then(() => {
       if (status.failed.length && !status.loaded.length) status.source = 'failed';
-      else if (localHits && remoteHits) status.source = 'mixed';
-      else if (remoteHits) status.source = 'remote';
+      else if (_localHits && _remoteHits) status.source = 'mixed';
+      else if (_remoteHits) status.source = 'remote';
       else status.source = 'local';
 
-      global.MDCCoreReady = true;
-      const evt = typeof CustomEvent === 'function'
-        ? new CustomEvent('mdc-core-ready', { detail: status })
-        : new Event('mdc-core-ready');
-      global.dispatchEvent(evt);
+      if (status.source !== 'failed') {
+        global.MDCCoreReady = true;
+        const evt = typeof CustomEvent === 'function'
+          ? new CustomEvent('mdc-core-ready', { detail: status })
+          : new Event('mdc-core-ready');
+        global.dispatchEvent(evt);
+      }
       return status;
     });
 

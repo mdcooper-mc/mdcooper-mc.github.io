@@ -1,5 +1,5 @@
 /**
- * MDC Core — Shared Neo-Arcade Base Stylesheet (v2.1.1, CSS Cascade Layers)
+ * MDC Core — Shared Neo-Arcade Base Stylesheet (v2.3.4, CSS Cascade Layers)
  * Override any --mdc-core-* custom property cleanly in game-specific CSS without !important.
  */
 @layer reset, tokens, shell, hud, controls, overlays, fx;

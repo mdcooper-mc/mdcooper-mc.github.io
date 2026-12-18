@@ -1,12 +1,12 @@
 /**
- * MDC Core — Constants & Canonical 1–4P Tabletop Identities (v2.1.1)
+ * MDC Core — Constants & Canonical 1–4P Tabletop Identities (v2.3.4)
  * Zero cross-dependencies (C_e = 0). Can be loaded in any order.
  */
 (function (global) {
   'use strict';
   const NS = global.MDCCore || (global.MDCCore = {});
 
-  NS.VERSION = '2.1.1';
+  NS.VERSION = '2.3.4';
 
   NS.PLAYERS = Object.freeze([
     Object.freeze({ id: 0, tag: 'P1', name: 'CYAN',  colour: '#00f0ff', dark: '#0369a1', glow: 'rgba(0, 240, 255, 0.52)',  rot180: false }),

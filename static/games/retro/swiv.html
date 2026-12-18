@@ -19,7 +19,7 @@
         css: true,
         localBase: candidates[0],
         remoteBase: remote,
-        version: '2.3.3'
+        version: '2.3.4'
       };
 
       function loadCore(i) {
@@ -32,7 +32,7 @@
         var base = candidates[i];
         window.MDC_CORE_BOOT.localBase = base;
         var sc = document.createElement('script');
-        sc.src = base + 'mdc-core-loader.js?v=2.3.3';
+        sc.src = base + 'mdc-core-loader.js?v=2.3.4';
         sc.onerror = function () { loadCore(i + 1); };
         document.head.appendChild(sc);
       }
@@ -4948,12 +4948,12 @@
       if (!window.MDCCore.ThreeD && !window.__swiv3dTried) {
         window.__swiv3dTried = true;
         const sc = document.createElement('script');
-        sc.src = base + 'core/mdc-core-3d.js?v=2.3.0'; sc.onload = tryBootSwiv; document.head.appendChild(sc);
+        sc.src = base + 'core/mdc-core-3d.js?v=2.3.4'; sc.onload = tryBootSwiv; document.head.appendChild(sc);
       }
       if (!window.MDCCore.Collision && !window.__swivColTried) {
         window.__swivColTried = true;
         const sc2 = document.createElement('script');
-        sc2.src = base + 'core/mdc-core-collision.js?v=2.3.0'; sc2.onload = tryBootSwiv; document.head.appendChild(sc2);
+        sc2.src = base + 'core/mdc-core-collision.js?v=2.3.4'; sc2.onload = tryBootSwiv; document.head.appendChild(sc2);
       }
       return;
     }

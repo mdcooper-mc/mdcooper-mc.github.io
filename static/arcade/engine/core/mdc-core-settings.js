@@ -1,5 +1,5 @@
 /**
- * MDC Core — Standardised Settings, Setup Presets & Collapsible Customisations (v2.0.0)
+ * MDC Core — Standardised Settings, Setup Presets & Collapsible Customisations (v2.3.4)
  * Zero cross-dependencies (C_e = 0). Strategy + Observer + Dependency Inversion.
  *
  * Standardised Page Architecture rendered by mountScope():
@@ -125,8 +125,11 @@
       const lOpts = signal ? { signal } : undefined;
       let activeBtn = null;
 
-      for (let i = 0; i < def.options.length; i++) {
-        const [val, txt] = def.options[i];
+      const opts = Array.isArray(def.options) ? def.options : [];
+      for (let i = 0; i < opts.length; i++) {
+        const item = opts[i];
+        const val = Array.isArray(item) ? item[0] : (item && typeof item === 'object' ? (item.value !== undefined ? item.value : item.id) : item);
+        const txt = Array.isArray(item) ? item[1] : (item && typeof item === 'object' ? (item.label !== undefined ? item.label : (item.name !== undefined ? item.name : String(val))) : String(item));
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.textContent = txt;
@@ -398,7 +401,8 @@
   function coerceValue(def, rawVal) {
     if (def.type === 'seg' && Array.isArray(def.options)) {
       for (let i = 0; i < def.options.length; i++) {
-        const optVal = def.options[i][0];
+        const item = def.options[i];
+        const optVal = Array.isArray(item) ? item[0] : (item && typeof item === 'object' ? (item.value !== undefined ? item.value : item.id) : item);
         if (optVal === rawVal || String(optVal) === String(rawVal)) return optVal;
       }
       return def.default;
@@ -512,9 +516,12 @@
         const lVal = String(resolveKey('land'));
         const def = defs.get('land');
         let lbl = lVal.toUpperCase();
-        if (def && def.options) {
+        if (def && Array.isArray(def.options)) {
           for (let i = 0; i < def.options.length; i++) {
-            if (def.options[i][0] === lVal) { lbl = def.options[i][1]; break; }
+            const item = def.options[i];
+            const ov = Array.isArray(item) ? item[0] : (item && typeof item === 'object' ? (item.value !== undefined ? item.value : item.id) : item);
+            const ot = Array.isArray(item) ? item[1] : (item && typeof item === 'object' ? (item.label !== undefined ? item.label : (item.name !== undefined ? item.name : String(ov))) : String(item));
+            if (String(ov) === lVal) { lbl = ot; break; }
           }
         }
         chips.push(`LAND ${lbl}`);

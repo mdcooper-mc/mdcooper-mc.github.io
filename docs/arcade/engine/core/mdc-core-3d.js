@@ -1,5 +1,5 @@
 /*!
- * mdc-core-3d.js v2.2.0 — Shared Three.js 3D Stage, Texture Bakers, Glow Sprites,
+ * mdc-core-3d.js v2.3.4 — Shared Three.js 3D Stage, Texture Bakers, Glow Sprites,
  * Instanced 3D Particles, Shockwaves, Beams & Screen/Ground Projection for MDC Core.
  * Zero cross-dependencies; attaches cleanly to window.MDCCore.ThreeD.
  */
@@ -133,14 +133,18 @@
     return new THREE.CanvasTexture(c);
   }
 
-  function bakeSkyDomeTex(pal) {
+  function bakeSkyDomeTex(palOrTop, midHex, horHex) {
     const THREE = global.THREE;
+    const isObj = palOrTop && typeof palOrTop === 'object';
+    const top = (isObj ? palOrTop.skyTop : palOrTop) || '#061530';
+    const mid = (isObj ? palOrTop.skyMid : midHex)   || '#184e7a';
+    const hor = (isObj ? palOrTop.skyHor : horHex)   || '#74d8e8';
     const c = document.createElement('canvas'); c.width = 256; c.height = 128;
     const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128);
-    gr.addColorStop(0.00, pal.skyTop || '#061530');
-    gr.addColorStop(0.42, pal.skyMid || '#184e7a');
-    gr.addColorStop(0.54, pal.skyHor || '#74d8e8');
-    gr.addColorStop(1.00, pal.skyTop || '#061530');
+    gr.addColorStop(0.00, top);
+    gr.addColorStop(0.42, mid);
+    gr.addColorStop(0.54, hor);
+    gr.addColorStop(1.00, top);
     g.fillStyle = gr; g.fillRect(0, 0, 256, 128);
     return new THREE.CanvasTexture(c);
   }
@@ -164,21 +168,24 @@
     }
   }
 
-  function setGroupFlash(group, on) {
+  function setGroupFlash(group, on, flashHex) {
     if (!group) return;
+    const hex = flashHex != null ? flashHex : 0xffffff;
     group.traverse((ch) => {
-      if (ch.isMesh && ch.material && ch.material.emissive && !ch.userData.noFlash) {
-        if (on) {
-          if (ch.userData.origEm == null) {
-            ch.userData.origEm = ch.material.emissive.getHex();
-            ch.userData.origEmInt = ch.material.emissiveIntensity;
-          }
-          ch.material.emissive.setHex(0xffffff);
-          ch.material.emissiveIntensity = 1.6;
-        } else if (ch.userData.origEm != null) {
-          ch.material.emissive.setHex(ch.userData.origEm);
-          ch.material.emissiveIntensity = ch.userData.origEmInt != null ? ch.userData.origEmInt : 0.45;
+      if (!ch.isMesh || !ch.material || ch.userData.noFlash) return;
+      const mat = ch.material;
+      if (!mat.emissive) return;
+      const ud = mat.userData || (mat.userData = {});
+      if (on) {
+        if (ud.origEm == null) {
+          ud.origEm = mat.emissive.getHex();
+          ud.origEmInt = mat.emissiveIntensity != null ? mat.emissiveIntensity : 0.35;
         }
+        mat.emissive.setHex(hex);
+        mat.emissiveIntensity = 1.45;
+      } else if (ud.origEm != null) {
+        mat.emissive.setHex(ud.origEm);
+        mat.emissiveIntensity = ud.origEmInt;
       }
     });
   }
@@ -186,8 +193,13 @@
   function createStage(canvasOrSel, opts) {
     const THREE = global.THREE;
     if (!THREE) throw new Error('MDCCore.ThreeD.createStage requires window.THREE');
-    const o = opts || {};
-    const cv = typeof canvasOrSel === 'string' ? document.querySelector(canvasOrSel) : canvasOrSel;
+    let target = canvasOrSel, o = opts;
+    if (canvasOrSel && typeof canvasOrSel === 'object' && !canvasOrSel.getContext && !(canvasOrSel instanceof HTMLElement)) {
+      o = canvasOrSel;
+      target = o.canvas || o.selector || '#webgl-canvas';
+    }
+    o = o || {};
+    const cv = typeof target === 'string' ? document.querySelector(target) : target;
     if (!cv) throw new Error('MDCCore.ThreeD.createStage: canvas not found');
 
     const rw = Math.max(320, (o.width || window.innerWidth || 640) | 0);
@@ -349,7 +361,7 @@
 
       spawnShockwave(wx, wy, wz, colHex, maxR, lifeSec) {
         const sw = acquireShockwave(colHex);
-        const maxL = lifeSec != null ? lifeSec : 0.36;
+        const maxL = (typeof lifeSec === 'number' && lifeSec > 0) ? lifeSec : 0.36;
         sw.wx = wx; sw.wy = wy; sw.wz = wz;
         sw.maxR = maxR || 18;
         sw.life = maxL; sw.max = maxL;
@@ -379,7 +391,7 @@
         }
         bm.attr.needsUpdate = true;
         if (bm.geo.setDrawRange) bm.geo.setDrawRange(0, vCount);
-        const maxL = lifeSec != null ? lifeSec : 0.22;
+        const maxL = (typeof lifeSec === 'number' && lifeSec > 0) ? lifeSec : 0.22;
         bm.life = maxL; bm.max = maxL;
         beams.push(bm);
       },
@@ -439,11 +451,14 @@
     };
   }
 
-  function createParticleField(scene, maxCount, radius) {
+  function createParticleField(scene, maxCount, radiusOrGeo) {
     const THREE = global.THREE;
     const cap = maxCount || 512;
+    const geo = (radiusOrGeo && typeof radiusOrGeo === 'object' && radiusOrGeo.isBufferGeometry)
+      ? radiusOrGeo
+      : new THREE.OctahedronGeometry((typeof radiusOrGeo === 'number' && radiusOrGeo > 0) ? radiusOrGeo : 0.52, 0);
     const mesh = new THREE.InstancedMesh(
-      new THREE.OctahedronGeometry(radius || 0.52, 0),
+      geo,
       new THREE.MeshBasicMaterial({ color: 0xffffff }),
       cap
     );

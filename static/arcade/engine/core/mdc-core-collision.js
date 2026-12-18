@@ -1,5 +1,5 @@
 /*!
- * mdc-core-collision.js v2.3.0 — Unified 2D & 3D Zero-Allocation Collision Engine for MDC Core.
+ * mdc-core-collision.js v2.3.4 — Unified 2D & 3D Zero-Allocation Collision Engine for MDC Core.
  * Zero cross-dependencies (C_e = 0). Attaches cleanly to window.MDCCore.Collision.
  *
  * Includes:
@@ -321,6 +321,23 @@
           if (!moved) break;
         }
         return hitAny;
+      },
+
+      testCircle(x, y, r, layerMask, outContact) {
+        const m = layerMask || 0xFFFFFFFF;
+        if (outContact) { outContact.hit = false; outContact.depth = 0; outContact.id = -1; outContact.tag = 0; outContact.userData = null; }
+        for (let i = 0; i < count; i++) {
+          if (!(mask[i] & m)) continue;
+          if (x + r <= minX[i] || x - r >= maxX[i] || y + r <= minY[i] || y - r >= maxY[i]) continue;
+          if (D2.circleAABB(x, y, r, minX[i], minY[i], maxX[i], maxY[i], _tmp)) {
+            if (outContact) {
+              outContact.hit = true; outContact.nx = _tmp.nx; outContact.ny = _tmp.ny;
+              outContact.depth = _tmp.depth; outContact.tag = tags[i]; outContact.id = i; outContact.userData = meta[i];
+            }
+            return true;
+          }
+        }
+        return false;
       },
 
       raycast(x1, y1, x2, y2, layerMask, outContact) {

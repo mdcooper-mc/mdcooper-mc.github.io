@@ -1,4 +1,4 @@
-# MDC Core v2.3.1 — Developer Documentation & Complete API Specification
+# MDC Core v2.3.4 — Developer Documentation & Complete API Specification
 
 > **Zero-build, zero-dependency (`C_e = 0`), 60 Hz HTML5 Canvas, Three.js 3D & Tabletop/Desktop Neo-Arcade Engine.**
 > Portable across `hugo server` (localhost), `file://`, and `https://mdcooper-mc.github.io/`.
@@ -50,7 +50,7 @@
 | **Migrating an existing game** | [§6 Migration Guide](#6-migrating-legacy-single-file-html-games--game-portfolio) & [§5 CSS Contract](#5-css-cascade-layers--token-contract-mdc-corecss) | `static/games/astro_clash.html`, `mythos_flow.html`, `retro/swiv.html` |
 | **IDE / TypeScript Autocomplete** | Reference `docs/mdc-core.d.ts` | `docs/mdc-core.d.ts` |
 | **LLM / AI Coding Agents & Tooling** | [§3 Invariants](#3-architecture--non-negotiable-performance-invariants) & [§8 Preflight](#8-verification-preflight-checklist--changelog) | `docs/mdc-core-api-spec.json` |
-| **Testing & Performance Audits** | [§8 Verification](#8-verification-preflight-checklist--changelog) | `static/arcade/tests/mdc-core-bench.html` (24 tests) |
+| **Testing & Performance Audits** | [§8 Verification](#8-verification-preflight-checklist--changelog) | `static/arcade/tests/mdc-core-bench.html` (29 tests) |
 
 ---
 
@@ -83,11 +83,11 @@ Every game HTML file loads `mdc-core-loader.js` locally first and falls back aut
       css: true,
       localBase: '../arcade/engine/',
       remoteBase: 'https://mdcooper-mc.github.io/arcade/engine/',
-      version: '2.1.1'
+      version: '2.3.4'
     };
   </script>
-  <script src="../arcade/engine/mdc-core-loader.js?v=2.1.1"
-          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.1.1';document.head.appendChild(s);})()"></script>
+  <script src="../arcade/engine/mdc-core-loader.js?v=2.3.4"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.4';document.head.appendChild(s);})()"></script>
 </head>
 <body>
   <canvas id="gameCanvas" tabindex="0"></canvas>
@@ -173,19 +173,19 @@ Every game and engine contribution must uphold these 12 invariants (verified by 
 
 ### 4.1 `mdc-core-loader.js` (`window.MDCCoreLoader`)
 
-**Purpose:** Local-first asset loader with automatic GitHub Pages fallback (`https://mdcooper-mc.github.io/arcade/engine/`), ordered execution (`async = false`), and `CustomEvent('mdc-core-ready', { detail: status })` dispatch covering all **21 core modules**.
+**Purpose:** Local-first asset loader with automatic GitHub Pages fallback (`https://mdcooper-mc.github.io/arcade/engine/`), parallel non-blocking execution (`async = true`, safe because all 21 core scripts are `C_e = 0`), evergreen semver resolution (`maxSemver(DEFAULT_VERSION, opts.version)` unless `pinVersion: true`), incremental `load()`, and `CustomEvent('mdc-core-ready', { detail: status })` dispatch covering all **21 core modules**.
 
 | Export | Type / Signature | Description |
 |---|---|---|
 | `MODULE_FILES` | `Readonly<Record<ModuleKey, string>>` | Maps all 21 short module keys (`'ns'`, `'types'`, `'math'`, `'pool'`, `'spatial'`, `'particles'`, `'events'`, `'loop'`, `'viewport'`, `'audio'`, `'settings'`, `'ui'`, `'vector'`, `'beautify'`, `'controls'`, `'ai'`, `'collision'`, `'horde'`, `'lands'`, `'weapons'`, `'3d'`) to `core/mdc-core-*.js`. |
-| `status` | `LoaderStatus` | Live telemetry: `{ version, localBase, remoteBase, source, cssSource, loaded[], failed[] }` (`DEFAULT_VERSION = '2.3.1'`). |
+| `status` | `LoaderStatus` | Live telemetry: `{ version, localBase, remoteBase, source, cssSource, loaded[], failed[] }` (`DEFAULT_VERSION = '2.3.4'`). Also exports `VERSION`, `DEFAULT_REMOTE`, `MODULE_MAP`, and `ALL_MODULES`. |
 | `load(opts?)` | `(opts?: LoadOptions) => Promise<LoaderStatus>` | Loads requested modules + optional `mdc-core.css`, waits for `DOMContentLoaded` if still parsing, sets `window.MDCCoreReady = true`, and dispatches `CustomEvent('mdc-core-ready', { detail: status })`. |
-| `ready(cb?)` | `(cb?: (status) => void) => Promise<LoaderStatus>` | Runs `cb` when the active or newly started `load()` promise resolves. |
+| `ready(cb?)` | `(cb?: (status, MDCCore) => void) => Promise<LoaderStatus>` | Runs `cb(status, window.MDCCore)` when the active or newly started `load()` promise resolves. |
 
-**Key v2.1.1 Reliability Guarantees:**
+**Key v2.3.4 Reliability Guarantees:**
 * **No 404 storm on fallback:** If the loader script itself fell back to `remoteBase` via `<script onerror>`, `skipLocal` activates automatically so modules load directly from `remoteBase`.
 * **Canonical URL comparison:** Resolves `primaryUrl` and `fallbackUrl` via `new URL(url, location.href).href` so hosted pages never double-fetch identical URLs.
-* **Fresh `<link>` replacement + 6 s timeout:** Replaces errored `<link>` nodes instead of mutating `href` (prevents WebKit/Safari boot deadlock) and inserts before inline `<style>` tags.
+* **Fresh `<link>` replacement + 5 s timeout:** Replaces errored or timed-out `<link>` nodes (`link.remove()`) instead of mutating `href` (prevents WebKit/Safari boot deadlock and duplicate CSS links) and inserts before inline `<style>` tags.
 
 ---
 
@@ -193,7 +193,7 @@ Every game and engine contribution must uphold these 12 invariants (verified by 
 
 | Export | Value / Type | Description |
 |---|---|---|
-| `VERSION` | `'2.1.1'` | Canonical engine version string. |
+| `VERSION` | `'2.3.4'` | Canonical engine version string. |
 | `PLAYERS` | `readonly PlayerIdentity[4]` | Seat definitions: **P1** `#00f0ff` (CYAN, upright), **P2** `#ff2e93` (ROSE, `rot180: true`), **P3** `#39ff14` (LIME, `rot180: true`), **P4** `#ffb800` (AMBER, upright). |
 | `DEFAULT_PALETTE` | `readonly string[12]` | Canonical 12-colour hex palette aligned with `SparkPool` and `EventBus` colour indices `0..11`. |
 | `EventTypes` | `EventTypeMap` | Frozen integer enum (`NONE: 0` through `UI_CLICK: 13`). |
@@ -304,7 +304,8 @@ Fixed-timestep accumulator (`fixedHz: 60` default, spiral-of-death clamped by `m
 * **Transforms:** `applyWorldTransform()` (maps world space `0..world.width` onto full canvas at DPR), `applyScreenTransform()` (1:1 CSS pixels at DPR).
 * **Coordinate Conversion (Zero-Alloc):** `clientToScreen(clientPt, outPt)`, `clientToWorld(clientPt, outPt)`, `worldToScreen(worldPt, outPt)`.
 * **Lifecycle:** `onResize(fn)` (returns unsubscribe), `setWorldScale(scale)`, `resize(force?, notify?)`, `destroy()`.
-* **Static Utilities:** `getColorLUT(hex, steps=32)`, `rgbaLUT(lut, alpha)`, `clearCaches()`, `makeOffscreen(size, alpha=true)`, `drawCircle(ctx, circle)`, `drawRoundRect(ctx, rect, radius=0)`.
+* **Rolling World Camera (`v2.2.0`):** `vp.camera` (`{ active, x, y, zoom }`), `vp.setCamera(x, y, zoom?)`, `vp.followCamera(targetX, targetY, dt, smooth=8.5, zoom?)`, `vp.clearCamera()`, `vp.getCameraBounds(outRect, pad=0)` (zero-GC visible world AABB; `clientToWorld`, `worldToScreen`, and `applyWorldTransform` honour `vp.camera` automatically).
+* **Static Utilities:** `getColorLUT(hex, steps=32)`, `rgbaLUT(lut, alpha)`, `clearCaches()`, `makeOffscreen(size, alpha=true)`, `drawCircle(ctx, circle)`, `drawRoundRect(ctx, rect, radius=0)`, `drawCompass(ctx, targetWorldPt, vp, opts)` (offscreen objective signpost).
 
 ---
 
@@ -312,10 +313,12 @@ Fixed-timestep accumulator (`fixedHz: 60` default, spiral-of-death clamped by `m
 
 **`Audio.create(opts?)`** → `AudioFacade`
 
-Single `AudioContext` with master `GainNode`, `DynamicsCompressorNode`, pre-allocated 1-second white-noise buffer, per-cue rate limiter, optional `StereoPannerNode`, automatic iOS/Safari gesture unlock, and `visibilitychange` suspend/resume.
+Single `AudioContext` with master `GainNode`, `DynamicsCompressorNode`, dual `sfxBus` + `musicBus` (with optional `ConvolverNode` reverb send via `{ reverb: true }`), cached white-noise & Acorn 8-bit log-PCM noise buffers, per-cue rate limiter, optional `StereoPannerNode`, automatic iOS/Safari gesture unlock, and `visibilitychange` suspend/resume.
 
 * **Control:** `unlock()`, `setEnabled(bool)`, `setHaptics(bool)`, `setVolume(0..1)`, `canPlay(key, minMs)`, `vibrate(pattern)`, `destroy()`.
 * **Primitives:** `tone(f1, f2, dur, type, vol, pan, delay)`, `noise(dur, vol, cutoff, pan)`, `arpeggio(freqs, step, dur, type, vol, pan)`.
+* **Music Bus & 50 Hz Tracker (`v2.2.0`):** `setMusicEnabled(bool)`, `setMusicVolume(0..1)`, `musicTone(f1, f2, dur, type, vol, pan, detune)`, `musicNoise(dur, vol, f0, f1, pan, fType)`, `createTracker({ bass, lead, bossLead, chords, normalStep?, fastStep? })` (`reset()`, `tick50Hz(isPlaying, bossActive, fast)`), plus bus accessors `getContext()`, `getSfxBus()`, `getMusicBus()`, `getLogNoiseBuffer()`.
+* **Static Studio Helpers (`v2.2.0`):** `Audio.ACORN_LOG_LUT` (256-entry `Float32Array`), `Audio.midiToFreq(midi)`, `Audio.createPinkNoiseBuffer(ctx, seconds?)`, `Audio.createSaturationCurve(drive?)`.
 * **Built-In Arcade Cues:** `playLaser(pan?, heavy?)`, `playExplosion(pan?, big?)`, `playHit(pan?)`, `playPop(step?, pan?)`, `playPickup(step?, pan?)`, `playWarp(pan?)`, `playAlarm(pan?)`, `playVictory()`.
 
 ---
@@ -473,22 +476,22 @@ Zero-dependency (`C_e = 0`) wave & swarm engine for enemy-heavy arcade games.
 
 ---
 
-### 4.21 `mdc-core-3d.js` (`MDCCore.ThreeD`) — Shared Three.js 3D Stage, Procedural Bakers & Instanced FX (`v2.2.0`)
+### 4.21 `mdc-core-3d.js` (`MDCCore.ThreeD`) — Shared Three.js 3D Stage, Procedural Bakers & Instanced FX (`v2.3.4`)
 
 Zero-cross-dependency (`C_e = 0`) Three.js r128 stage, multi-CDN fallback loader, procedural texture/environment bakers, and instanced 3D VFX powering `SWIV 3D` and 3D remasters (module key: `'3d'`).
 
 * **`ThreeD.loadThree(urls?)` → `Promise<THREE>`:** Multi-CDN fallback loader (`cdnjs`, `jsdelivr`, `unpkg` for Three.js `r128`); resolves immediately if `window.THREE` is already present.
 * **Procedural Texture & Environment Bakers:**
   * `bakeGlowTex(innerCol?, midCol?, size?)` & `makeGlowSprite(tex, scale, colorHex, opacity)` — additive radial-gradient billboard sprites without expensive post-processing passes.
-  * `bakeTerrainDetailTex()`, `bakeCausticTex()`, `bakeCloudTex()`, `bakeSkyDomeTex(topHex, midHex, horizonHex)`, `bakeEnvMap()` — zero-external-asset procedural textures for terrain, water caustics, clouds, sky domes, and metallic reflections.
-  * `setGroupFlash(obj3d, active, flashHex?)` — non-destructive hit-flash tint across hierarchical 3D meshes.
-* **`ThreeD.createStage(opts)` → `Stage3D`:** Manages `WebGLRenderer`, `Scene`, `PerspectiveCamera`, DPR capping, WebGL context-loss recovery, `resize(w?, h?, dpr?)`, `projectToScreen(wx, wy, wz, out)`, `screenToWorldXZ(clientX, clientY, outVec, planeY?)`, `render()`, and `destroy()`.
-* **`ThreeD.createFX(scene, ringGeo?)`:** Pooled 3D `spawnShockwave(wx, wy, wz, colHex, maxR, lifeSec)`, `spawnBeam(x1, y1, z1, x2, y2, z2, colHex, lifeSec, jagged?)`, and `update(dt, px?, pz?, wrapDeltaFn?)` (supports toroidal world-wrapping).
-* **`ThreeD.createParticleField(scene, capacity?, geo?)`:** Single-draw-call `THREE.InstancedMesh` particle field (`set(i, x, y, z, sc, colHex, rx?, ry?)`, `setRGB(...)`, `commit(count)`, `destroy()`).
+  * `bakeTerrainDetailTex(repeatX?, repeatY?)`, `bakeCausticTex(repeatX?, repeatY?)`, `bakeCloudTex()`, `bakeSkyDomeTex(palOrTop, midHex?, horHex?)` (accepts either `{ skyTop, skyMid, skyHor }` or 3 hex strings), `bakeEnvMap(renderer, stops?)` — zero-external-asset procedural textures for terrain, water caustics, clouds, sky domes, and PMREM metallic reflections.
+  * `setGroupFlash(group, active, flashHex=0xffffff)` — non-destructive hit-flash tint across hierarchical 3D meshes.
+* **`ThreeD.createStage(canvasOrSel, opts?)` → `Stage3D`** (also accepts single-object `createStage({ canvas, ... })`): Manages `WebGLRenderer`, `Scene`, `PerspectiveCamera`, 3-point lighting, PMREM `envMap`, DPR capping, WebGL context-loss recovery, `resize(w?, h?, dpr?)`, `projectToScreen(wx, wy, wz, out)`, `screenToWorldXZ(clientX, clientY, outVec, planeY?)`, `render()`, and `destroy()`.
+* **`ThreeD.createFX(scene, ringGeo?)`:** Zero-GC pooled (`MAX_POOL = 96`) 3D `spawnShockwave(wx, wy, wz, colHex, maxR, lifeSec)`, `spawnBeam(x1, y1, z1, x2, y2, z2, colHex, lifeSec, jagged?)` (reusable `Float32Array(21)` buffer + `setDrawRange`), `update(dt, px?, pz?, wrapDeltaFn?)`, `clear()`, and `destroy()` (safe against `lifeSec <= 0`).
+* **`ThreeD.createParticleField(scene, maxCount=512, radiusOrGeo=0.52)`:** Single-draw-call `THREE.InstancedMesh` particle field accepting either a numeric octahedron radius or a custom `THREE.BufferGeometry` (`set(i, x, y, z, sc, colHex, rx?, ry?)`, `setRGB(...)`, `commit(count)`, `destroy()`).
 
 ---
 
-### 4.22 `mdc-core-collision.js` (`MDCCore.Collision`) — Unified 2D & 3D Zero-Allocation Collision Engine (`v2.3.0`)
+### 4.22 `mdc-core-collision.js` (`MDCCore.Collision`) — Unified 2D & 3D Zero-Allocation Collision Engine (`v2.3.4`)
 
 Zero-dependency (`C_e = 0`), zero-allocation narrowphase & managed SoA collider worlds for both 2D tabletop arenas (`Mythos Flow`) and 3D terrain/obstacle games (`SWIV 3D`) (module key: `'collision'`).
 
@@ -531,9 +534,9 @@ Zero-dependency (`C_e = 0`), zero-allocation narrowphase & managed SoA collider 
 
 ## 6. Migrating Legacy Single-File HTML Games & Game Portfolio
 
-Upgrading a monolithic game in `static/games/` onto MDC Core v2.3.1 requires **zero engine changes** and typically cuts **36%–65% of file size**:
+Upgrading a monolithic game in `static/games/` onto MDC Core v2.3.4 requires **zero engine changes** and typically cuts **36%–65% of file size**:
 
-1. **Swap Head Loader:** Replace inline reset/HUD/overlay CSS with `MDC_CORE_BOOT` (`localBase: '../arcade/engine/'`, `version: '2.3.1'`) and `mdc-core-loader.js?v=2.3.1` with GitHub Pages `onerror` fallback.
+1. **Swap Head Loader:** Replace inline reset/HUD/overlay CSS with `MDC_CORE_BOOT` (`localBase: '../arcade/engine/'`, `version: '2.3.4'`) and `mdc-core-loader.js?v=2.3.4` with GitHub Pages `onerror` fallback.
 2. **Replace Manual Boilerplate:**
    - Custom `ResizeObserver` + DPR math → `Viewport.create('#gameCanvas')` (or `ThreeD.createStage(...)` for 3D)
    - Custom `requestAnimationFrame` + shake → `Loop.create({ fixedHz: 60 })` + `loop.setShakeEnabled(...)`
@@ -565,7 +568,7 @@ Upgrading a monolithic game in `static/games/` onto MDC Core v2.3.1 requires **z
 | **Othello Panic** | `static/games/othello_panic.html` | MDC Core + `Lands` | 1–4P real-time / blitz disc-flipping tactical board panic |
 | **Chinese Checkers** | `static/games/chinese_checkers.html` | MDC Core + `Lands` | 1–6 corner Star Clash blitz marble-hopping tactics |
 | **SWIV 3D (Retro)** | `static/games/retro/swiv.html` | MDC Core + `ThreeD`/`Collision` | Gunship & Jeep 3D vertical-scrolling remaster with procedural terrain & bosses |
-| **Zarch (Retro)** | `static/games/retro/zarch.html` | MDC Core + Three.js | Acorn Archimedes Lander/Zarch 3D terrain hover-jet & virus infection remaster |
+| **Zarch (Retro)** | `static/games/retro/zarch.html` | MDC Core + `ThreeD` | Acorn Archimedes Lander/Zarch 3D terrain hover-jet & virus infection remaster |
 | **Conqueror (Retro)** | `static/games/retro/conqueror.html` | Standalone Three.js | Archimedes 3D multi-view tactical tank command remaster |
 | **Lemmings (Retro)** | `static/games/retro/lemmings.html` | Standalone HD Canvas | Pixel-mask destructible-terrain puzzle recreation (1991 tribute) |
 
@@ -592,9 +595,10 @@ Upgrading a monolithic game in `static/games/` onto MDC Core v2.3.1 requires **z
 - [ ] Zero `ctx.shadowBlur` and zero `innerHTML` calls in game script.
 - [ ] `controls.mountKeyBinder(settings.getSlots('keybinds'))` and `Settings.Presets.pointerMode()` wired for desktop/laptop users.
 - [ ] `#btn-shake` rim button + `Settings.Presets.screenShake()` wired to `loop.setShakeEnabled()`.
-- [ ] Tested on `static/arcade/tests/mdc-core-bench.html` — all **24 unit tests** pass in reverse module load order (`C_e = 0`).
+- [ ] Tested on `static/arcade/tests/mdc-core-bench.html` — all **29 unit tests** pass in reverse module load order (`C_e = 0`).
 
 ### Release History Summary
+* **v2.3.4:** Unified version parity (`2.3.4`) across `mdc-core-ns.js`, `mdc-core-loader.js`, `mdc-core.css`, `arcade/index.html`, `mdc-core-bench.html`, and API docs; added evergreen `maxSemver` resolution, incremental `load()`, and stylesheet timeout cleanup (`link.remove()`) to `mdc-core-loader.js`; added `World2D.testCircle()` to `mdc-core-collision.js`; made `ThreeD.createStage`, `bakeSkyDomeTex`, `setGroupFlash`, and `createParticleField` accept both signature styles and guarded `createFX` against `lifeSec <= 0`; expanded `mdc-core-bench.html` to all **21 modules** (**29 unit tests** + 6 benchmarks); synced `retro/zarch.html` onto `MDCCore.ThreeD`.
 * **v2.3.1:** Unified all **21 core modules** (`ns`, `types`, `math`, `pool`, `spatial`, `particles`, `events`, `loop`, `viewport`, `audio`, `settings`, `ui`, `vector`, `beautify`, `controls`, `ai`, `collision`, `horde`, `lands`, `weapons`, `3d`) in `mdc-core-loader.js` (`?v=2.3.1`), restored `CustomEvent('mdc-core-ready', { detail: status })`, added **Mythos Flow** (`mythos_flow.html`), fixed `standalone-fallback-template.html` attract/bot input scope bug and `mdc-core-bench.html` scratch-buffer assertion, and updated the full game & retro portfolio documentation.
 * **v2.2.0–v2.3.0:** Added `mdc-core-3d.js` (`MDCCore.ThreeD` — Three.js r128 stage, procedural sky/terrain/caustic/glow bakers, instanced 3D particles & shockwaves) and `mdc-core-collision.js` (`MDCCore.Collision` — zero-alloc 2D & 3D narrowphase + bitmask SoA collider worlds), plus `SWIV 3D`, `Zarch`, and full 16-game MDC Core portfolio migration.
 * **v2.1.1:** Added `mdc-core-lands.js`, `mdc-core-weapons.js`, `mdc-core-horde.js`, `Settings.createStandard` / `bindStandard`, Desktop Mouse/Trackpad modes (`POINTER_MODES`), interactive 1–4P Keyboard Key Remapper (`mountKeyBinder`), Hugo `games-launcher.html` `ZgotmplZ` & scroll fixes, and 24 unit tests.

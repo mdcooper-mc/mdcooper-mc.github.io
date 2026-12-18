@@ -17,11 +17,11 @@
         : ['../arcade/engine/', '../../arcade/engine/', '../../../arcade/engine/', remote];
 
       window.MDC_CORE_BOOT = {
-        modules: ['ns','types','math','events','loop','viewport','audio','settings','ui'],
+        modules: ['ns','types','math','events','loop','viewport','audio','settings','ui','3d'],
         css: true,
         localBase: candidates[0],
         remoteBase: remote,
-        version: '2.3.3'
+        version: '2.3.4'
       };
 
       function loadCore(i) {
@@ -34,29 +34,12 @@
         var base = candidates[i];
         window.MDC_CORE_BOOT.localBase = base;
         var s = document.createElement('script');
-        s.src = base + 'mdc-core-loader.js?v=2.3.3';
+        s.src = base + 'mdc-core-loader.js?v=2.3.4';
         s.onerror = function () { loadCore(i + 1); };
         document.head.appendChild(s);
       }
       loadCore(0);
     })();
-
-    window.__zarchLoadThree = function (urls, idx) {
-      if (window.THREE) { window.dispatchEvent(new Event('zarch-three-ready')); return; }
-      if (idx >= urls.length) { window.__zarchThreeFailed = true; window.dispatchEvent(new Event('zarch-three-ready')); return; }
-      var s = document.createElement('script');
-      s.src = urls[idx];
-      s.onload = function () { window.dispatchEvent(new Event('zarch-three-ready')); };
-      s.onerror = function () { window.__zarchLoadThree(urls, idx + 1); };
-      document.head.appendChild(s);
-    };
-  </script>
-  <script>
-    window.__zarchLoadThree([
-      'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
-      'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
-      'https://unpkg.com/three@0.128.0/build/three.min.js'
-    ], 0);
   </script>
   <style>
     /* iPadOS / Tablet Anti-Bounce, Anti-Callout & Full-Viewport Lock */
@@ -414,7 +397,7 @@
   <script>
     function bootZarch() {
       'use strict';
-      const { Types, Math: M, Events, Loop, Viewport, Audio: CoreAudio, Settings, UI } = window.MDCCore;
+      const { Types, Math: M, Events, Loop, Viewport, Audio: CoreAudio, Settings, UI, ThreeD } = window.MDCCore;
 
       // 1. Constants, 5 Ship Tiers (MK-I..MK-V), Vista Tiers & 10 3D Land Palettes
       const CFG = Object.freeze({
@@ -518,45 +501,6 @@
         turbLfo: null, turbGain: null,
         wasThrust: false, lastIgniteMs: 0, ready: false,
 
-        _makePinkNoiseBuffer(c, seconds) {
-          const sr = c.sampleRate || 48000;
-          const len = Math.floor(sr * seconds);
-          const buf = c.createBuffer(2, len, sr);
-          const xfade = Math.min(2048, (len / 8) | 0);
-          for (let ch = 0; ch < 2; ch++) {
-            const d = buf.getChannelData(ch);
-            // Paul Kellet 7-pole pink noise generator -> warm natural rocket combustion spectrum
-            let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-            for (let i = 0; i < len; i++) {
-              const w = Math.random() * 2 - 1;
-              b0 = 0.99886 * b0 + w * 0.0555179;
-              b1 = 0.99332 * b1 + w * 0.0750759;
-              b2 = 0.96900 * b2 + w * 0.1538520;
-              b3 = 0.86650 * b3 + w * 0.3104856;
-              b4 = 0.55000 * b4 + w * 0.5329522;
-              b5 = -0.7616 * b5 - w * 0.0168980;
-              const pink = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11;
-              b6 = w * 0.115926;
-              d[i] = Math.max(-1, Math.min(1, pink));
-            }
-            // Seamless loop crossfade to eliminate any loop boundary click
-            for (let i = 0; i < xfade; i++) {
-              const u = i / xfade;
-              d[i] = d[i] * u + d[len - xfade + i] * (1 - u);
-            }
-          }
-          return buf;
-        },
-
-        _makeSatCurve(drive) {
-          const n = 256, curve = new Float32Array(n);
-          for (let i = 0; i < n; i++) {
-            const x = (i * 2) / (n - 1) - 1;
-            curve[i] = Math.tanh(x * drive);
-          }
-          return curve;
-        },
-
         init() {
           if (this.ready) {
             if (this.ctx && (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted')) {
@@ -565,21 +509,26 @@
             return;
           }
           try {
-            const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-            const c = new AC(); this.ctx = c;
-            // Synchronous 1-sample silent buffer kick for Safari / iPadOS WebKit
-            const sb = c.createBuffer(1, 1, c.sampleRate || 48000), kick = c.createBufferSource();
-            kick.buffer = sb; kick.connect(c.destination); kick.start(0);
-
-            // Mastering Compressor (-14 dB, 3.5:1 ratio per Spec Section 1.3)
-            const comp = c.createDynamicsCompressor();
-            comp.threshold.value = -14; comp.knee.value = 6; comp.ratio.value = 3.5;
-            comp.attack.value = 0.004; comp.release.value = 0.16;
+            sfx.unlock();
+            let c = sfx.getContext ? sfx.getContext() : null;
+            if (!c) {
+              const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+              c = new AC();
+            }
+            this.ctx = c;
             const master = c.createGain(); master.gain.value = 0.0001;
-            master.connect(comp); comp.connect(c.destination);
-            this.comp = comp; this.master = master;
+            if (sfx.master) {
+              master.connect(sfx.master);
+            } else {
+              const comp = c.createDynamicsCompressor();
+              comp.threshold.value = -14; comp.knee.value = 6; comp.ratio.value = 3.5;
+              comp.attack.value = 0.004; comp.release.value = 0.16;
+              master.connect(comp); comp.connect(c.destination);
+              this.comp = comp;
+            }
+            this.master = master;
 
-            const pinkBuf = this._makePinkNoiseBuffer(c, 3.0);
+            const pinkBuf = CoreAudio.createPinkNoiseBuffer(c, 3.0);
 
             // Layer 1: Deep Combustion Chamber Rumble (LPF pink noise, low Q = no synth whine)
             const n1 = c.createBufferSource(); n1.buffer = pinkBuf; n1.loop = true;
@@ -591,7 +540,7 @@
             // Layer 2: Supersonic Rocket Exhaust Roar & Nozzle Crackle (BPF + gentle saturation)
             const n2 = c.createBufferSource(); n2.buffer = pinkBuf; n2.loop = true;
             const roarFlt = c.createBiquadFilter(); roarFlt.type = 'bandpass'; roarFlt.frequency.value = 380; roarFlt.Q.value = 1.15;
-            const shaper = c.createWaveShaper(); shaper.curve = this._makeSatCurve(2.2); shaper.oversample = 'none';
+            const shaper = c.createWaveShaper(); shaper.curve = CoreAudio.createSaturationCurve(2.2); shaper.oversample = 'none';
             const roarGain = c.createGain(); roarGain.gain.value = 0.0001;
             n2.connect(roarFlt); roarFlt.connect(shaper); shaper.connect(roarGain); roarGain.connect(master);
             n2.start(0, 1.37); // Offset start for natural stereo decorrelation
@@ -800,82 +749,7 @@
       const _vFwd = new THREE.Vector3(0, 0, -1), _vRight = new THREE.Vector3(1, 0, 0);
       const _eul = new THREE.Euler(0, 0, 0, 'YXZ'), _qA = new THREE.Quaternion(), _qB = new THREE.Quaternion();
 
-      function bakeGlowTex(innerHex, midHex) {
-        const c = document.createElement('canvas'); c.width = 64; c.height = 64;
-        const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 1, 32, 32, 28);
-        gr.addColorStop(0.0, innerHex || 'rgba(255,255,255,0.95)');
-        gr.addColorStop(0.28, midHex || 'rgba(56,242,255,0.65)');
-        gr.addColorStop(0.65, 'rgba(0,0,0,0.08)');
-        gr.addColorStop(1.0, 'rgba(0,0,0,0)');
-        g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-        return new THREE.CanvasTexture(c);
-      }
-      function makeGlowSprite(tex, scale, colorHex, opacity = 0.85) {
-        const opts = { map: tex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity };
-        if (colorHex != null) opts.color = colorHex;
-        const sp = new THREE.Sprite(new THREE.SpriteMaterial(opts));
-        sp.scale.set(scale, scale, 1);
-        return sp;
-      }
-
-      function bakeTerrainDetailTex() {
-        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
-        const g = c.getContext('2d');
-        g.fillStyle = '#e8ecf0'; g.fillRect(0, 0, 256, 256);
-        // Subtle organic terrain micro-grain + crisp technical contour grid lines
-        for (let i = 0; i < 1400; i++) {
-          const x = (Math.random() * 256) | 0, y = (Math.random() * 256) | 0, v = 212 + ((Math.random() * 38) | 0);
-          g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y, 2, 2);
-        }
-        g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 1;
-        for (let p = 0; p < 256; p += 32) { g.beginPath(); g.moveTo(p, 0); g.lineTo(p, 256); g.moveTo(0, p); g.lineTo(256, p); g.stroke(); }
-        const tex = new THREE.CanvasTexture(c);
-        tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(16, 16);
-        return tex;
-      }
-
-      function bakeWaterCausticTex() {
-        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
-        const g = c.getContext('2d');
-        g.fillStyle = '#185b8a'; g.fillRect(0, 0, 256, 256);
-        g.strokeStyle = 'rgba(140,235,255,0.28)'; g.lineWidth = 2;
-        for (let y = 0; y < 256; y += 16) {
-          g.beginPath();
-          for (let x = 0; x <= 256; x += 16) {
-            const wy = y + Math.sin((x / 256) * M.TWO_PI * 2 + y * 0.1) * 5;
-            if (x === 0) g.moveTo(x, wy); else g.lineTo(x, wy);
-          }
-          g.stroke();
-        }
-        for (let i = 0; i < 90; i++) {
-          const x = Math.random() * 256, y = Math.random() * 256, r = 4 + Math.random() * 14;
-          const gr = g.createRadialGradient(x, y, 1, x, y, r);
-          gr.addColorStop(0, 'rgba(200,250,255,0.28)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-          g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, M.TWO_PI); g.fill();
-        }
-        const tex = new THREE.CanvasTexture(c);
-        tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(22, 22);
-        return tex;
-      }
-
-      function bakeCloudTex() {
-        const c = document.createElement('canvas'); c.width = 128; c.height = 64;
-        const g = c.getContext('2d');
-        for (const [x, y, r] of [[42,36,24],[64,30,28],[86,36,22],[54,40,20],[74,40,20]]) {
-          const gr = g.createRadialGradient(x, y - 4, 2, x, y, r);
-          gr.addColorStop(0, 'rgba(255,255,255,0.72)'); gr.addColorStop(0.55, 'rgba(215,236,255,0.34)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-          g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, M.TWO_PI); g.fill();
-        }
-        return new THREE.CanvasTexture(c);
-      }
-
-      function bakeSkyDomeTex(pal) {
-        const c = document.createElement('canvas'); c.width = 256; c.height = 128;
-        const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128);
-        gr.addColorStop(0.00, pal.skyTop); gr.addColorStop(0.42, pal.skyMid); gr.addColorStop(0.54, pal.skyHor); gr.addColorStop(1.00, pal.skyTop);
-        g.fillStyle = gr; g.fillRect(0, 0, 256, 128);
-        return new THREE.CanvasTexture(c);
-      }
+      const { makeGlowSprite, bakeSkyDomeTex } = ThreeD;
 
       const World3D = {
         scene: null, camera: null, renderer: null, envMap: null,
@@ -884,59 +758,45 @@
         shipGroup: null, shipShield: null, shipThrusters: [], quadThrusters: [], ventralFlame: null, dorsalTurret: null, orbitalGroup: null, orbitalPods: [], shipParts: { mk2: null, mk3: null, mk4: null, mk5: null, mk6: null, mk7: null, mk8: null },
         shipLight: null, shadowMesh: null, tetherLine: null, antiGravRings: [], groundShock: null,
         beams: [], shockwaves: [], objPool: new Map(), blueprints: {}, geo: {}, mats: {}, tex: {},
-        particleInst: null, dummy: new THREE.Object3D(), tmpCol: new THREE.Color(),
+        particleInst: null,
         camPos: new THREE.Vector3(0, 44, 62), camLook: new THREE.Vector3(0, 18, -28),
         shake: 0, viewTiles: 38, lastSnapX: 1e9, lastSnapZ: 1e9,
 
+        stage: null, fx: null, pField: null,
+
         resize(w, h, dpr) {
-          const rw = Math.max(320, w | 0), rh = Math.max(320, h | 0);
-          const maxDpr = (rw * rh > 900000) ? 1.5 : 2.0; // Smooth frame rates on high-res iPad Pro screens
-          if (this.camera) { this.camera.aspect = rw / rh; this.camera.updateProjectionMatrix(); }
-          if (this.renderer) { this.renderer.setPixelRatio(Math.min(dpr || window.devicePixelRatio || 1, maxDpr)); this.renderer.setSize(rw, rh, false); }
+          if (this.stage) this.stage.resize(w, h, dpr);
         },
 
         init() {
-          const cv = document.getElementById('webgl-canvas');
-          cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); banner.show('⏳ RESTORING 3D VIEW...', '#facc15', 1400, false); }, false);
-          cv.addEventListener('webglcontextrestored', () => { this.lastSnapX = 1e9; this.applyLandAndVista(); }, false);
           const rw = Math.max(320, view.view.width || window.innerWidth || 640);
           const rh = Math.max(320, view.view.height || window.innerHeight || 480);
-          const maxDpr = (rw * rh > 900000) ? 1.5 : 2.0;
-          try { this.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); }
-          catch (_) { this.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false }); }
-          this.renderer.setPixelRatio(Math.min(view.dpr || window.devicePixelRatio || 1, maxDpr));
-          this.renderer.setSize(rw, rh, false);
-          this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-          this.renderer.toneMappingExposure = 1.24;
+          const st = ThreeD.createStage('#webgl-canvas', {
+            width: rw, height: rh, dpr: view.dpr, fov: 58, near: 0.5, far: 920,
+            adaptiveDpr: true, exposure: 1.24,
+            hemiSky: 0xc2f2ff, hemiGround: 0x1a3052, hemiIntensity: 1.05,
+            sunColor: 0xfff4df, sunIntensity: 1.48, sunPos: [160, 220, -140],
+            rimColor: 0x38f2ff, rimIntensity: 0.85, rimPos: [-140, 90, 140],
+            onContextLost: () => banner.show('⏳ RESTORING 3D VIEW...', '#facc15', 1400, false),
+            onContextRestored: () => { this.lastSnapX = 1e9; this.applyLandAndVista(); }
+          });
+          this.stage = st; this.renderer = st.renderer; this.scene = st.scene;
+          this.camera = st.camera; this.envMap = st.envMap;
 
-          this.scene = new THREE.Scene();
-          this.camera = new THREE.PerspectiveCamera(58, rw / rh, 0.5, 920);
+          this.tex = {
+            glowCyan: st.tex.cyan, glowGold: st.tex.gold, glowRed: st.tex.red,
+            glowGreen: st.tex.green, glowPurple: st.tex.purple, cloud: ThreeD.bakeCloudTex()
+          };
+          this.terrainTex = ThreeD.bakeTerrainDetailTex(16, 16);
+          this.waterTex   = ThreeD.bakeCausticTex(22, 22);
 
-          // Pre-baked Procedural Textures
-          this.tex.glowCyan   = bakeGlowTex('#ffffff', 'rgba(0,240,255,0.85)');
-          this.tex.glowGold   = bakeGlowTex('#ffffff', 'rgba(255,196,48,0.88)');
-          this.tex.glowRed    = bakeGlowTex('#ffffff', 'rgba(255,42,85,0.88)');
-          this.tex.glowGreen  = bakeGlowTex('#ffffff', 'rgba(57,255,20,0.88)');
-          this.tex.glowPurple = bakeGlowTex('#ffffff', 'rgba(192,132,252,0.88)');
-          this.tex.cloud      = bakeCloudTex();
-          this.terrainTex     = bakeTerrainDetailTex();
-          this.waterTex       = bakeWaterCausticTex();
-
-          // Metallic Environment Reflection Map
-          const ec = document.createElement('canvas'); ec.width = 256; ec.height = 128;
-          const eg = ec.getContext('2d'), egr = eg.createLinearGradient(0, 0, 0, 128);
-          egr.addColorStop(0, '#0a1e44'); egr.addColorStop(0.44, '#88f4ff'); egr.addColorStop(0.5, '#ffffff'); egr.addColorStop(1, '#081224');
-          eg.fillStyle = egr; eg.fillRect(0, 0, 256, 128);
-          const rawEnv = new THREE.CanvasTexture(ec); rawEnv.mapping = THREE.EquirectangularReflectionMapping;
-          try { const pmrem = new THREE.PMREMGenerator(this.renderer); this.envMap = pmrem.fromEquirectangular(rawEnv).texture; rawEnv.dispose(); pmrem.dispose(); }
-          catch (_) { this.envMap = rawEnv; }
-
-          // Shared Geometries & Materials
-          this.geo.box = new THREE.BoxGeometry(1, 1, 1);
-          this.geo.sphere = new THREE.SphereGeometry(1, 10, 10);
-          this.geo.octa = new THREE.OctahedronGeometry(1.8, 0);
-          this.geo.meteor = new THREE.DodecahedronGeometry(2.7, 0);
-          this.geo.ring = new THREE.RingGeometry(0.76, 1.0, 28); this.geo.ring.rotateX(-Math.PI / 2);
+          this.geo = {
+            box: st.geo.box, sphere: st.geo.sphere, octa: new THREE.OctahedronGeometry(1.8, 0),
+            meteor: new THREE.DodecahedronGeometry(2.7, 0), ring: st.geo.ring
+          };
+          this.fx = ThreeD.createFX(this.scene, this.geo.ring);
+          this.beams = this.fx.beams;
+          this.shockwaves = this.fx.shockwaves;
 
           this.mats.plasmaCyan = new THREE.MeshBasicMaterial({ color: 0x38f2ff });
           this.mats.plasmaPurp = new THREE.MeshBasicMaterial({ color: 0xc084fc });
@@ -952,12 +812,6 @@
           this.mats.mine       = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
           this.mats.meteor     = new THREE.MeshStandardMaterial({ color: 0x552211, emissive: 0xff5500, emissiveIntensity: 0.95, flatShading: true });
 
-          // Rich Tri-Light Rig (Sky Hemisphere + Warm Sunlight + Neon Rim)
-          this.scene.add(new THREE.HemisphereLight(0xc2f2ff, 0x1a3052, 1.05));
-          const sun = new THREE.DirectionalLight(0xfff4df, 1.48); sun.position.set(160, 220, -140); this.scene.add(sun);
-          const rim = new THREE.DirectionalLight(0x38f2ff, 0.85); rim.position.set(-140, 90, 140); this.scene.add(rim);
-
-          // Sky Dome, Glowing Sun Halo, Stars & Volumetric Drifting Clouds!
           this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(720, 24, 14), new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false }));
           this.scene.add(this.skyDome);
 
@@ -987,10 +841,10 @@
           this.buildBlueprints();
           this.buildLanderShip();
           this.buildAntiGrav();
-          this.buildParticles();
+          this.pField = ThreeD.createParticleField(this.scene, CFG.MAX_PARTICLES, 0.50);
+          this.particleInst = this.pField.mesh;
           this.applyLandAndVista();
 
-          // Prime Frame-0 Attract Scene immediately
           this.launchpad.position.set(0, CFG.PAD_ALT, 0);
           this.camera.position.set(0, 48, 58);
           this.camera.lookAt(0, 14, -28);
@@ -1413,41 +1267,25 @@
           this.groundShock = new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ color: 0x70f5ff, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false })); this.scene.add(this.groundShock);
         },
 
-        buildParticles() {
-          this.particleInst = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.50, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }), CFG.MAX_PARTICLES);
-          this.particleInst.count = 0; this.particleInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.particleInst.frustumCulled = false; this.scene.add(this.particleInst);
-        },
-
         spawnBeam(start, end, colHex = 0x80f8ff, life = 0.26) {
-          const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([start.clone(), end.clone()]), new THREE.LineBasicMaterial({ color: colHex, transparent: true, opacity: 1 }));
-          this.scene.add(line); this.beams.push({ line, life, max: life });
+          this.fx.spawnBeam(start.x, start.y, start.z, end.x, end.y, end.z, colHex, life, false);
         },
 
         spawnShockwave(wx, wy, wz, colHex = 0x38f2ff, maxR = 24) {
-          const m = new THREE.Mesh(this.geo.ring, new THREE.MeshBasicMaterial({ color: colHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9, depthWrite: false }));
-          this.scene.add(m); this.shockwaves.push({ mesh: m, wx, wy, wz, r: 2, maxR, life: 0.42, max: 0.42 });
+          this.fx.spawnShockwave(wx, wy, wz, colHex, maxR, 0.42);
         },
 
         updateFX(dt, px, pz) {
-          // Scroll caustic ocean & drift volumetric clouds
           if (this.waterTex) { this.waterTex.offset.x = (this.waterTex.offset.x + dt * 0.045) % 1; this.waterTex.offset.y = (this.waterTex.offset.y + dt * 0.03) % 1; }
           for (const cl of this.clouds) {
             cl.wx = wrapWorld(cl.wx + cl.drift * dt);
             let rx = wrapDelta(cl.wx, px), rz = wrapDelta(cl.wz, pz);
-            // Keep clouds wrapped nicely around a 640-unit dome around the player!
             rx = ((rx + 320) % 640 + 640) % 640 - 320;
             rz = ((rz + 320) % 640 + 640) % 640 - 320;
             cl.sp.position.set(rx, cl.wy, rz);
           }
           for (const pr of this.padRings) pr.rotation.z += dt * 0.9;
-          for (let i = this.shockwaves.length - 1; i >= 0; i--) {
-            const sw = this.shockwaves[i]; sw.life -= dt;
-            const u = 1 - Math.max(0, sw.life / sw.max);
-            sw.r = 2 + u * sw.maxR;
-            sw.mesh.position.set(wrapDelta(sw.wx, px), sw.wy, wrapDelta(sw.wz, pz));
-            sw.mesh.scale.setScalar(sw.r); sw.mesh.material.opacity = Math.max(0, (1 - u) * 0.85);
-            if (sw.life <= 0) { this.scene.remove(sw.mesh); sw.mesh.material.dispose(); M.swapPop(this.shockwaves, i); }
-          }
+          this.fx.update(dt, px, pz, wrapDelta);
         },
 
         syncObjectsAround(px, pz, dt) {
@@ -1481,23 +1319,21 @@
         spawnTrail(x, y, z, hex = 0x38f2ff, sc = 0.85) { this.add({ k: 4, x, y, z, vx: 0, vy: 0, vz: 0, life: 0.28, max: 0.28, sc, hex }); },
         splash(x, z, n = 5) { for (let i = 0; i < n; i++) { const a = Math.random() * M.TWO_PI, s = 5 + Math.random() * 12; this.add({ k: 3, x, y: CFG.SEA_LEVEL + 0.4, z, vx: Math.cos(a)*s, vy: 8 + Math.random()*12, vz: Math.sin(a)*s, life: 0.5, max: 0.5, sc: 0.9 }); } },
         update(dt, px, pz) {
-          const inst = World3D.particleInst, dm = World3D.dummy, col = World3D.tmpCol;
+          const pf = World3D.pField;
           for (let i = this.list.length - 1; i >= 0; i--) {
             const p = this.list[i]; if ((p.life -= dt) <= 0) { M.swapPop(this.list, i); continue; }
             if (p.k === 2) { p.x += p.vx*dt; p.y += p.vy*dt; p.z += p.vz*dt; p.sc += dt*0.8; }
             else if (p.k !== 4 || p.vx || p.vy) { p.vy -= CFG.GRAVITY*dt; p.x += p.vx*dt; p.y += p.vy*dt; p.z += p.vz*dt; }
           }
-          inst.count = this.list.length;
           for (let i = 0; i < this.list.length; i++) {
             const p = this.list[i], u = M.clamp(p.life / p.max, 0, 1);
-            dm.position.set(wrapDelta(p.x, px), p.y, wrapDelta(p.z, pz)); dm.scale.setScalar(p.sc * (p.k === 4 ? u : 1)); dm.updateMatrix(); inst.setMatrixAt(i, dm.matrix);
-            if (p.k === 1) { if (u > 0.65) col.setRGB(1,0.96,0.75); else if (u > 0.35) col.setRGB(1,0.55,0.12); else col.setRGB(0.9,0.14,0.08); }
-            else if (p.k === 2) { const g = 0.26 + u * 0.34; col.setRGB(g, g, g); }
-            else if (p.k === 3) col.setRGB(0.45 + u * 0.5, 0.85 + u * 0.15, 1.0);
-            else col.setHex(p.hex || 0x38f2ff);
-            inst.setColorAt(i, col);
+            const rx = wrapDelta(p.x, px), rz = wrapDelta(p.z, pz), sc = p.sc * (p.k === 4 ? u : 1);
+            if (p.k === 1) { if (u > 0.65) pf.setRGB(i, rx, p.y, rz, sc, 1, 0.96, 0.75); else if (u > 0.35) pf.setRGB(i, rx, p.y, rz, sc, 1, 0.55, 0.12); else pf.setRGB(i, rx, p.y, rz, sc, 0.9, 0.14, 0.08); }
+            else if (p.k === 2) { const g = 0.26 + u * 0.34; pf.setRGB(i, rx, p.y, rz, sc, g, g, g); }
+            else if (p.k === 3) pf.setRGB(i, rx, p.y, rz, sc, 0.45 + u * 0.5, 0.85 + u * 0.15, 1.0);
+            else pf.set(i, rx, p.y, rz, sc, p.hex || 0x38f2ff);
           }
-          inst.instanceMatrix.needsUpdate = true; if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+          pf.commit(this.list.length);
         }
       };
 
@@ -2160,10 +1996,7 @@
           const mRegInt = 2.6 / Game.upgrades.missileRegenMult;
           if (this.missiles < this.maxMissiles && (this.mRegen += dt) >= mRegInt) { this.mRegen = 0; this.missiles++; }
 
-          for (let i = World3D.beams.length - 1; i >= 0; i--) {
-            const rb = World3D.beams[i]; rb.life -= dt; rb.line.material.opacity = Math.max(0, rb.life / rb.max);
-            if (rb.life <= 0) { World3D.scene.remove(rb.line); rb.line.geometry.dispose(); M.swapPop(World3D.beams, i); }
-          }
+
 
           // Active Singularity Vortices
           for (let i = this.vortices.length - 1; i >= 0; i--) {
@@ -3369,7 +3202,7 @@
           }
         },
 
-        render() { World3D.renderer.render(World3D.scene, World3D.camera); }
+        render() { if (World3D.stage) World3D.stage.render(); }
       };
 
       // 12. Bootstrap, Standard Settings & 50 Hz PAL Fixed-Timestep Loop!
@@ -3485,24 +3318,30 @@
     let __zarchBooted = false;
     function tryBootZarch() {
       if (__zarchBooted || !window.MDCCoreReady) return;
-      if (!window.THREE) {
-        if (window.__zarchThreeFailed) {
-          const el = document.getElementById('zr-err');
-          if (el) { el.style.display = 'block'; el.textContent = 'THREE.JS 3D ENGINE FAILED TO LOAD (CHECK NETWORK/CDN ACCESS)'; }
+      if (!window.MDCCore || !window.MDCCore.ThreeD) {
+        if (!window.__zarch3dTried) {
+          window.__zarch3dTried = true;
+          const s = document.createElement('script');
+          s.src = (window.MDC_CORE_BOOT.localBase || '../engine/') + 'core/mdc-core-3d.js?v=2.3.4';
+          s.onload = tryBootZarch;
+          document.head.appendChild(s);
         }
         return;
       }
       __zarchBooted = true;
-      try {
-        bootZarch();
-      } catch (err) {
-        console.error('[Zarch Boot Error]', err);
+      window.MDCCore.ThreeD.loadThree().then(() => {
+        try { bootZarch(); }
+        catch (err) {
+          console.error('[Zarch Boot Error]', err);
+          const el = document.getElementById('zr-err');
+          if (el) { el.style.display = 'block'; el.textContent = 'ZARCH BOOT ERROR: ' + (err && err.message ? err.message : String(err)); }
+        }
+      }).catch((err) => {
         const el = document.getElementById('zr-err');
-        if (el) { el.style.display = 'block'; el.textContent = 'ZARCH BOOT ERROR: ' + (err && err.message ? err.message : String(err)); }
-      }
+        if (el) { el.style.display = 'block'; el.textContent = err.message || 'THREE.JS FAILED TO LOAD'; }
+      });
     }
     window.addEventListener('mdc-core-ready', tryBootZarch);
-    window.addEventListener('zarch-three-ready', tryBootZarch);
     tryBootZarch();
   </script>
 </body>

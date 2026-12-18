@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MDC Core v2.1.1 — Verification &amp; Microbenchmark Suite</title>
+  <title>MDC Core v2.3.4 — Verification &amp; Microbenchmark Suite</title>
   <style>
     body { margin: 0; padding: 20px; background: #05070e; color: #f8fafc; font-family: ui-monospace, 'SF Mono', Consolas, monospace; font-size: 13px; line-height: 1.5; }
     h1 { color: #00f0ff; font-size: 18px; margin-bottom: 10px; }
@@ -15,18 +15,18 @@
   <!-- Intentionally loaded in reverse order via MDCCoreLoader (local-first + github.io fallback) -->
   <script>
     window.MDC_CORE_BOOT = {
-      modules: ['horde', 'weapons', 'lands', 'ai', 'controls', 'beautify', 'vector', 'ui', 'settings', 'audio', 'viewport', 'loop', 'events', 'particles', 'spatial', 'pool', 'math', 'types', 'ns'],
+      modules: ['3d', 'collision', 'horde', 'weapons', 'lands', 'ai', 'controls', 'beautify', 'vector', 'ui', 'settings', 'audio', 'viewport', 'loop', 'events', 'particles', 'spatial', 'pool', 'math', 'types', 'ns'],
       css: false,
       localBase: '../engine/',
       remoteBase: 'https://mdcooper-mc.github.io/arcade/engine/',
-      version: '2.3.3'
+      version: '2.3.4'
     };
   </script>
-  <script src="../engine/mdc-core-loader.js?v=2.3.3"
-          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.3';document.head.appendChild(s);})()"></script>
+  <script src="../engine/mdc-core-loader.js?v=2.3.4"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.4';document.head.appendChild(s);})()"></script>
 </head>
 <body>
-  <h1>MDC Core v2.1.1 — Fitness Functions &amp; TFBO Microbenchmarks</h1>
+  <h1>MDC Core v2.3.4 — Fitness Functions &amp; TFBO Microbenchmarks</h1>
   <div>
     <button id="btn-tests" type="button">Run Unit &amp; Invariant Tests</button>
     <button id="btn-bench" type="button">Run Microbenchmarks</button>
@@ -500,6 +500,101 @@
           ars.clear();
         });
 
+
+        // 25. Version Parity & All 21 C_e=0 Core Modules Loaded
+        test('All 21 core modules & v2.3.4 version parity (NS + Loader)', () => {
+          assert(C.VERSION === '2.3.4', 'Expected MDCCore.VERSION === 2.3.4, got ' + C.VERSION);
+          assert(window.MDCCoreLoader && window.MDCCoreLoader.VERSION === '2.3.4', 'Expected Loader VERSION 2.3.4');
+          assert(C.Collision && C.ThreeD && C.Horde && C.Lands && C.Weapons, 'Missing v2.1-v2.3 core modules');
+        });
+
+        // 26. MDCCore.Collision 2D + 3D Narrowphase & Managed Worlds
+        test('Collision D2/D3 narrowphase, World2D.testCircle & World3D.resolveCylinderXZ', () => {
+          const c2 = C.Collision.createContact2D();
+          const w2 = C.Collision.createWorld2D(32);
+          w2.addBox(100, 100, 140, 140, 1, 7, 'wall');
+          assert(w2.testCircle(95, 120, 10, 1, c2) === true && c2.tag === 7, 'World2D.testCircle missed box');
+          assert(w2.testCircle(60, 120, 10, 1, c2) === false, 'World2D.testCircle false positive');
+          const p2 = { x: 96, y: 120 };
+          assert(w2.resolveCircle(p2, 10, 1, c2) === true && p2.x <= 90.01, 'World2D.resolveCircle push-out failed');
+          assert(w2.raycast(50, 120, 180, 120, 1, c2) === true && Math.abs(c2.t - (50 / 130)) < 0.02, 'World2D.raycast t wrong');
+
+          const c3 = C.Collision.createContact3D();
+          const w3 = C.Collision.createWorld3D(32);
+          w3.addCenteredBox(0, 0, 0, 4, 10, 4, 1, 9, 'tower');
+          const p3 = { x: 4.5, z: 0 };
+          assert(w3.resolveCylinderXZ(p3, 1, 3, 2, 1, c3) === true && p3.x >= 5.99 && c3.tag === 9, 'World3D ground collision failed');
+          const pAir = { x: 0, z: 0 };
+          assert(w3.resolveCylinderXZ(pAir, 12, 15, 2, 1, c3) === false, 'World3D should clear obstacle above height 10');
+          assert(w3.testSphere(0, 5, 0, 1, 1, c3) === true, 'World3D.testSphere missed tower');
+          assert(w3.raycast(-20, 5, 0, 20, 5, 0, 1, c3) === true && c3.nx === -1, 'World3D.raycast failed');
+        });
+
+        // 27. MDCCore.ThreeD.createFX Pooling & Zero-Life NaN Guard (offline-safe mock)
+        test('ThreeD.createFX pooling reuse & lifeSec<=0 NaN guard', () => {
+          const prevThree = window.THREE;
+          try {
+            if (!window.THREE) {
+              const mkVec = () => ({ set() {}, setScalar() {} });
+              window.THREE = {
+                DoubleSide: 2, DynamicDrawUsage: 35048,
+                RingGeometry: function () { this.rotateX = () => {}; this.dispose = () => {}; },
+                MeshBasicMaterial: function (o) { Object.assign(this, o); this.color = { setHex() {} }; this.dispose = () => {}; },
+                Mesh: function (g, m) { this.geometry = g; this.material = m; this.position = mkVec(); this.scale = mkVec(); this.visible = true; },
+                BufferAttribute: function (a) { this.array = a; this.needsUpdate = false; this.setUsage = () => {}; },
+                BufferGeometry: function () { this.setAttribute = () => {}; this.setDrawRange = () => {}; this.dispose = () => {}; },
+                LineBasicMaterial: function (o) { Object.assign(this, o); this.color = { setHex() {} }; this.dispose = () => {}; },
+                Line: function (g, m) { this.geometry = g; this.material = m; this.visible = true; }
+              };
+            }
+            const added = [];
+            const mockScene = { add(o) { added.push(o); }, remove() {} };
+            const fx = C.ThreeD.createFX(mockScene);
+            fx.spawnShockwave(0, 0, 0, 0x00f0ff, 10, 0);
+            fx.spawnBeam(0, 0, 0, 10, 0, 0, 0x00f0ff, -1, true);
+            fx.update(0.05);
+            assert(Number.isFinite(fx.shockwaves[0].mesh.material.opacity), 'Shockwave opacity NaN on lifeSec<=0');
+            assert(Number.isFinite(fx.beams[0].line.material.opacity), 'Beam opacity NaN on lifeSec<=0');
+            const firstCount = added.length;
+            fx.update(1.0);
+            fx.spawnShockwave(1, 0, 1, 0xff0000, 12, 0.3);
+            fx.spawnBeam(0, 0, 0, 5, 0, 5, 0xff0000, 0.2, false);
+            assert(added.length === firstCount, 'createFX did not reuse pooled meshes/lines');
+            fx.destroy();
+          } finally {
+            window.THREE = prevThree;
+          }
+        });
+
+        // 28. MDCCore.Viewport Rolling Camera & Camera Bounds
+        test('Viewport v2.2 rolling camera (setCamera, followCamera, getCameraBounds, clearCamera)', () => {
+          const vp = C.Viewport.create('#scratch-cv');
+          vp.setCamera(500, 300, 1.5);
+          assert(vp.camera.active === true && vp.camera.x === 500 && vp.camera.zoom === 1.5, 'setCamera state mismatch');
+          vp.followCamera(700, 300, 0.1, 10, 1.5);
+          assert(vp.camera.x > 500 && vp.camera.x < 700, 'followCamera did not smoothly interpolate');
+          const rect = new C.Types.Rect();
+          vp.getCameraBounds(rect, 20);
+          assert(rect.width > 0 && rect.height > 0 && rect.x < vp.camera.x, 'getCameraBounds invalid');
+          vp.clearCamera();
+          assert(vp.camera.active === false, 'clearCamera did not deactivate camera');
+          vp.destroy();
+        });
+
+        // 29. MDCCore.Audio Studio Helpers & Music Bus Controls
+        test('Audio v2.2 Acorn LUT, midiToFreq, saturation curve & musicBus toggles', () => {
+          assert(C.Audio.ACORN_LOG_LUT instanceof Float32Array && C.Audio.ACORN_LOG_LUT.length === 256, 'ACORN_LOG_LUT missing');
+          assert(Math.abs(C.Audio.midiToFreq(69) - 440) < 1e-6, 'midiToFreq(69) != 440');
+          const curve = C.Audio.createSaturationCurve(2.2);
+          assert(curve instanceof Float32Array && curve.length === 256 && curve[255] > 0.9, 'createSaturationCurve invalid');
+          const aud = C.Audio.create({ enabled: false, musicEnabled: true, reverb: false });
+          aud.setMusicEnabled(false);
+          assert(aud.musicEnabled === false, 'setMusicEnabled failed');
+          aud.setMusicVolume(0.5);
+          assert(Math.abs(aud.musicVolume - 0.5) < 1e-6, 'setMusicVolume failed');
+          aud.destroy();
+        });
+
         outTests.textContent = `${passed} passed, ${failed} failed\n\n` + log.join('\n');
       }
 
@@ -566,6 +661,18 @@
             C.AI.Steering.pursue(aiPos[i], aiVel[i], aiPos[j], aiVel[j], 240, 0.7, aiOut);
             C.AI.Steering.leadIntercept(aiPos[i], 420, aiPos[j], aiVel[j], aiLead, 1.0);
             sink += aiOut.x + aiLead.y;
+          }
+        }));
+
+        // 6. Collision World3D: 128 static boxes x 32 cylinder resolutions
+        const w3b = C.Collision.createWorld3D(256);
+        const c3b = C.Collision.createContact3D();
+        for (let i = 0; i < 128; i++) w3b.addCenteredBox((i % 16) * 20, 0, ((i / 16) | 0) * 20, 4, 12, 4, 1, i);
+        const p3b = { x: 0, z: 0 };
+        lines.push(bench('Collision.World3D (128 boxes x 32 cyl)', 800, () => {
+          for (let i = 0; i < 32; i++) {
+            p3b.x = (i * 11) % 300; p3b.z = (i * 7) % 150;
+            if (w3b.resolveCylinderXZ(p3b, 0.5, 3.0, 2.2, 1, c3b)) sink += c3b.depth;
           }
         }));
 
