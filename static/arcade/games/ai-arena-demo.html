@@ -10,11 +10,11 @@
       css: true,
       localBase: '../engine/',
       remoteBase: 'https://mdcooper-mc.github.io/arcade/engine/',
-      version: '1.9.0'
+      version: '2.1.1'
     };
   </script>
-  <script src="../engine/mdc-core-loader.js?v=1.9.0"
-          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=1.9.0';document.head.appendChild(s);})()"></script>
+  <script src="../engine/mdc-core-loader.js?v=2.1.1"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.1.1';document.head.appendChild(s);})()"></script>
 </head>
 <body>
   <canvas id="gameCanvas" tabindex="0"></canvas>
@@ -31,6 +31,7 @@
   <div class="mdc-core-rim">
     <button type="button" class="mdc-core-rim-btn" id="btn-pause" title="AI, Land & Controls">☰</button>
     <button type="button" class="mdc-core-rim-btn" id="btn-mute" title="Toggle Audio">🔊</button>
+    <button type="button" class="mdc-core-rim-btn" id="btn-shake" title="Toggle Screen Shake">〰</button>
   </div>
 
   <div id="banner-p2" class="mdc-core-banner"></div>
@@ -103,7 +104,9 @@
           }),
           Settings.Presets.touchUI({ default: 'auto' }),
           Settings.Presets.spacing({ default: 'auto' }),
+          Settings.Presets.pointerMode({ default: 'auto' }),
           Settings.Presets.fatFingers({ default: false }),
+          Settings.Presets.keybinds(),
           // Customisations (collapsed by default, logically grouped, AUTO defaults)
           Settings.Presets.bots({ default: 'auto' }),
           Settings.Presets.difficulty({ default: 'auto' }),
@@ -115,7 +118,8 @@
           Settings.Presets.juice({ default: 'auto' }),
           Settings.Presets.crt({ default: false }),
           Settings.Presets.audio({ default: true }),
-          Settings.Presets.haptics({ default: true })
+          Settings.Presets.haptics({ default: true }),
+          Settings.Presets.screenShake({ default: true })
         ]
       });
       settings.mountScope('#start-settings', 'start');
@@ -247,6 +251,7 @@
         style: settings.resolve('controlStyle'),
         touchUI: settings.get('players') > 0 ? settings.resolve('touchUI') : 'off',
         spacing: settings.resolve('spacing'),
+        pointerMode: settings.resolve('pointerMode'),
         fatFingers: settings.get('fatFingers'),
         active: false,
         deadzoneRadius: 16,
@@ -331,6 +336,8 @@
       settings.subscribe('controlStyle', (st) => controls.setStyle(st));
       settings.subscribe('touchUI', (m) => controls.setTouchUI(settings.get('players') > 0 ? m : 'off'));
       settings.subscribe('spacing', (sp) => controls.setSpacing(sp));
+      controls.mountKeyBinder(settings.getSlots('keybinds'));
+      settings.subscribe('pointerMode', (pm) => controls.setPointerMode(pm));
       settings.subscribe('fatFingers', (on) => controls.setFatFingers(on));
       settings.subscribe('crt', (on) => beautify.setCRT(on));
       settings.subscribe('audio', (on) => {
@@ -376,6 +383,17 @@
         loop.resume();
       });
       document.getElementById('btn-mute').addEventListener('click', () => settings.toggle('audio'));
+      const syncShakeBtn = (on) => {
+        loop.setShakeEnabled(on);
+        const sb = document.getElementById('btn-shake');
+        if (sb) { sb.classList.toggle('off', !on); sb.title = on ? 'Screen Shake: ON' : 'Screen Shake: OFF'; }
+      };
+      syncShakeBtn(settings.get('screenShake'));
+      settings.subscribe('screenShake', (on) => {
+        syncShakeBtn(on);
+        if (typeof banner !== 'undefined') banner.show(`SCREEN SHAKE: ${on ? 'ON' : 'OFF'}`, on ? '#00f0ff' : '#94a3b8', 1100, settings.get('players') >= 2);
+      });
+      document.getElementById('btn-shake').addEventListener('click', () => settings.toggle('screenShake'));
 
       // Pre-hoisted CSRGrid neighbor separation callback (zero closure per frame!)
       let _sepAgent = null;
@@ -426,8 +444,9 @@
             } else {
               ag.vel.scale(Math.pow(0.06, dt));
             }
-            const aimAng = (settings.resolve('controlStyle') === 'twin-stick' && (inp.aim.x !== 0 || inp.aim.y !== 0))
+            const aimAng = (inp.aimActive && (inp.aim.x !== 0 || inp.aim.y !== 0))
               ? Math.atan2(inp.aim.y, inp.aim.x) : ag.angle;
+            if (inp.aimActive && mx === 0 && my === 0) ag.angle = M.lerpAngle(ag.angle, aimAng, Math.min(1, dt * 14));
             if ((inp.pressed & 2) && ag.dashCd <= 0) {
               ag.dashCd = 0.8;
               ag.vel.x += M.fastCos(ag.angle) * 380 * ss;

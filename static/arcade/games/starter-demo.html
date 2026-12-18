@@ -10,11 +10,11 @@
       css: true,
       localBase: '../engine/',
       remoteBase: 'https://mdcooper-mc.github.io/arcade/engine/',
-      version: '1.9.0'
+      version: '2.1.1'
     };
   </script>
-  <script src="../engine/mdc-core-loader.js?v=1.9.0"
-          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=1.9.0';document.head.appendChild(s);})()"></script>
+  <script src="../engine/mdc-core-loader.js?v=2.1.1"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.1.1';document.head.appendChild(s);})()"></script>
 </head>
 <body>
   <canvas id="gameCanvas" tabindex="0"></canvas>
@@ -41,6 +41,7 @@
   <div class="mdc-core-rim">
     <button type="button" class="mdc-core-rim-btn" id="btn-pause" title="Settings">☰</button>
     <button type="button" class="mdc-core-rim-btn" id="btn-mute" title="Audio">🔊</button>
+    <button type="button" class="mdc-core-rim-btn" id="btn-shake" title="Toggle Screen Shake">〰</button>
   </div>
 
   <div id="banner-p2" class="mdc-core-banner"></div>
@@ -106,7 +107,9 @@
           Settings.Presets.players({ min: 1, max: 4, default: 2 }),
           Settings.Presets.touchUI({ default: 'auto' }),
           Settings.Presets.spacing({ default: 'auto' }),
+          Settings.Presets.pointerMode({ default: 'auto' }),
           Settings.Presets.fatFingers({ default: false }),
+          Settings.Presets.keybinds(),
           // Customisations (collapsed by default, logically grouped, AUTO defaults)
           Settings.Presets.bots({ label: 'AI TARGET DRONES (UP TO 12)', default: 'auto' }),
           Settings.Presets.speed({ default: 'auto' }),
@@ -122,7 +125,8 @@
           Settings.Presets.juice({ default: 'auto' }),
           Settings.Presets.crt({ default: false }),
           Settings.Presets.audio({ default: true }),
-          Settings.Presets.haptics({ default: true })
+          Settings.Presets.haptics({ default: true }),
+          Settings.Presets.screenShake({ default: true })
         ]
       });
       settings.mountScope('#start-settings', 'start');
@@ -200,6 +204,7 @@
         style: Controls.STYLES.TACTICAL_DIRECT,
         touchUI: settings.resolve('touchUI'),
         spacing: settings.resolve('spacing'),
+        pointerMode: settings.resolve('pointerMode'),
         fatFingers: settings.get('fatFingers'),
         active: false,
         turns,
@@ -236,6 +241,8 @@
       settings.subscribe('pacing', (m) => { turns.setMode(m); syncSeats(); });
       settings.subscribe('touchUI', (m) => controls.setTouchUI(m));
       settings.subscribe('spacing', (sp) => controls.setSpacing(sp));
+      controls.mountKeyBinder(settings.getSlots('keybinds'));
+      settings.subscribe('pointerMode', (pm) => controls.setPointerMode(pm));
       settings.subscribe('fatFingers', (on) => controls.setFatFingers(on));
       settings.subscribe('land', (l) => beautify.setPreset(l, view.view));
       settings.subscribe('juice', (v) => beautify.setIntensity(v));
@@ -339,6 +346,17 @@
         loop.resume();
       });
       document.getElementById('btn-mute').addEventListener('click', () => settings.toggle('audio'));
+      const syncShakeBtn = (on) => {
+        loop.setShakeEnabled(on);
+        const sb = document.getElementById('btn-shake');
+        if (sb) { sb.classList.toggle('off', !on); sb.title = on ? 'Screen Shake: ON' : 'Screen Shake: OFF'; }
+      };
+      syncShakeBtn(settings.get('screenShake'));
+      settings.subscribe('screenShake', (on) => {
+        syncShakeBtn(on);
+        if (typeof banner !== 'undefined') banner.show(`SCREEN SHAKE: ${on ? 'ON' : 'OFF'}`, on ? '#00f0ff' : '#94a3b8', 1100, settings.get('players') >= 2);
+      });
+      document.getElementById('btn-shake').addEventListener('click', () => settings.toggle('screenShake'));
 
       applyArenaSize();
       syncSeats();

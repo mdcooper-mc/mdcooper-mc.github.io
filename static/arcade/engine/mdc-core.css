@@ -1,5 +1,5 @@
 /**
- * MDC Core — Shared Neo-Arcade Base Stylesheet (v1.9.0, CSS Cascade Layers)
+ * MDC Core — Shared Neo-Arcade Base Stylesheet (v2.1.1, CSS Cascade Layers)
  * Override any --mdc-core-* custom property cleanly in game-specific CSS without !important.
  */
 @layer reset, tokens, shell, hud, controls, overlays, fx;
@@ -164,29 +164,81 @@
   #banner-p2 { top: 48px; transform: translate3d(-50%, 0, 0) rotate(180deg) scale(0.86); }
   #banner-p1.show { opacity: 1; transform: translate3d(-50%, 0, 0) scale(1); }
   #banner-p2.show { opacity: 1; transform: translate3d(-50%, 0, 0) rotate(180deg) scale(1); }
+  /* Mirrored 1–4P Boss HP Bars (Reusable Core HUD Component) */
+  .mdc-core-boss-bar {
+    position: fixed;
+    left: 50%;
+    z-index: 21;
+    contain: layout style;
+    width: min(350px, 82vw);
+    padding: 4px 10px;
+    border-radius: 99px;
+    background: rgba(8, 12, 24, 0.92);
+    border: 1.5px solid rgba(255, 42, 85, 0.85);
+    display: none;
+    align-items: center;
+    gap: 7px;
+    pointer-events: none;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.68);
+  }
+  .mdc-core-boss-bar.show { display: flex; }
+  #boss-bar-p1 { bottom: max(54px, calc(env(safe-area-inset-bottom) + 50px)); transform: translate3d(-50%, 0, 0); }
+  #boss-bar-p2 { top: max(54px, calc(env(safe-area-inset-top) + 50px)); transform: translate3d(-50%, 0, 0) rotate(180deg); }
+  .mdc-core-boss-lbl {
+    font-family: var(--mdc-core-mono);
+    font-size: 8.4px;
+    font-weight: 900;
+    color: #fecaca;
+    white-space: nowrap;
+    letter-spacing: 0.5px;
+    max-width: 195px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mdc-core-boss-track {
+    flex: 1;
+    height: 7px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+  }
+  .mdc-core-boss-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #ff2a55, #f59e0b, #facc15);
+    border-radius: 99px;
+    transition: width 0.08s linear;
+  }
 }
 
 @layer controls {
   .mdc-core-seg {
     display: flex;
     flex-wrap: wrap;
+    width: 100%;
+    max-width: 100%;
     background: rgba(5, 7, 14, 0.92);
     border: 1px solid var(--mdc-core-border);
     border-radius: 10px;
-    padding: 2px;
-    gap: 2px;
+    padding: 3px;
+    gap: 3px;
   }
   .mdc-core-seg button {
-    flex: 1 1 auto;
-    padding: 7px 4px;
+    flex: 1 1 78px;
+    min-width: 0;
+    padding: 8px 6px;
     border-radius: 8px;
     border: none;
     background: transparent;
     color: var(--mdc-core-muted);
     font-family: var(--mdc-core-mono);
-    font-size: 9px;
+    font-size: 9.5px;
     font-weight: 900;
+    line-height: 1.2;
     cursor: pointer;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
   .mdc-core-seg button.active {
@@ -196,19 +248,25 @@
 
   .mdc-core-tog-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    width: 100%;
     gap: 6px;
   }
   .mdc-core-tog {
-    padding: 7px 6px;
+    min-width: 0;
+    padding: 8px 8px;
     border-radius: 10px;
     border: 1px solid var(--mdc-core-border);
     background: rgba(255, 255, 255, 0.05);
     color: var(--mdc-core-muted);
     font-family: var(--mdc-core-mono);
-    font-size: 9px;
+    font-size: 9.5px;
     font-weight: 900;
+    line-height: 1.2;
     cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .mdc-core-tog.on {
     border-color: var(--mdc-core-p1);
@@ -474,7 +532,7 @@
     display: none;
   }
 
-  /* 1–4P Seated Score Pills (never collide with pods) */
+  /* 1–4P Seated Corner Status Bars (strictly corner-anchored; clear touch pods only when visible) */
   .mdc-core-seat-hud {
     position: fixed;
     z-index: 19;
@@ -488,6 +546,7 @@
     background: var(--mdc-core-panel);
     border: 1.5px solid var(--mdc-core-border);
     font-family: var(--mdc-core-mono);
+    font-variant-numeric: tabular-nums;
     font-size: 10px;
     font-weight: 800;
     white-space: nowrap;
@@ -497,12 +556,39 @@
     box-shadow: 0 0 14px var(--mdc-core-gold);
     border-color: var(--mdc-core-gold) !important;
   }
-  .mdc-hud-p1 { left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); transform: translateX(-50%); border-color: var(--mdc-core-p1); }
-  .mdc-hud-p2 { left: 50%; top: max(8px, env(safe-area-inset-top)); transform: translateX(-50%) rotate(180deg); border-color: var(--mdc-core-p2); }
-  body.mdc-quad-mode .mdc-hud-p1 { left: max(12px, env(safe-area-inset-left)); bottom: 98px; transform: none; }
-  body.mdc-quad-mode .mdc-hud-p2 { left: auto; right: max(12px, env(safe-area-inset-right)); top: 98px; transform: rotate(180deg); }
-  .mdc-hud-p3 { left: max(12px, env(safe-area-inset-left)); top: 98px; transform: rotate(180deg); border-color: var(--mdc-core-p3); }
-  .mdc-hud-p4 { right: max(12px, env(safe-area-inset-right)); bottom: 98px; border-color: var(--mdc-core-p4); }
+
+  /* Default (Desktop / Touch Pods Hidden): Lock all 4 players tightly in the 4 outer corners */
+  .mdc-hud-p1 {
+    left: max(10px, env(safe-area-inset-left));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    border-color: var(--mdc-core-p1);
+  }
+  .mdc-hud-p2 {
+    right: max(10px, env(safe-area-inset-right));
+    top: max(8px, env(safe-area-inset-top));
+    border-color: var(--mdc-core-p2);
+  }
+  .mdc-hud-p3 {
+    left: max(10px, env(safe-area-inset-left));
+    top: max(8px, env(safe-area-inset-top));
+    border-color: var(--mdc-core-p3);
+  }
+  .mdc-hud-p4 {
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    border-color: var(--mdc-core-p4);
+  }
+
+  /* Tablet / Touch Pods Visible: Keep corner alignment, lift cleanly above/below active pods & mirror top seats */
+  body.mdc-touch-visible .mdc-hud-p1,
+  body.mdc-touch-visible .mdc-hud-p4 {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 96px);
+  }
+  body.mdc-touch-top-pods .mdc-hud-p2,
+  body.mdc-touch-top-pods .mdc-hud-p3 {
+    top: calc(max(12px, env(safe-area-inset-top)) + 96px);
+    transform: rotate(180deg);
+  }
 
   /* ==========================================================================
      FAT FINGERS MODE (~2x Separation Between Sticks & Action Buttons)
@@ -590,13 +676,13 @@
     font-size: 9.5px;
     padding: 0 10px;
   }
-  body.mdc-quad-mode.mdc-fat-fingers .mdc-hud-p1,
-  body.mdc-quad-mode.mdc-fat-fingers .mdc-hud-p4 {
-    bottom: 128px;
+  body.mdc-touch-visible.mdc-fat-fingers .mdc-hud-p1,
+  body.mdc-touch-visible.mdc-fat-fingers .mdc-hud-p4 {
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 116px);
   }
-  body.mdc-quad-mode.mdc-fat-fingers .mdc-hud-p2,
-  body.mdc-quad-mode.mdc-fat-fingers .mdc-hud-p3 {
-    top: 128px;
+  body.mdc-touch-top-pods.mdc-fat-fingers .mdc-hud-p2,
+  body.mdc-touch-top-pods.mdc-fat-fingers .mdc-hud-p3 {
+    top: calc(max(16px, env(safe-area-inset-top)) + 116px);
   }
 
   /* Rim pause/mute buttons also get double spacing and bigger tap targets */
@@ -634,13 +720,13 @@
   }
 
   .mdc-core-card {
-    width: min(540px, 95vw);
+    width: min(740px, 96vw);
     max-height: 92vh;
     max-height: 92dvh;
     min-height: 0;
     overflow: hidden;
     touch-action: pan-y;
-    padding: 16px 18px 15px;
+    padding: 18px 20px 16px;
     border-radius: 22px;
     background: rgba(9, 13, 26, 0.96);
     border: 1.5px solid rgba(0, 240, 255, 0.52);
@@ -704,6 +790,9 @@
 
   /* Standardised Settings Sections (Setup Presets, Controls, Customisations) */
   .mdc-core-section {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -728,22 +817,26 @@
     justify-content: space-between;
   }
 
-  /* 6-Tier Setup Preset Grid (3x2 on tablet/desktop, 2x3 on narrow phones) */
+  /* 6-Tier Setup Preset Grid (strictly bounded minmax(0, 1fr) tracks — never overflows) */
   .mdc-core-preset-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    gap: 7px;
   }
-  @media (max-width: 390px) {
-    .mdc-core-preset-grid { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 480px) {
+    .mdc-core-preset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   .mdc-core-preset-tile {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
-    padding: 8px 6px;
+    gap: 3px;
+    padding: 9px 6px;
     border-radius: 11px;
     border: 1.5px solid rgba(148, 184, 232, 0.22);
     background: rgba(5, 8, 18, 0.85);
@@ -754,16 +847,23 @@
   }
   .mdc-core-preset-tile:active { transform: scale(0.96); }
   .mdc-preset-name {
-    font-size: 10px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 10.5px;
     font-weight: 900;
-    letter-spacing: 0.9px;
+    letter-spacing: 0.8px;
     color: var(--mdc-core-text);
   }
   .mdc-preset-sub {
-    font-size: 8px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 8.5px;
     font-weight: 700;
     color: var(--mdc-core-muted);
-    white-space: nowrap;
   }
   .mdc-core-preset-tile.active {
     border-color: var(--preset-col, var(--mdc-core-p1));
@@ -796,23 +896,39 @@
     color: #cbd5e1;
   }
 
-  /* Field Wrapper & Multi-Column Segmented Grids */
+  /* Field Wrapper & Multi-Column Segmented Grids (minmax(0, 1fr) guarantees zero overflow) */
   .mdc-core-field {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    min-width: 0;
+    width: 100%;
+    gap: 5px;
   }
   .mdc-core-seg.mdc-seg-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 3px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+    gap: 4px;
   }
-  .mdc-core-seg.mdc-cols-3 { grid-template-columns: repeat(3, 1fr); }
-  .mdc-core-seg.mdc-cols-4 { grid-template-columns: repeat(4, 1fr); }
-  .mdc-core-seg.mdc-cols-5 { grid-template-columns: repeat(5, 1fr); }
-  @media (max-width: 420px) {
+  .mdc-core-seg.mdc-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mdc-core-seg.mdc-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .mdc-core-seg.mdc-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  @media (max-width: 560px) {
     .mdc-core-seg.mdc-cols-4,
-    .mdc-core-seg.mdc-cols-5 { grid-template-columns: repeat(3, 1fr); }
+    .mdc-core-seg.mdc-cols-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 390px) {
+    .mdc-core-seg.mdc-cols-3,
+    .mdc-core-seg.mdc-cols-4,
+    .mdc-core-seg.mdc-cols-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .mdc-core-seg.mdc-seg-grid button {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    padding: 8px 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .mdc-core-seg button.is-auto-opt.active {
     background: linear-gradient(135deg, #0ea5e9, #10b981);
@@ -884,6 +1000,9 @@
   }
 
   .mdc-core-group {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     gap: 7px;
@@ -918,6 +1037,177 @@
     color: var(--mdc-core-text);
     border-color: var(--mdc-core-p1);
   }
+
+  /* Desktop vs Tablet Device Pill & Keybinder Sub-Accordion */
+  .mdc-dev-pill {
+    font-size: 7.8px;
+    font-weight: 900;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: rgba(0, 240, 255, 0.14);
+    border: 1px solid rgba(0, 240, 255, 0.42);
+    color: var(--mdc-core-p1);
+    letter-spacing: 0.7px;
+  }
+
+  .mdc-core-sub-acc {
+    width: 100%;
+    border-radius: 11px;
+    border: 1px solid rgba(0, 240, 255, 0.28);
+    background: rgba(5, 9, 22, 0.78);
+    margin-top: 2px;
+  }
+  .mdc-core-sub-acc-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    background: transparent;
+    border: none;
+    color: var(--mdc-core-text);
+    font-family: var(--mdc-core-mono);
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.9px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .mdc-core-sub-acc.open .mdc-acc-chev {
+    transform: rotate(180deg);
+    color: var(--mdc-core-p1);
+  }
+  .mdc-core-sub-acc-body {
+    padding: 8px 10px 10px;
+    border-top: 1px solid rgba(148, 184, 232, 0.16);
+  }
+  .mdc-core-sub-acc-body.collapsed {
+    display: none;
+  }
+
+  /* Interactive Keyboard, Mouse & Trackpad Mapper */
+  .mdc-kb-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+  .mdc-kb-mouse-box {
+    padding: 7px 9px;
+    border-radius: 8px;
+    background: rgba(0, 240, 255, 0.08);
+    border: 1px solid rgba(0, 240, 255, 0.28);
+    font-family: var(--mdc-core-mono);
+    font-size: 8.6px;
+    font-weight: 700;
+    line-height: 1.4;
+    color: #e2e8f0;
+  }
+  .mdc-kb-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .mdc-kb-tabs {
+    display: flex;
+    gap: 4px;
+  }
+  .mdc-kb-tab {
+    padding: 4px 10px;
+    border-radius: 7px;
+    border: 1px solid rgba(148, 184, 232, 0.25);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--mdc-core-muted);
+    font-family: var(--mdc-core-mono);
+    font-size: 9px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .mdc-kb-tab.dim { opacity: 0.52; }
+  .mdc-kb-tab.active {
+    opacity: 1;
+    border-color: var(--seat-col, var(--mdc-core-p1));
+    color: #05070e;
+    background: var(--seat-col, var(--mdc-core-p1));
+  }
+  .mdc-kb-reset {
+    padding: 4px 9px;
+    border-radius: 7px;
+    border: 1px dashed rgba(148, 184, 232, 0.35);
+    background: transparent;
+    color: var(--mdc-core-muted);
+    font-family: var(--mdc-core-mono);
+    font-size: 8.2px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .mdc-kb-reset:hover {
+    color: var(--mdc-core-text);
+    border-color: var(--mdc-core-p1);
+  }
+  .mdc-kb-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+  @media (max-width: 440px) {
+    .mdc-kb-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  .mdc-kb-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    padding: 5px 8px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 184, 232, 0.16);
+  }
+  .mdc-kb-lbl {
+    font-family: var(--mdc-core-mono);
+    font-size: 8.5px;
+    font-weight: 800;
+    color: #cbd5e1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mdc-kb-cap {
+    flex-shrink: 0;
+    min-width: 66px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1.5px solid rgba(148, 184, 232, 0.38);
+    background: rgba(5, 8, 18, 0.94);
+    color: var(--mdc-core-text);
+    font-family: var(--mdc-core-mono);
+    font-size: 8.8px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    box-shadow: inset 0 -2px 0 rgba(148, 184, 232, 0.22);
+  }
+  .mdc-kb-cap:hover {
+    border-color: var(--mdc-core-p1);
+    color: var(--mdc-core-p1);
+  }
+  .mdc-kb-cap.listening {
+    border-color: var(--mdc-core-gold);
+    background: rgba(250, 204, 21, 0.20);
+    color: var(--mdc-core-gold);
+  }
+  .mdc-kb-foot {
+    font-family: var(--mdc-core-sans);
+    font-size: 9.5px;
+    line-height: 1.35;
+    color: var(--mdc-core-muted);
+  }
+
 
   .mdc-core-kicker {
     font-family: var(--mdc-core-mono);

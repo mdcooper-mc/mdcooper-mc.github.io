@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>1–4P ARENA &amp; CONTROLS // MDC CORE TEMPLATE</title>
+  <script>
+    window.MDC_CORE_BOOT = {
+      modules: ['ns','types','math','spatial','particles','events','loop','viewport','audio','settings','ui','vector','beautify','controls','ai'],
+      css: true,
+      localBase: '../engine/',
+      remoteBase: 'https://mdcooper-mc.github.io/arcade/engine/',
+      version: '2.1.1'
+    };
+  </script>
+  <script src="../engine/mdc-core-loader.js?v=2.1.1"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.1.1';document.head.appendChild(s);})()"></script>
+</head>
+<body>
+  <canvas id="gameCanvas" tabindex="0"></canvas>
+  <div id="crt-overlay" class="mdc-core-crt off"></div>
+
+  <!-- 1–4P Seated Score HUDs (dynamically shown/hidden & rotated 180° for P2/P3) -->
+  <div id="hud-seat-0" class="mdc-core-seat-hud mdc-hud-p1">
+    <span class="mdc-core-badge" style="background:var(--mdc-core-p1)">P1</span>
+    <span id="score-0" style="color:var(--mdc-core-gold)">0</span>
+    <span id="role-0" style="color:var(--mdc-core-muted)">HUMAN</span>
+  </div>
+  <div id="hud-seat-1" class="mdc-core-seat-hud mdc-hud-p2 hidden">
+    <span class="mdc-core-badge" style="background:var(--mdc-core-p2)">P2</span>
+    <span id="score-1" style="color:var(--mdc-core-gold)">0</span>
+    <span id="role-1" style="color:var(--mdc-core-muted)">HUMAN</span>
+  </div>
+  <div id="hud-seat-2" class="mdc-core-seat-hud mdc-hud-p3 hidden">
+    <span class="mdc-core-badge" style="background:var(--mdc-core-p3)">P3</span>
+    <span id="score-2" style="color:var(--mdc-core-gold)">0</span>
+    <span id="role-2" style="color:var(--mdc-core-muted)">BOT</span>
+  </div>
+  <div id="hud-seat-3" class="mdc-core-seat-hud mdc-hud-p4 hidden">
+    <span class="mdc-core-badge" style="background:var(--mdc-core-p4)">P4</span>
+    <span id="score-3" style="color:var(--mdc-core-gold)">0</span>
+    <span id="role-3" style="color:var(--mdc-core-muted)">BOT</span>
+  </div>
+
+  <!-- Rim Quick Controls -->
+  <div class="mdc-core-rim">
+    <button type="button" class="mdc-core-rim-btn" id="btn-pause" title="Settings & Controls">☰</button>
+    <button type="button" class="mdc-core-rim-btn" id="btn-mute" title="Toggle Audio">🔊</button>
+    <button type="button" class="mdc-core-rim-btn" id="btn-shake" title="Toggle Screen Shake">〰</button>
+  </div>
+
+  <div id="banner-p2" class="mdc-core-banner"></div>
+  <div id="banner-p1" class="mdc-core-banner"></div>
+
+  <!-- Start / Setup Overlay -->
+  <div id="start-overlay" class="mdc-core-overlay">
+    <div class="mdc-core-card">
+      <div class="mdc-core-card-head">
+        <div class="mdc-core-kicker">1–4P MULTIPLAYER · 4 CONTROL SCHEMES · UP TO 12 BOTS</div>
+        <div class="mdc-core-title">MDC CORE // 1–4P ARENA</div>
+        <div class="mdc-core-sub">Choose a Setup Preset, pick your controls &amp; player count, or expand Customisations. Desktop keys: P1 WASD+Space, P2 Arrows+Enter, P3 IJKL+U, P4 TFGH+R.</div>
+      </div>
+      <div id="start-settings" class="mdc-core-settings-scroll"></div>
+      <div class="mdc-core-card-actions">
+        <button type="button" id="btn-play" class="mdc-core-btn-primary">LAUNCH ARENA</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause / Live Control Switcher Overlay -->
+  <div id="pause-overlay" class="mdc-core-overlay hidden">
+    <div class="mdc-core-card">
+      <div class="mdc-core-card-head">
+        <div class="mdc-core-kicker">LIVE SETUP PRESETS, CONTROLS &amp; CUSTOMISATIONS</div>
+        <div class="mdc-core-title">PAUSED</div>
+      </div>
+      <div id="pause-settings" class="mdc-core-settings-scroll"></div>
+      <div class="mdc-core-card-actions">
+        <button type="button" id="btn-resume" class="mdc-core-btn-primary">RESUME</button>
+        <button type="button" id="btn-menu" class="mdc-core-btn-sec">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function bootArena() {
+      'use strict';
+      const { PLAYERS, Types, Math: M, Spatial, Particles, Events, Loop, Viewport, Audio, Settings, UI, Vector, Beautify, Controls, AI } = window.MDCCore;
+
+      const view = Viewport.create('#gameCanvas', {
+        worldScale: 1.0,
+        view: new Types.Dimensions(),
+        world: new Types.Dimensions(),
+        offset: new Types.Point()
+      });
+
+      const rng      = M.mulberry32(0x1987ACED);
+      const grid     = Spatial.createGrid(view.world, 64, 128);
+      const sparks   = Particles.createSparks(512);
+      const rings    = Particles.createRings(64);
+      const floats   = Particles.createFloats(24);
+      const bolts    = Vector.createBolts(160);
+      const bus      = Events.create(256, 32, new Types.GameEvent());
+      const sfx      = Audio.create();
+      const hud      = UI.createDirtyHUD();
+      const banner   = UI.createDualBanner('banner-p1', 'banner-p2');
+      const overlays = UI.createOverlays({ start: 'start-overlay', pause: 'pause-overlay' }, view.canvas);
+
+      const settings = Settings.create({
+        storageKey: 'arena_1_4p_v19',
+        presets: true,
+        defaultPreset: 'advanced',
+        schema: [
+          // Controls & Players (always visible outside Customisations)
+          Settings.Presets.players({ min: 1, max: 4, default: 2 }),
+          Settings.Presets.controls({ autoValue: 'arcade-deck' }),
+          Settings.Presets.touchUI({ default: 'auto' }),
+          Settings.Presets.spacing({ default: 'auto' }),
+          Settings.Presets.pointerMode({ default: 'auto' }),
+          Settings.Presets.fatFingers({ default: false }),
+          Settings.Presets.keybinds(),
+          // Customisations (collapsed by default, logically grouped, AUTO defaults)
+          Settings.Presets.bots({ default: 'auto' }),
+          Settings.Presets.difficulty({ default: 'auto' }),
+          Settings.Presets.speed({ default: 'auto' }),
+          Settings.Presets.arenaSize({ default: 'auto' }),
+          Settings.Presets.edgeWrap({ default: 'auto' }),
+          Settings.Presets.land({ lands: Beautify.LAND_LIST, default: 'auto' }),
+          Settings.Presets.juice({ default: 'auto' }),
+          Settings.Presets.crt({ default: false }),
+          Settings.Presets.audio({ default: true }),
+          Settings.Presets.haptics({ default: true }),
+          Settings.Presets.screenShake({ default: true })
+        ]
+      });
+      settings.mountScope('#start-settings', 'start');
+      settings.mountScope('#pause-settings', 'pause');
+
+      const beautify = Beautify.create({
+        preset: settings.resolve('land'),
+        intensity: settings.resolve('juice'),
+        crt: settings.get('crt'),
+        size: view.view
+      });
+
+      let arena = Settings.getArenaMetrics(settings.resolve('arenaSize'), 64);
+      const screenScratch = new Types.Point();
+      view.setWorldScale(arena.scale);
+      grid.resize(view.world, arena.gridCellSize);
+      view.onResize((vp) => {
+        beautify.resize(vp.view);
+        grid.resize(vp.world, arena.gridCellSize);
+      });
+
+      // Turn manager used when CONTROL SCHEME === 'tactical-direct'
+      const turns = Controls.createTurns({
+        players: settings.get('players'),
+        mode: 'turn',
+        onTurnChange(cur) {
+          if (playing && settings.resolve('controlStyle') === 'tactical-direct') {
+            banner.show(`${PLAYERS[cur].tag} TURN — TAP OR DRAG TO FIRE`, PLAYERS[cur].colour, 1200, settings.get('players') >= 2);
+          }
+          syncSeatHUDs();
+        }
+      });
+
+      // 16 Pre-allocated ships (up to 4 Humans + 12 AI Bots, zero hot-loop allocations)
+      const MAX_SHIPS = 16;
+      const ships = Array.from({ length: MAX_SHIPS }, (_, id) => ({
+        id,
+        active: false,
+        isBot: false,
+        body: new Types.Circle(200, 200, 15),
+        vel: new Types.Vec2(0, 0),
+        angle: -Math.PI * 0.5,
+        turretAng: -Math.PI * 0.5,
+        fireCd: 0,
+        dashCd: 0,
+        score: 0,
+        ribbon: Vector.createRibbon(22)
+      }));
+
+      // Golden energy orbs to collect/shoot in the arena
+      const orbs = Array.from({ length: 12 }, (_, id) => ({
+        id,
+        body: new Types.Circle(rng() * view.world.width, rng() * view.world.height, 11),
+        vel: new Types.Vec2((rng() - 0.5) * 65, (rng() - 0.5) * 65)
+      }));
+
+      const boltVel = new Types.Vec2();
+      const scratchEvt = new Types.GameEvent();
+      let playing = false;
+
+      // Centralised Controls Strategy Engine
+      const controls = Controls.create({
+        viewport: view,
+        players: settings.get('players'),
+        style: settings.resolve('controlStyle'),
+        touchUI: settings.resolve('touchUI'),
+        spacing: settings.resolve('spacing'),
+        pointerMode: settings.resolve('pointerMode'),
+        fatFingers: settings.get('fatFingers'),
+        active: false, // Hidden while Start menu is open; enabled on Launch
+        turns,
+        deadzoneRadius: 16,
+        getEntityPos: (pIdx) => ships[pIdx].body,
+        buttons: [
+          { bit: 1, label: 'FIRE' },
+          { bit: 2, label: 'DASH' }
+        ],
+        onTap(pIdx, worldPt) {
+          if (!playing || !turns.canAct(pIdx)) return;
+          fireTacticalShot(ships[pIdx], worldPt);
+          turns.commitAction(pIdx, false);
+        },
+        onDragRelease(pIdx, startPt, endPt) {
+          if (!playing || !turns.canAct(pIdx)) return;
+          fireTacticalShot(ships[pIdx], endPt);
+          turns.commitAction(pIdx, false);
+        }
+      });
+
+      function fireTacticalShot(ship, targetPt) {
+        const ang = Math.atan2(targetPt.y - ship.body.y, targetPt.x - ship.body.x);
+        ship.angle = ang;
+        ship.turretAng = ang;
+        boltVel.set(M.fastCos(ang) * 420, M.fastSin(ang) * 420);
+        bolts.spawn(ship.body, boltVel, { size: 7.5, life: 1.3, style: 1, colour: PLAYERS[ship.id].colour });
+        bus.emit(scratchEvt.set(Events.Types.SHOOT, ship.body, boltVel, 2, ship.id));
+        ship.score += 10;
+        hud.setText(`score-${ship.id}`, ship.score);
+      }
+
+      function setupRoster() {
+        const humans = settings.get('players');
+        const bots = Number(settings.resolve('bots'));
+        const total = Math.min(MAX_SHIPS, humans + bots);
+        const w = view.world.width, h = view.world.height;
+
+        const spawns = [
+          [w * 0.28, h * 0.72, -Math.PI * 0.35],
+          [w * 0.72, h * 0.28,  Math.PI * 0.65],
+          [w * 0.28, h * 0.28,  Math.PI * 0.35],
+          [w * 0.72, h * 0.72, -Math.PI * 0.65]
+        ];
+
+        for (let i = 0; i < MAX_SHIPS; i++) {
+          const s = ships[i];
+          s.active = i < total;
+          s.isBot = i >= humans;
+          if (i < 4) {
+            s.body.set(spawns[i][0], spawns[i][1], 15 * arena.entityScale);
+            s.angle = spawns[i][2];
+            hud.setClass(`hud-seat-${i}`, 'hidden', i >= humans);
+            hud.setText(`role-${i}`, 'HUMAN');
+            hud.setText(`score-${i}`, s.score);
+          } else {
+            const a = ((i - 4) / 12) * M.TWO_PI;
+            s.body.set(w * 0.5 + M.fastCos(a) * w * 0.36, h * 0.5 + M.fastSin(a) * h * 0.32, 13 * arena.entityScale);
+            s.angle = a + Math.PI * 0.5;
+          }
+          s.vel.set(0, 0);
+          s.turretAng = s.angle;
+          s.fireCd = 0;
+          s.dashCd = 0;
+          s.ribbon.clear();
+        }
+
+        controls.setPlayers(humans);
+        turns.setPlayers(humans);
+        syncSeatHUDs();
+      }
+
+      function syncSeatHUDs() {
+        const isTac = settings.resolve('controlStyle') === 'tactical-direct';
+        for (let i = 0; i < 4; i++) {
+          const activeTurn = isTac && playing && ships[i].active && !ships[i].isBot && turns.currentPlayer === i;
+          hud.setClass(`hud-seat-${i}`, 'turn-active', activeTurn);
+        }
+      }
+
+      // Live Settings Subscriptions
+      sfx.setEnabled(settings.get('audio'));
+      sfx.setHaptics(settings.get('haptics'));
+
+      function applyArenaSize() {
+        arena = Settings.getArenaMetrics(settings.resolve('arenaSize'), 64);
+        view.setWorldScale(arena.scale);
+        for (let i = 0; i < orbs.length; i++) {
+          orbs[i].body.set(rng() * view.world.width, rng() * view.world.height, 11 * arena.entityScale);
+        }
+        setupRoster();
+      }
+      settings.subscribe('arenaSize', () => applyArenaSize());
+      settings.subscribe('setupPreset', (pid) => {
+        setupRoster();
+        if (playing) banner.show(`PRESET: ${pid.toUpperCase()}`, settings.getPreset().accent, 1400, settings.get('players') >= 2);
+      });
+      settings.subscribe('players', () => setupRoster());
+      settings.subscribe('bots', () => setupRoster());
+      settings.subscribe('controlStyle', (st) => {
+        controls.setStyle(st);
+        syncSeatHUDs();
+        if (playing) banner.show(`CONTROLS: ${st.toUpperCase()}`, '#00f0ff', 1400, settings.get('players') >= 2);
+      });
+      settings.subscribe('touchUI', (m) => controls.setTouchUI(m));
+      settings.subscribe('spacing', (sp) => controls.setSpacing(sp));
+      controls.mountKeyBinder(settings.getSlots('keybinds'));
+      settings.subscribe('pointerMode', (pm) => controls.setPointerMode(pm));
+      settings.subscribe('fatFingers', (on) => {
+        controls.setFatFingers(on);
+        if (playing) banner.show(`FAT FINGERS: ${on ? 'ON (2× SPACING)' : 'OFF'}`, '#39ff14', 1300, settings.get('players') >= 2);
+      });
+      settings.subscribe('land', (l) => beautify.setPreset(l, view.view));
+      settings.subscribe('juice', (v) => beautify.setIntensity(v));
+      settings.subscribe('crt', (on) => beautify.setCRT(on));
+      settings.subscribe('audio', (on) => {
+        sfx.setEnabled(on);
+        document.getElementById('btn-mute').textContent = on ? '🔊' : '🔇';
+      });
+      settings.subscribe('haptics', (on) => sfx.setHaptics(on));
+
+      const loop = Loop.create({
+        fixedHz: 60,
+        onUpdate(rawDt) {
+          const dt = rawDt * Number(settings.resolve('speed'));
+          const diff = AI.DIFFICULTIES[settings.resolve('difficulty')] || AI.DIFFICULTIES.veteran;
+          if (playing) controls.sample();
+          const w = view.world.width, h = view.world.height;
+          const edgeMode = settings.resolve('edgeWrap');
+          const wrapBounds = edgeMode === 'wrap' ? view.world : null;
+
+          // Update Orbs & populate CSRGrid
+          grid.clear();
+          for (let i = 0; i < orbs.length; i++) {
+            const o = orbs[i];
+            o.body.x += o.vel.x * arena.speedScale * dt;
+            o.body.y += o.vel.y * arena.speedScale * dt;
+            M.applyBounds(o.body, o.vel, view.world, edgeMode === 'contain' ? 'bounce' : 'wrap', o.body.radius);
+            grid.insert(o.id, o.body);
+          }
+          grid.build();
+
+          const style = settings.resolve('controlStyle');
+
+          // Update all active ships (1–4P Humans + Optional Bots + Live Attract Mode)
+          for (let i = 0; i < MAX_SHIPS; i++) {
+            const s = ships[i];
+            if (!s.active) continue;
+            if (s.fireCd > 0) s.fireCd -= dt;
+            if (s.dashCd > 0) s.dashCd -= dt;
+
+            let mx = 0, my = 0, fire = false, dash = false;
+
+            if (!playing || s.isBot) {
+              // Live attract-mode / AI companion patrol
+              const t = loop.time * 0.9 + i * 1.57;
+              const tx = w * 0.5 + M.fastCos(t) * w * 0.36;
+              const ty = h * 0.5 + M.fastSin(t * 1.3) * h * 0.32;
+              const ang = Math.atan2(ty - s.body.y, tx - s.body.x);
+              mx = M.fastCos(ang) * 0.72;
+              my = M.fastSin(ang) * 0.72;
+              if (playing && s.fireCd <= 0 && rng() < 0.025 * diff.speedScale) fire = true;
+            } else {
+              const inp = controls.get(i);
+              mx = inp.move.x;
+              my = inp.move.y;
+              if (inp.aimActive && (inp.aim.x !== 0 || inp.aim.y !== 0)) {
+                s.turretAng = Math.atan2(inp.aim.y, inp.aim.x);
+              }
+              fire = (inp.actions & 1) !== 0;
+              dash = (inp.pressed & 2) !== 0;
+            }
+
+            if (mx !== 0 || my !== 0) {
+              const desired = Math.atan2(my, mx);
+              s.angle = M.lerpAngle(s.angle, desired, Math.min(1, dt * 11));
+              if (!inp.aimActive) s.turretAng = s.angle;
+              const spd = Math.hypot(mx, my) * 260 * arena.speedScale;
+              s.vel.x += (M.fastCos(s.angle) * spd - s.vel.x) * Math.min(1, dt * 7);
+              s.vel.y += (M.fastSin(s.angle) * spd - s.vel.y) * Math.min(1, dt * 7);
+            } else {
+              s.vel.scale(Math.pow(0.06, dt));
+            }
+
+            if (dash && s.dashCd <= 0) {
+              s.dashCd = 0.75;
+              s.vel.x += M.fastCos(s.angle) * 420 * arena.speedScale;
+              s.vel.y += M.fastSin(s.angle) * 420 * arena.speedScale;
+              bus.emit(scratchEvt.set(Events.Types.DASH, s.body, s.vel, 1, s.id & 3));
+            }
+
+            if (fire && s.fireCd <= 0 && style !== 'tactical-direct') {
+              s.fireCd = 0.22;
+              const bSpd = 440 * arena.speedScale;
+              boltVel.set(M.fastCos(s.turretAng) * bSpd, M.fastSin(s.turretAng) * bSpd);
+              bolts.spawn(s.body, boltVel, { size: 6.5 * arena.entityScale, life: 0.95 * Math.pow(arena.scale, 0.28), style: 1, colour: PLAYERS[s.id & 3].colour });
+              bus.emit(scratchEvt.set(Events.Types.SHOOT, s.body, boltVel, 1, s.id & 3));
+            }
+
+            s.body.x += s.vel.x * dt;
+            s.body.y += s.vel.y * dt;
+            M.applyBounds(s.body, s.vel, view.world, edgeMode, s.body.radius);
+            s.ribbon.push(s.body);
+
+            // Check orb pickups via CSRGrid broadphase
+            grid.query(s.body, (orbId) => {
+              const o = orbs[orbId];
+              if (M.intersectsCircle(s.body, o.body)) {
+                s.score += 25;
+                if (s.id < 4) hud.setText(`score-${s.id}`, s.score);
+                bus.emit(scratchEvt.set(Events.Types.PICKUP, o.body, Types.Vec2.ZERO, 25, s.id & 3));
+                floats.add(o.body, '+25', PLAYERS[s.id & 3].colour, settings.get('players') >= 2 && PLAYERS[s.id & 3].rot180);
+                o.body.set(rng() * w, rng() * h, 11 * arena.entityScale);
+              }
+            });
+          }
+
+          beautify.update(dt);
+          bolts.update(dt, wrapBounds);
+          sparks.update(dt, 0.08, wrapBounds);
+          rings.update(dt);
+          floats.update(dt);
+          bus.flush();
+        },
+        onRender(alpha, dt, lp) {
+          const ctx = view.ctx;
+          const es = arena.entityScale;
+          const ws = arena.scale;
+          const wrapSkip = Math.min(view.world.width, view.world.height) * 0.42;
+
+          view.applyScreenTransform();
+          beautify.renderBackground(ctx, view.view, lp.time, lp.quality);
+
+          // World-Space Pass (decoupled 1x -> 34x Galactic scale)
+          view.applyWorldTransform();
+          ctx.save();
+          ctx.translate(lp.shakeOffset.x * ws, lp.shakeOffset.y * ws);
+
+          for (let i = 0; i < orbs.length; i++) {
+            const o = orbs[i];
+            Vector.drawGlow(ctx, o.body, 22 * es, '#facc15', 0.65, true);
+            ctx.fillStyle = '#facc15';
+            Viewport.drawCircle(ctx, o.body);
+            ctx.fill();
+          }
+
+          for (let i = 0; i < MAX_SHIPS; i++) {
+            const s = ships[i];
+            if (!s.active) continue;
+            const col = s.isBot ? '#94a3b8' : PLAYERS[i & 3].colour;
+            s.ribbon.render(ctx, col, '#ffffff', 2.4 * es, lp.quality, wrapSkip);
+
+            ctx.save();
+            ctx.translate(s.body.x, s.body.y);
+            ctx.rotate(s.angle);
+            ctx.scale(es, es);
+            ctx.fillStyle = 'rgba(8, 14, 28, 0.92)';
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(18, 0);
+            ctx.lineTo(-13, -12);
+            ctx.lineTo(-8, 0);
+            ctx.lineTo(-13, 12);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            if (settings.resolve('controlStyle') === 'twin-stick') {
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = 2.2 * es;
+              ctx.beginPath();
+              ctx.moveTo(s.body.x, s.body.y);
+              ctx.lineTo(s.body.x + M.fastCos(s.turretAng) * 24 * es, s.body.y + M.fastSin(s.turretAng) * 24 * es);
+              ctx.stroke();
+            }
+          }
+
+          bolts.render(ctx, lp.quality);
+          sparks.render(ctx);
+          rings.render(ctx, es);
+          floats.render(ctx, 11 * es);
+          controls.renderOverlay(ctx);
+          ctx.restore();
+
+          // Screen-Space Pass: crisp player tags, high-scale locator halos & vignette
+          view.applyScreenTransform();
+          ctx.font = 'bold 9.5px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          for (let i = 0; i < MAX_SHIPS; i++) {
+            const s = ships[i];
+            if (!s.active) continue;
+            view.worldToScreen(s.body, screenScratch);
+            const col = s.isBot ? '#94a3b8' : PLAYERS[i & 3].colour;
+            if (!s.isBot && arena.showLocator) {
+              ctx.strokeStyle = col;
+              ctx.globalAlpha = 0.65;
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.arc(screenScratch.x, screenScratch.y, 16 + Math.sin(lp.time * 5 + i) * 2.5, 0, M.TWO_PI);
+              ctx.stroke();
+              ctx.globalAlpha = 1;
+            }
+            if (!s.isBot || ws <= 4.5) {
+              ctx.fillStyle = col;
+              ctx.fillText(s.isBot ? `AI${i - settings.get('players') + 1}` : PLAYERS[i].tag, screenScratch.x, screenScratch.y - (arena.showLocator ? 22 : 18));
+            }
+          }
+          beautify.renderForeground(ctx, view.view, settings.resolve('edgeWrap'));
+        },
+        onFlushHUD: () => hud.flush()
+      });
+
+      beautify.attach({ bus, audio: sfx, loop, sparks, rings, floats, viewport: view, eventTypes: Events.Types });
+
+      document.getElementById('btn-play').addEventListener('click', () => {
+        playing = true;
+        overlays.hideAll();
+        controls.setActive(true);
+        loop.resume();
+        syncSeatHUDs();
+        const st = String(settings.resolve('controlStyle')).toUpperCase();
+        banner.show(`${settings.get('players')}P ACTIVE · ${st}`, '#00f0ff', 1700, settings.get('players') >= 2);
+      });
+      document.getElementById('btn-pause').addEventListener('click', () => {
+        if (!playing) return;
+        loop.pause();
+        controls.setActive(false);
+        overlays.show('pause');
+      });
+      document.getElementById('btn-resume').addEventListener('click', () => {
+        overlays.hideAll();
+        controls.setActive(true);
+        loop.resume();
+        syncSeatHUDs();
+      });
+      document.getElementById('btn-menu').addEventListener('click', () => {
+        playing = false;
+        controls.setActive(false);
+        overlays.show('start');
+        loop.resume();
+      });
+      document.getElementById('btn-mute').addEventListener('click', () => settings.toggle('audio'));
+      const syncShakeBtn = (on) => {
+        loop.setShakeEnabled(on);
+        const sb = document.getElementById('btn-shake');
+        if (sb) { sb.classList.toggle('off', !on); sb.title = on ? 'Screen Shake: ON' : 'Screen Shake: OFF'; }
+      };
+      syncShakeBtn(settings.get('screenShake'));
+      settings.subscribe('screenShake', (on) => {
+        syncShakeBtn(on);
+        if (typeof banner !== 'undefined') banner.show(`SCREEN SHAKE: ${on ? 'ON' : 'OFF'}`, on ? '#00f0ff' : '#94a3b8', 1100, settings.get('players') >= 2);
+      });
+      document.getElementById('btn-shake').addEventListener('click', () => settings.toggle('screenShake'));
+
+      applyArenaSize();
+      loop.start();
+    }
+    if (window.MDCCoreReady) bootArena();
+    else window.addEventListener('mdc-core-ready', bootArena, { once: true });
+  </script>
+</body>
+</html>

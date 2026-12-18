@@ -1,5 +1,5 @@
 /**
- * MDC Core — Standardised Settings, Setup Presets & Collapsible Customisations (v1.9.0)
+ * MDC Core — Standardised Settings, Setup Presets & Collapsible Customisations (v2.0.0)
  * Zero cross-dependencies (C_e = 0). Strategy + Observer + Dependency Inversion.
  *
  * Standardised Page Architecture rendered by mountScope():
@@ -217,6 +217,34 @@
       scopes: o.scopes || ['start', 'pause']
     }),
 
+    pointerMode: (o = {}) => ({
+      key: 'pointerMode', type: 'seg', label: o.label || 'MOUSE & TRACKPAD (DESKTOP)',
+      options: o.options || [
+        ['auto', 'AUTO'],
+        ['mouse-aim', 'MOUSE AIM'],
+        ['cursor-follow', 'TRACKPAD GLIDE'],
+        ['drag-steer', 'DRAG STEER'],
+        ['off', 'KEYS ONLY']
+      ],
+      gridCols: o.gridCols || 5,
+      default: o.default || 'auto',
+      autoValue: o.autoValue || 'auto',
+      section: 'controls', group: 'Controls & Players',
+      scopes: o.scopes || ['start', 'pause']
+    }),
+
+    keybinds: (o = {}) => ({
+      key: o.key || 'keybinds',
+      type: 'slot',
+      label: o.label || '⌨️ KEYBOARD, MOUSE & TRACKPAD KEYS',
+      badge: o.badge || 'CONFIGURE',
+      collapsible: o.collapsible !== false,
+      default: null,
+      persist: false,
+      section: 'controls', group: 'Controls & Players',
+      scopes: o.scopes || ['start', 'pause']
+    }),
+
     touchUI: (o = {}) => ({
       key: 'touchUI', type: 'seg', label: o.label || 'TOUCH PODS',
       options: [['auto', 'AUTO'], ['on', 'ON'], ['off', 'OFF']],
@@ -354,6 +382,13 @@
       default: o.default !== false,
       section: 'custom', group: 'Audio & Feedback',
       scopes: o.scopes || ['start', 'pause']
+    }),
+
+    screenShake: (o = {}) => ({
+      key: 'screenShake', type: 'tog', label: o.label || 'SCREEN SHAKE',
+      default: o.default !== false,
+      section: o.section || 'custom', group: o.group || 'Audio & Feedback',
+      scopes: o.scopes || ['start', 'pause']
     })
   });
 
@@ -406,6 +441,7 @@
     const defs = new Map();
     const values = {};
     const bindings = new Map();
+    const slots = new Map();
     const observers = new Map();
     const anyObservers = opts.onChange ? [opts.onChange] : [];
     const presetBindings = [];    // Sync top 6-tile preset pickers across scopes
@@ -512,6 +548,7 @@
       values,
       get: (key) => values[key],
       resolve: resolveKey,
+      getSlots: (key) => slots.get(key) || [],
       getPreset: () => getActivePresetObj(),
 
       set(key, rawVal, silent = false) {
@@ -599,6 +636,60 @@
         let togRow = null;
         for (let i = 0; i < fieldDefs.length; i++) {
           const def = fieldDefs[i];
+          if (def.type === 'slot') {
+            togRow = null;
+            const slotHost = document.createElement('div');
+            slotHost.className = 'mdc-core-slot-host';
+            let arr = slots.get(def.key);
+            if (!arr) { arr = []; slots.set(def.key, arr); }
+            arr.push(slotHost);
+
+            if (def.collapsible) {
+              const subAcc = document.createElement('div');
+              subAcc.className = 'mdc-core-sub-acc';
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'mdc-core-sub-acc-btn';
+              btn.setAttribute('aria-expanded', 'false');
+
+              const tl = document.createElement('span');
+              tl.textContent = def.label || 'CONFIGURE';
+              const tr = document.createElement('span');
+              tr.className = 'mdc-acc-meta';
+              const bg = document.createElement('span');
+              bg.className = 'mdc-acc-badge';
+              bg.textContent = def.badge || 'EDIT';
+              const ch = document.createElement('span');
+              ch.className = 'mdc-acc-chev';
+              ch.textContent = '▾';
+              tr.appendChild(bg); tr.appendChild(ch);
+              btn.appendChild(tl); btn.appendChild(tr);
+
+              const body = document.createElement('div');
+              body.className = 'mdc-core-sub-acc-body collapsed';
+              body.appendChild(slotHost);
+
+              btn.addEventListener('click', () => {
+                const open = body.classList.toggle('collapsed') === false;
+                btn.setAttribute('aria-expanded', String(open));
+                subAcc.classList.toggle('open', open);
+                if (open && typeof requestAnimationFrame === 'function') {
+                  requestAnimationFrame(() => {
+                    if (typeof subAcc.scrollIntoView === 'function') {
+                      subAcc.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
+                  });
+                }
+              }, sig ? { signal: sig } : undefined);
+
+              subAcc.appendChild(btn);
+              subAcc.appendChild(body);
+              parent.appendChild(subAcc);
+            } else {
+              parent.appendChild(slotHost);
+            }
+            continue;
+          }
           const strat = WidgetStrategies[def.type];
           if (!strat) continue;
 
@@ -734,7 +825,14 @@
 
           const head = document.createElement('div');
           head.className = 'mdc-core-sec-head';
-          head.textContent = 'CONTROLS & PLAYERS';
+          const hTitle = document.createElement('span');
+          hTitle.textContent = 'CONTROLS & PLAYERS';
+          const hDev = document.createElement('span');
+          hDev.className = 'mdc-dev-pill';
+          const isCoarse = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+          hDev.textContent = isCoarse ? 'TABLET / TOUCH' : 'DESKTOP · MOUSE & KEYS';
+          head.appendChild(hTitle);
+          head.appendChild(hDev);
           ctrlSec.appendChild(head);
 
           api._mountFieldList(ctrlSec, controlDefs, sig);
@@ -821,6 +919,7 @@
       destroy() {
         if (ac) ac.abort();
         bindings.forEach((arr) => { arr.length = 0; });
+        slots.clear();
         presetBindings.length = 0;
         summaryBindings.length = 0;
         badgeBindings.length = 0;
@@ -830,6 +929,136 @@
     };
 
     return api;
+  }
+
+
+  // Default 10-land selector list (kept C_e = 0 without importing Beautify)
+  const DEFAULT_LANDS = Object.freeze([
+    ['ocean-tactical', 'OCEAN'], ['volcano-caldera', 'VOLCANO'], ['emerald-forest', 'FOREST'],
+    ['frozen-glacier', 'GLACIER'], ['desert-dunes', 'DESERT'], ['storm-peaks', 'STORM'],
+    ['obsidian-neon', 'SPACE'], ['mythic-ink', 'SANCTUM'], ['retro-16bit', 'CYBER'], ['toxic-swamp', 'SWAMP']
+  ]);
+
+  /* --------------------------------------------------------------------------
+     STANDARDISED ONE-CALL SETTINGS FACTORY & AUTO-WIRING HELPER (v2.0.0)
+     Eliminates settings drift across all games: every game automatically gets
+     the 6 Setup Presets, full Desktop+Tablet Controls, 1x-34x Arena Size,
+     10 Lands, Juice, CRT, Audio, Haptics & Screen Shake!
+     -------------------------------------------------------------------------- */
+  function createStandard(opts = {}) {
+    const extraMatch = opts.matchFields || [];
+    const extraWorld = opts.worldFields || [];
+    const schema = [
+      // Zone 2: Controls & Players (always visible)
+      Presets.players(opts.players || { min: 1, max: 4, default: 2 }),
+      Presets.controls(opts.controls || { autoValue: 'arcade-deck' }),
+      Presets.pointerMode(opts.pointerMode || { default: 'auto' }),
+      Presets.touchUI(opts.touchUI || { default: 'auto' }),
+      Presets.spacing(opts.spacing || { default: 'auto' }),
+      Presets.fatFingers(opts.fatFingers || { default: false }),
+      Presets.keybinds(opts.keybinds || {}),
+
+      // Zone 3: Match & AI
+      ...(opts.includeBots !== false ? [Presets.bots(opts.bots || { default: 'auto' })] : []),
+      Presets.difficulty(opts.difficulty || { default: 'auto' }),
+      Presets.speed(opts.speed || { default: 'auto' }),
+      ...extraMatch,
+
+      // Zone 3: World & Visuals
+      Presets.arenaSize(opts.arenaSize || { default: 'auto' }),
+      ...(opts.includeEdgeWrap ? [Presets.edgeWrap(opts.edgeWrap || { default: 'auto' })] : []),
+      Presets.land(Object.assign({ lands: DEFAULT_LANDS, default: 'auto' }, opts.land || {})),
+      ...extraWorld,
+      Presets.juice(opts.juice || { default: 'auto' }),
+      Presets.crt(opts.crt || { default: false }),
+
+      // Zone 3: Audio & Feedback
+      Presets.audio(opts.audio || { default: true }),
+      Presets.haptics(opts.haptics || { default: true }),
+      Presets.screenShake(opts.screenShake || { default: true })
+    ];
+
+    const store = createSettings({
+      storageKey: opts.storageKey || 'mdc_core_game_v2',
+      storage: opts.storage,
+      presets: opts.presets !== false,
+      defaultPreset: opts.defaultPreset || 'advanced',
+      presetOverrides: opts.presetOverrides || null,
+      schema
+    });
+
+    if (opts.startMount !== false) store.mountScope(opts.startMount || '#start-settings', 'start');
+    if (opts.pauseMount !== false) store.mountScope(opts.pauseMount || '#pause-settings', 'pause');
+    return store;
+  }
+
+  function bindStandard(store, deps = {}) {
+    const { controls, loop, audio, beautify, lands, view, banner, onWorldChange } = deps;
+    const unsubs = [];
+
+    if (controls) {
+      if (controls.mountKeyBinder) controls.mountKeyBinder(store.getSlots('keybinds'));
+      unsubs.push(store.subscribe('controlStyle', (v) => controls.setStyle(v)));
+      unsubs.push(store.subscribe('pointerMode', (v) => controls.setPointerMode(v)));
+      unsubs.push(store.subscribe('touchUI', (v) => controls.setTouchUI(v)));
+      unsubs.push(store.subscribe('spacing', (v) => controls.setSpacing(v)));
+      unsubs.push(store.subscribe('fatFingers', (v) => controls.setFatFingers(v)));
+    }
+
+    if (audio) {
+      audio.setEnabled(store.get('audio'));
+      audio.setHaptics(store.get('haptics'));
+      const muteBtn = document.getElementById(deps.muteBtnId || 'btn-mute');
+      const syncMute = (on) => {
+        audio.setEnabled(on);
+        if (muteBtn) muteBtn.textContent = on ? '🔊' : '🔇';
+      };
+      syncMute(store.get('audio'));
+      unsubs.push(store.subscribe('audio', syncMute));
+      unsubs.push(store.subscribe('haptics', (on) => audio.setHaptics(on)));
+      if (muteBtn) muteBtn.addEventListener('click', () => store.toggle('audio'));
+    }
+
+    if (loop) {
+      const shakeBtn = document.getElementById(deps.shakeBtnId || 'btn-shake');
+      const syncShake = (on) => {
+        if (loop.setShakeEnabled) loop.setShakeEnabled(on);
+        if (shakeBtn) {
+          shakeBtn.classList.toggle('off', !on);
+          shakeBtn.title = on ? 'Screen Shake: ON' : 'Screen Shake: OFF';
+        }
+      };
+      syncShake(store.get('screenShake'));
+      unsubs.push(store.subscribe('screenShake', (on) => {
+        syncShake(on);
+        if (banner) banner.show(`SCREEN SHAKE: ${on ? 'ON' : 'OFF'}`, on ? '#00f0ff' : '#94a3b8', 1100, store.get('players') >= 2);
+      }));
+      if (shakeBtn) shakeBtn.addEventListener('click', () => store.toggle('screenShake'));
+    }
+
+    const syncWorld = () => {
+      const landId = store.resolve('land');
+      const arenaM = getArenaMetrics(store.resolve('arenaSize'), deps.baseCellSize || 96);
+      if (view) view.setWorldScale(arenaM.scale);
+      if (beautify) {
+        beautify.setPreset(landId, view ? view.view : null);
+        beautify.setIntensity(store.resolve('juice'));
+        beautify.setCRT(store.get('crt'));
+      }
+      if (lands) lands.setLand(landId);
+      if (onWorldChange) onWorldChange(arenaM, landId);
+    };
+
+    if (beautify) {
+      beautify.setCRT(store.get('crt'));
+      unsubs.push(store.subscribe('crt', (on) => beautify.setCRT(on)));
+      unsubs.push(store.subscribe('juice', (v) => beautify.setIntensity(v)));
+    }
+    unsubs.push(store.subscribe('setupPreset', syncWorld));
+    unsubs.push(store.subscribe('arenaSize', syncWorld));
+    unsubs.push(store.subscribe('land', syncWorld));
+
+    return () => { for (let i = 0; i < unsubs.length; i++) unsubs[i](); };
   }
 
   NS.Settings = Object.freeze({
@@ -842,6 +1071,8 @@
     Presets,
     MemoryStorageAdapter,
     registerWidget: (type, factoryFn) => { WidgetStrategies[type] = factoryFn; },
-    create: createSettings
+    create: createSettings,
+    createStandard,
+    bindStandard
   });
 })(typeof window !== 'undefined' ? window : globalThis);

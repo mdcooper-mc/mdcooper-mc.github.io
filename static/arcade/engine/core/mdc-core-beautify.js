@@ -946,7 +946,7 @@
       sub(ET.HIT, (e) => {
         const k = this.intensity;
         if (audio && audio.playHit) audio.playHit(panOf(e));
-        if (loop && k > 0) loop.shake(3.2 * k * this.profile.shakeScale, e.velocity);
+        if (loop && k > 0) loop.shake(2.2 * k * this.profile.shakeScale, e.velocity);
         if (sparks && k > 0) {
           this._sparkSpec.colour = colOf(e);
           this._sparkSpec.count = Math.round(8 * k);
@@ -963,7 +963,7 @@
           if (audio.vibrate && k > 0) audio.vibrate(mag >= 1.8 ? 22 : 12);
         }
         if (loop && k > 0) {
-          loop.shake(6.5 * mag * k * this.profile.shakeScale, e.velocity);
+          loop.shake(3.8 * Math.min(2.0, mag) * k * this.profile.shakeScale, e.velocity);
           if (mag >= 2.0 && this.profile.hitStopMs > 0) loop.hitStop((this.profile.hitStopMs / 1000) * Math.min(1.2, k));
         }
         if (sparks && k > 0) {
@@ -988,7 +988,7 @@
           if (audio.vibrate && k > 0) audio.vibrate(18);
         }
         if (loop && k > 0) {
-          loop.shake(7 * k * this.profile.shakeScale, e.velocity);
+          loop.shake(4.5 * k * this.profile.shakeScale, e.velocity);
           if (this.profile.hitStopMs > 0) loop.hitStop(this.profile.hitStopMs / 1000);
         }
         if (sparks && k > 0) {

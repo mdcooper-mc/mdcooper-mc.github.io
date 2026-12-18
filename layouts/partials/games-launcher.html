@@ -56,8 +56,9 @@
 
   .games-modal {
     width: 100%;
-    max-width: 920px;
+    max-width: 960px;
     max-height: 85vh;
+    max-height: 85dvh;
     display: flex;
     flex-direction: column;
     border-radius: 14px;
@@ -82,6 +83,7 @@
   }
 
   .games-modal-header {
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -117,7 +119,9 @@
   }
 
   .games-tabs {
+    flex: 0 0 auto;
     display: flex;
+    flex-wrap: wrap;
     gap: 0.5rem;
     padding: 0.6rem 1.25rem 0;
     border-bottom: 1px solid rgba(128, 128, 128, 0.2);
@@ -146,9 +150,20 @@
     border-bottom-color: currentColor;
   }
 
+  .games-modal-note {
+    flex: 0 0 auto;
+    margin: 0.65rem 1.25rem 0;
+    font-size: 0.85rem;
+    opacity: 0.75;
+  }
+
   .games-tab-panel {
     display: none;
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
   }
 
   .games-tab-panel.is-active {
@@ -157,13 +172,13 @@
 
   .games-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
     gap: 1rem;
     padding: 1.25rem 1.4rem;
-    overflow-y: auto;
   }
 
   .game-card {
+    position: relative;
     display: flex;
     flex-direction: column;
     border-radius: 10px;
@@ -188,6 +203,57 @@
     object-fit: cover;
     display: block;
     background: #111;
+  }
+
+  .game-card-art-banner {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.75rem;
+    text-align: center;
+    color: #f8fafc;
+    font-family: ui-monospace, 'SF Mono', Consolas, monospace;
+    background: radial-gradient(circle at 30% 25%, #0284c7, #070b18 78%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .game-card-art-banner.theme-sky     { background: radial-gradient(circle at 30% 25%, #0284c7, #070b18 78%); }
+  .game-card-art-banner.theme-crimson { background: radial-gradient(circle at 30% 25%, #dc2626, #070b18 78%); }
+  .game-card-art-banner.theme-emerald { background: radial-gradient(circle at 30% 25%, #059669, #070b18 78%); }
+  .game-card-art-banner.theme-violet  { background: radial-gradient(circle at 30% 25%, #7c3aed, #070b18 78%); }
+  .game-card-art-banner.theme-amber   { background: radial-gradient(circle at 30% 25%, #d97706, #070b18 78%); }
+  .game-card-art-banner.theme-rose    { background: radial-gradient(circle at 30% 25%, #db2777, #070b18 78%); }
+
+  .game-card-art-icon {
+    font-size: 1.85rem;
+    line-height: 1;
+  }
+
+  .game-card-art-sub {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    opacity: 0.9;
+    text-transform: uppercase;
+  }
+
+  .game-card-badge {
+    position: absolute;
+    top: 7px;
+    left: 7px;
+    padding: 2px 6px;
+    border-radius: 99px;
+    font-family: ui-monospace, 'SF Mono', Consolas, monospace;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    background: rgba(5, 10, 24, 0.86);
+    color: #00f0ff;
+    border: 1px solid rgba(0, 240, 255, 0.55);
+    backdrop-filter: blur(4px);
   }
 
   .game-card-body {
@@ -245,17 +311,19 @@
     <div class="games-tabs" role="tablist">
       <button type="button" class="games-tab is-active" data-games-tab="games" role="tab" aria-selected="true">Games</button>
       <button type="button" class="games-tab" data-games-tab="retro" role="tab" aria-selected="false">Retro</button>
+      <button type="button" class="games-tab" data-games-tab="arcade" role="tab" aria-selected="false">MDC Core Lab</button>
     </div>
-    <p style="margin: 0.65rem 1.25rem 0; font-size: 0.85rem; opacity: 0.75;">Best played on a tablet device.</p>
+    <p class="games-modal-note">Supports 1–4P touch on tablets plus Mouse, Trackpad &amp; customisable Keyboard controls on desktop/laptop.</p>
+
     <div class="games-tab-panel is-active" data-games-panel="games" role="tabpanel">
     <div class="games-grid">
       {{ $games := slice
-        (dict "title" "Astro Clash" "file" "astro_clash.html" "art" "astro_clash.html_f77c3591.jpg")
-        (dict "title" "Dirt Drift" "file" "dirt_drift.html" "art" "dirt_drift.html_489c6c13.jpg")
+        (dict "title" "Astro Clash" "file" "astro_clash.html" "art" "astro_clash.html_f77c3591.jpg" "badge" "MDC CORE")
+        (dict "title" "Dirt Drift" "file" "dirt_drift.html" "art" "dirt_drift.html_489c6c13.jpg" "badge" "MDC CORE")
         (dict "title" "Dragon Duel" "file" "dragon_duel.html" "art" "dragon_duel.html.jpg")
         (dict "title" "Othello Panic" "file" "othello_panic.html" "art" "othello_panic.html_7abff41c.jpg")
         (dict "title" "Fleet Armada" "file" "fleet_armada.html" "art" "fleet_armada.html.jpg")
-        (dict "title" "Smash TV" "file" "smash_tv.html" "art" "smash_tv.html_49cc9d09.jpg")
+        (dict "title" "Smash TV" "file" "smash_tv.html" "art" "smash_tv.html_49cc9d09.jpg" "badge" "MDC CORE")
         (dict "title" "Tank Clash" "file" "tank_clash.html" "art" "tank_clash.html_70f5574a.jpg")
         (dict "title" "Hyperbump" "file" "hyper_bump.html" "art" "hyper_bump.html.jpg")
         (dict "title" "Labyrinth Clash" "file" "labyrinth_clash.html" "art" "labyrinth_clash.html.jpg")
@@ -263,7 +331,7 @@
         (dict "title" "Chinese Checkers" "file" "chinese_checkers.html" "art" "chinese_checkers.html_b0b1ce29.jpg")
         (dict "title" "Crossfire" "file" "crossfire.html" "art" "crossfire.html_6fe30449.jpg")
         (dict "title" "Bamboozle" "file" "bamboozle.html" "art" "bamboozle.html_dcdb4f30.jpg")
-        (dict "title" "Bamboozle" "file" "bambuzle.html" "art" "bambuzle.html.jpg")
+        (dict "title" "Bambuzle" "file" "bambuzle.html" "art" "bambuzle.html.jpg")
         (dict "title" "Beanies" "file" "beanies.html" "art" "beanies.html_d5b849ae.jpg")
       }}
       {{ range $games }}
@@ -273,6 +341,7 @@
         target="_blank"
         rel="noopener noreferrer"
       >
+        {{ with .badge }}<span class="game-card-badge">{{ . }}</span>{{ end }}
         <img
           class="game-card-img"
           src="{{ (printf "games/%s" .art) | relURL }}"
@@ -287,6 +356,7 @@
       {{ end }}
     </div>
     </div>
+
     <div class="games-tab-panel" data-games-panel="retro" role="tabpanel">
     <div class="games-grid">
       {{ $retroGames := slice
@@ -308,6 +378,36 @@
           alt="{{ .title }}"
           loading="lazy"
         >
+        <div class="game-card-body">
+          <span class="game-card-title">{{ .title }}</span>
+          <span class="game-card-play" aria-hidden="true">&#8599;</span>
+        </div>
+      </a>
+      {{ end }}
+    </div>
+    </div>
+
+    <div class="games-tab-panel" data-games-panel="arcade" role="tabpanel">
+    <div class="games-grid">
+      {{ $arcadeLab := slice
+        (dict "title" "MDC Arcade Hub" "path" "arcade/index.html" "icon" "🕹️" "sub" "ENGINE LAUNCHER" "theme" "theme-sky")
+        (dict "title" "10-Land Mythos Creatures" "path" "arcade/games/vector-beautify-demo.html" "icon" "🐉" "sub" "SMAUG + 10 WORLDS" "theme" "theme-crimson")
+        (dict "title" "AI Tactics Arena" "path" "arcade/games/ai-arena-demo.html" "icon" "🤖" "sub" "STEERING + FSM" "theme" "theme-emerald")
+        (dict "title" "1–4P Controls Arena" "path" "arcade/games/standalone-fallback-template.html" "icon" "🎮" "sub" "4 SCHEMES + 34×" "theme" "theme-violet")
+        (dict "title" "Tactical Blast Sandbox" "path" "arcade/games/starter-demo.html" "icon" "💥" "sub" "TURNS + CSRGRID" "theme" "theme-amber")
+        (dict "title" "Engine Tests & Bench" "path" "arcade/tests/mdc-core-bench.html" "icon" "⚡" "sub" "24 TESTS · TFBO" "theme" "theme-rose")
+      }}
+      {{ range $arcadeLab }}
+      <a
+        class="game-card"
+        href="{{ .path | relURL }}"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <div class="game-card-art-banner {{ .theme }}">
+          <span class="game-card-art-icon" aria-hidden="true">{{ .icon }}</span>
+          <span class="game-card-art-sub">{{ .sub }}</span>
+        </div>
         <div class="game-card-body">
           <span class="game-card-title">{{ .title }}</span>
           <span class="game-card-play" aria-hidden="true">&#8599;</span>

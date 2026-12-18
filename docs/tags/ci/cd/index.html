@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 
-<head>
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload" data-no-instant defer></script>
   <title>Tag: CI/CD · Mark Cooper</title>
   <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -19,7 +19,7 @@
 	<meta name="twitter:card" content="summary">
 	<meta name="twitter:title" content="CI/CD">
 
-<meta property="og:url" content="https://mdcooper-mc.github.io/tags/ci/cd/">
+<meta property="og:url" content="http://localhost:1313/tags/ci/cd/">
 	<meta property="og:site_name" content="Mark Cooper">
 	<meta property="og:title" content="CI/CD">
 	<meta property="og:locale" content="en_gb">
@@ -28,7 +28,7 @@
 
 
 
-<link rel="canonical" href="https://mdcooper-mc.github.io/tags/ci/cd/">
+<link rel="canonical" href="http://localhost:1313/tags/ci/cd/">
 
 
 <link rel="preload" href="/fonts/fa-brands-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -38,7 +38,7 @@
 
   
   
-  <link rel="stylesheet" href="/css/coder.min.93bb7bae61530330efdd59944e5685127287cde4d4ba6837ae7f7dda27109818.css" integrity="sha256-k7t7rmFTAzDv3VmUTlaFEnKHzeTUumg3rn992icQmBg=" crossorigin="anonymous" media="screen" />
+  <link rel="stylesheet" href="/css/coder.css" media="screen">
 
 
 
@@ -48,7 +48,7 @@
   
     
     
-    <link rel="stylesheet" href="/css/coder-dark.min.ad48f476275974885bdc03d5251e3cdbe1678c54a63ff772376b0ed2adc468dd.css" integrity="sha256-rUj0didZdIhb3APVJR482&#43;FnjFSmP/dyN2sO0q3EaN0=" crossorigin="anonymous" media="screen" />
+    <link rel="stylesheet" href="/css/coder-dark.css" media="screen">
   
 
 
@@ -160,8 +160,9 @@
 
   .games-modal {
     width: 100%;
-    max-width: 920px;
+    max-width: 960px;
     max-height: 85vh;
+    max-height: 85dvh;
     display: flex;
     flex-direction: column;
     border-radius: 14px;
@@ -186,6 +187,7 @@
   }
 
   .games-modal-header {
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -221,7 +223,9 @@
   }
 
   .games-tabs {
+    flex: 0 0 auto;
     display: flex;
+    flex-wrap: wrap;
     gap: 0.5rem;
     padding: 0.6rem 1.25rem 0;
     border-bottom: 1px solid rgba(128, 128, 128, 0.2);
@@ -250,9 +254,20 @@
     border-bottom-color: currentColor;
   }
 
+  .games-modal-note {
+    flex: 0 0 auto;
+    margin: 0.65rem 1.25rem 0;
+    font-size: 0.85rem;
+    opacity: 0.75;
+  }
+
   .games-tab-panel {
     display: none;
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
   }
 
   .games-tab-panel.is-active {
@@ -261,13 +276,13 @@
 
   .games-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
     gap: 1rem;
     padding: 1.25rem 1.4rem;
-    overflow-y: auto;
   }
 
   .game-card {
+    position: relative;
     display: flex;
     flex-direction: column;
     border-radius: 10px;
@@ -292,6 +307,57 @@
     object-fit: cover;
     display: block;
     background: #111;
+  }
+
+  .game-card-art-banner {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.75rem;
+    text-align: center;
+    color: #f8fafc;
+    font-family: ui-monospace, 'SF Mono', Consolas, monospace;
+    background: radial-gradient(circle at 30% 25%, #0284c7, #070b18 78%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .game-card-art-banner.theme-sky     { background: radial-gradient(circle at 30% 25%, #0284c7, #070b18 78%); }
+  .game-card-art-banner.theme-crimson { background: radial-gradient(circle at 30% 25%, #dc2626, #070b18 78%); }
+  .game-card-art-banner.theme-emerald { background: radial-gradient(circle at 30% 25%, #059669, #070b18 78%); }
+  .game-card-art-banner.theme-violet  { background: radial-gradient(circle at 30% 25%, #7c3aed, #070b18 78%); }
+  .game-card-art-banner.theme-amber   { background: radial-gradient(circle at 30% 25%, #d97706, #070b18 78%); }
+  .game-card-art-banner.theme-rose    { background: radial-gradient(circle at 30% 25%, #db2777, #070b18 78%); }
+
+  .game-card-art-icon {
+    font-size: 1.85rem;
+    line-height: 1;
+  }
+
+  .game-card-art-sub {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    opacity: 0.9;
+    text-transform: uppercase;
+  }
+
+  .game-card-badge {
+    position: absolute;
+    top: 7px;
+    left: 7px;
+    padding: 2px 6px;
+    border-radius: 99px;
+    font-family: ui-monospace, 'SF Mono', Consolas, monospace;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    background: rgba(5, 10, 24, 0.86);
+    color: #00f0ff;
+    border: 1px solid rgba(0, 240, 255, 0.55);
+    backdrop-filter: blur(4px);
   }
 
   .game-card-body {
@@ -349,8 +415,10 @@
     <div class="games-tabs" role="tablist">
       <button type="button" class="games-tab is-active" data-games-tab="games" role="tab" aria-selected="true">Games</button>
       <button type="button" class="games-tab" data-games-tab="retro" role="tab" aria-selected="false">Retro</button>
+      <button type="button" class="games-tab" data-games-tab="arcade" role="tab" aria-selected="false">MDC Core Lab</button>
     </div>
-    <p style="margin: 0.65rem 1.25rem 0; font-size: 0.85rem; opacity: 0.75;">Best played on a tablet device.</p>
+    <p class="games-modal-note">Supports 1–4P touch on tablets plus Mouse, Trackpad &amp; customisable Keyboard controls on desktop/laptop.</p>
+
     <div class="games-tab-panel is-active" data-games-panel="games" role="tabpanel">
     <div class="games-grid">
       
@@ -361,6 +429,7 @@
         target="_blank"
         rel="noopener noreferrer"
       >
+        <span class="game-card-badge">MDC CORE</span>
         <img
           class="game-card-img"
           src="/games/astro_clash.html_f77c3591.jpg"
@@ -379,6 +448,7 @@
         target="_blank"
         rel="noopener noreferrer"
       >
+        <span class="game-card-badge">MDC CORE</span>
         <img
           class="game-card-img"
           src="/games/dirt_drift.html_489c6c13.jpg"
@@ -397,6 +467,7 @@
         target="_blank"
         rel="noopener noreferrer"
       >
+        
         <img
           class="game-card-img"
           src="/games/dragon_duel.html.jpg"
@@ -415,6 +486,7 @@
         target="_blank"
         rel="noopener noreferrer"
       >
+        
         <img
           class="game-card-img"
           src="/games/othello_panic.html_7abff41c.jpg"
@@ -433,6 +505,7 @@
         target="_blank"
         rel="noopener noreferrer"
       >
+        
         <img
           class="game-card-img"
           src="/games/fleet_armada.html.jpg"
@@ -451,6 +524,7 @@
         target="_blank"
         rel="noopener noreferrer"
       >
+        <span class="game-card-badge">MDC CORE</span>
         <img
           class="game-card-img"
           src="/games/smash_tv.html_49cc9d09.jpg"
@@ -469,6 +543,7 @@
         target="_blank"
         rel="noopener noreferrer"
       >
+        
         <img
           class="game-card-img"
           src="/games/tank_clash.html_70f5574a.jpg"
@@ -487,6 +562,7 @@
         target="_blank"
         rel="noopener noreferrer"
       >
+        
         <img
           class="game-card-img"
           src="/games/hyper_bump.html.jpg"
@@ -505,6 +581,7 @@
         target="_blank"
         rel="noopener noreferrer"
       >
+        
         <img
           class="game-card-img"
           src="/games/labyrinth_clash.html.jpg"
@@ -523,6 +600,7 @@
         target="_blank"
         rel="noopener noreferrer"
       >
+        
         <img
           class="game-card-img"
           src="/games/bomberman.html_1f585263.jpg"
@@ -541,6 +619,7 @@
         target="_blank"
         rel="noopener noreferrer"
       >
+        
         <img
           class="game-card-img"
           src="/games/chinese_checkers.html_b0b1ce29.jpg"
@@ -559,6 +638,7 @@
         target="_blank"
         rel="noopener noreferrer"
       >
+        
         <img
           class="game-card-img"
           src="/games/crossfire.html_6fe30449.jpg"
@@ -577,6 +657,7 @@
         target="_blank"
         rel="noopener noreferrer"
       >
+        
         <img
           class="game-card-img"
           src="/games/bamboozle.html_dcdb4f30.jpg"
@@ -595,14 +676,15 @@
         target="_blank"
         rel="noopener noreferrer"
       >
+        
         <img
           class="game-card-img"
           src="/games/bambuzle.html.jpg"
-          alt="Bamboozle"
+          alt="Bambuzle"
           loading="lazy"
         >
         <div class="game-card-body">
-          <span class="game-card-title">Bamboozle</span>
+          <span class="game-card-title">Bambuzle</span>
           <span class="game-card-play" aria-hidden="true">&#8599;</span>
         </div>
       </a>
@@ -613,6 +695,7 @@
         target="_blank"
         rel="noopener noreferrer"
       >
+        
         <img
           class="game-card-img"
           src="/games/beanies.html_d5b849ae.jpg"
@@ -627,6 +710,7 @@
       
     </div>
     </div>
+
     <div class="games-tab-panel" data-games-panel="retro" role="tabpanel">
     <div class="games-grid">
       
@@ -705,6 +789,109 @@
       
     </div>
     </div>
+
+    <div class="games-tab-panel" data-games-panel="arcade" role="tabpanel">
+    <div class="games-grid">
+      
+      
+      <a
+        class="game-card"
+        href="/arcade/index.html"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <div class="game-card-art-banner theme-sky">
+          <span class="game-card-art-icon" aria-hidden="true">🕹️</span>
+          <span class="game-card-art-sub">ENGINE LAUNCHER</span>
+        </div>
+        <div class="game-card-body">
+          <span class="game-card-title">MDC Arcade Hub</span>
+          <span class="game-card-play" aria-hidden="true">&#8599;</span>
+        </div>
+      </a>
+      
+      <a
+        class="game-card"
+        href="/arcade/games/vector-beautify-demo.html"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <div class="game-card-art-banner theme-crimson">
+          <span class="game-card-art-icon" aria-hidden="true">🐉</span>
+          <span class="game-card-art-sub">SMAUG &#43; 10 WORLDS</span>
+        </div>
+        <div class="game-card-body">
+          <span class="game-card-title">10-Land Mythos Creatures</span>
+          <span class="game-card-play" aria-hidden="true">&#8599;</span>
+        </div>
+      </a>
+      
+      <a
+        class="game-card"
+        href="/arcade/games/ai-arena-demo.html"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <div class="game-card-art-banner theme-emerald">
+          <span class="game-card-art-icon" aria-hidden="true">🤖</span>
+          <span class="game-card-art-sub">STEERING &#43; FSM</span>
+        </div>
+        <div class="game-card-body">
+          <span class="game-card-title">AI Tactics Arena</span>
+          <span class="game-card-play" aria-hidden="true">&#8599;</span>
+        </div>
+      </a>
+      
+      <a
+        class="game-card"
+        href="/arcade/games/standalone-fallback-template.html"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <div class="game-card-art-banner theme-violet">
+          <span class="game-card-art-icon" aria-hidden="true">🎮</span>
+          <span class="game-card-art-sub">4 SCHEMES &#43; 34×</span>
+        </div>
+        <div class="game-card-body">
+          <span class="game-card-title">1–4P Controls Arena</span>
+          <span class="game-card-play" aria-hidden="true">&#8599;</span>
+        </div>
+      </a>
+      
+      <a
+        class="game-card"
+        href="/arcade/games/starter-demo.html"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <div class="game-card-art-banner theme-amber">
+          <span class="game-card-art-icon" aria-hidden="true">💥</span>
+          <span class="game-card-art-sub">TURNS &#43; CSRGRID</span>
+        </div>
+        <div class="game-card-body">
+          <span class="game-card-title">Tactical Blast Sandbox</span>
+          <span class="game-card-play" aria-hidden="true">&#8599;</span>
+        </div>
+      </a>
+      
+      <a
+        class="game-card"
+        href="/arcade/tests/mdc-core-bench.html"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <div class="game-card-art-banner theme-rose">
+          <span class="game-card-art-icon" aria-hidden="true">⚡</span>
+          <span class="game-card-art-sub">24 TESTS · TFBO</span>
+        </div>
+        <div class="game-card-body">
+          <span class="game-card-title">Engine Tests &amp; Bench</span>
+          <span class="game-card-play" aria-hidden="true">&#8599;</span>
+        </div>
+      </a>
+      
+    </div>
+    </div>
   </div>
 </div>
 
@@ -756,7 +943,7 @@
     <nav class="navigation">
   <section class="container">
     
-    <a class="navigation-title" href="https://mdcooper-mc.github.io/">
+    <a class="navigation-title" href="http://localhost:1313/">
       Mark Cooper
     </a>
     
@@ -801,7 +988,7 @@
   <section class="container list">
   <header>
     <h1 class="title">
-      <a class="title-link" href="https://mdcooper-mc.github.io/tags/ci/cd/">Tag: CI/CD</a>
+      <a class="title-link" href="http://localhost:1313/tags/ci/cd/">Tag: CI/CD</a>
     </h1>
   </header>
   
@@ -887,7 +1074,7 @@
 
   
   
-  <script src="/js/coder.min.6ae284be93d2d19dad1f02b0039508d9aab3180a12a06dcc71b0b0ef7825a317.js" integrity="sha256-auKEvpPS0Z2tHwKwA5UI2aqzGAoSoG3McbCw73gloxc="></script>
+  <script src="/js/coder.js"></script>
   
 
   

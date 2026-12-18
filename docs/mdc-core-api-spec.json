@@ -1,0 +1,514 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "MDC Core Neo-Arcade Engine",
+  "version": "2.1.1",
+  "license": "Proprietary / Personal Arcade Portfolio (mdcooper-mc.github.io)",
+  "architecture": {
+    "zeroCrossDependencies": true,
+    "couplingMetricCe": 0,
+    "targetFrameRateHz": 60,
+    "hotLoopAllocations": 0,
+    "forbiddenApis": [
+      "ctx.shadowBlur",
+      "Element.innerHTML",
+      "eval",
+      "new Function"
+    ],
+    "remoteEngineBase": "https://mdcooper-mc.github.io/arcade/engine/",
+    "repoPaths": [
+      {
+        "diskPath": "static/games/<game>.html",
+        "localBase": "../arcade/engine/",
+        "livePath": "/games/<game>.html"
+      },
+      {
+        "diskPath": "static/games/retro/<game>.html",
+        "localBase": "../../arcade/engine/",
+        "livePath": "/games/retro/<game>.html"
+      },
+      {
+        "diskPath": "static/arcade/games/<demo>.html",
+        "localBase": "../engine/",
+        "livePath": "/arcade/games/<demo>.html"
+      },
+      {
+        "diskPath": "static/arcade/index.html",
+        "localBase": "./engine/",
+        "livePath": "/arcade/"
+      },
+      {
+        "diskPath": "static/arcade/tests/mdc-core-bench.html",
+        "localBase": "../engine/",
+        "livePath": "/arcade/tests/mdc-core-bench.html"
+      }
+    ]
+  },
+  "css": {
+    "file": "static/arcade/engine/mdc-core.css",
+    "bytes": 34770,
+    "layers": [
+      "reset",
+      "tokens",
+      "shell",
+      "hud",
+      "controls",
+      "overlays",
+      "fx"
+    ],
+    "tokens": [
+      "--mdc-core-bg",
+      "--mdc-core-panel",
+      "--mdc-core-border",
+      "--mdc-core-text",
+      "--mdc-core-muted",
+      "--mdc-core-p1",
+      "--mdc-core-p1-glow",
+      "--mdc-core-p2",
+      "--mdc-core-p2-glow",
+      "--mdc-core-p3",
+      "--mdc-core-p3-glow",
+      "--mdc-core-p4",
+      "--mdc-core-p4-glow",
+      "--mdc-core-gold",
+      "--mdc-core-emerald",
+      "--mdc-core-violet",
+      "--mdc-core-crimson",
+      "--mdc-core-sans",
+      "--mdc-core-mono",
+      "--mdc-core-deck-h"
+    ]
+  },
+  "modules": [
+    {
+      "key": "loader",
+      "file": "static/arcade/engine/mdc-core-loader.js",
+      "global": "window.MDCCoreLoader",
+      "bytes": 11088,
+      "exports": [
+        "VERSION",
+        "DEFAULT_REMOTE",
+        "MODULE_MAP",
+        "ALL_MODULES",
+        "status",
+        "load",
+        "ready"
+      ],
+      "events": [
+        "mdc-core-ready"
+      ],
+      "features": [
+        "local-first with remote fallback",
+        "canonical URL deduplication",
+        "remote-loader 404 suppression",
+        "fresh <link> fallback with 6000ms timeout",
+        "parallel async=true script execution"
+      ]
+    },
+    {
+      "key": "ns",
+      "file": "static/arcade/engine/core/mdc-core-ns.js",
+      "global": "window.MDCCore",
+      "bytes": 1309,
+      "exports": [
+        "VERSION",
+        "PLAYERS",
+        "DEFAULT_PALETTE",
+        "EventTypes"
+      ]
+    },
+    {
+      "key": "types",
+      "file": "static/arcade/engine/core/mdc-core-types.js",
+      "global": "MDCCore.Types",
+      "bytes": 5071,
+      "exports": [
+        "Point",
+        "Vec2",
+        "Dimensions",
+        "Rect",
+        "Circle",
+        "Segment",
+        "GameEvent",
+        "SparkSpec",
+        "RingSpec"
+      ]
+    },
+    {
+      "key": "math",
+      "file": "static/arcade/engine/core/mdc-core-math.js",
+      "global": "MDCCore.Math",
+      "bytes": 6290,
+      "exports": [
+        "TWO_PI",
+        "SIN_LUT",
+        "clamp",
+        "lerp",
+        "fastSin",
+        "fastCos",
+        "wrapAngle",
+        "angleDiff",
+        "lerpAngle",
+        "wrapVal",
+        "wrapDelta",
+        "hash2D",
+        "valueNoise2D",
+        "fbm2D",
+        "mulberry32",
+        "swapPop",
+        "distSq",
+        "wrapPoint",
+        "applyBounds",
+        "torusDelta",
+        "torusDistSq",
+        "torusAngle",
+        "intersectsCircle",
+        "closestPointOnSegment",
+        "resolveCircleRect"
+      ]
+    },
+    {
+      "key": "pool",
+      "file": "static/arcade/engine/core/mdc-core-pool.js",
+      "global": "MDCCore.Pool",
+      "bytes": 3087,
+      "exports": [
+        "ObjectPool",
+        "SparseSet",
+        "createObjectPool",
+        "createSparseSet"
+      ]
+    },
+    {
+      "key": "spatial",
+      "file": "static/arcade/engine/core/mdc-core-spatial.js",
+      "global": "MDCCore.Spatial",
+      "bytes": 4644,
+      "exports": [
+        "CSRGrid",
+        "createGrid"
+      ]
+    },
+    {
+      "key": "particles",
+      "file": "static/arcade/engine/core/mdc-core-particles.js",
+      "global": "MDCCore.Particles",
+      "bytes": 11762,
+      "exports": [
+        "SparkPool",
+        "RingPool",
+        "FloatTextPool",
+        "createSparks",
+        "createRings",
+        "createFloats"
+      ]
+    },
+    {
+      "key": "events",
+      "file": "static/arcade/engine/core/mdc-core-events.js",
+      "global": "MDCCore.Events",
+      "bytes": 4259,
+      "exports": [
+        "Types",
+        "EventBus",
+        "create"
+      ]
+    },
+    {
+      "key": "loop",
+      "file": "static/arcade/engine/core/mdc-core-loop.js",
+      "global": "MDCCore.Loop",
+      "bytes": 6602,
+      "exports": [
+        "create"
+      ],
+      "instanceMethods": [
+        "start",
+        "stop",
+        "pause",
+        "resume",
+        "hitStop",
+        "shake",
+        "setShakeEnabled",
+        "destroy"
+      ]
+    },
+    {
+      "key": "viewport",
+      "file": "static/arcade/engine/core/mdc-core-viewport.js",
+      "global": "MDCCore.Viewport",
+      "bytes": 7917,
+      "exports": [
+        "create",
+        "getColorLUT",
+        "clearCaches",
+        "rgbaLUT",
+        "makeOffscreen",
+        "drawCircle",
+        "drawRoundRect"
+      ]
+    },
+    {
+      "key": "audio",
+      "file": "static/arcade/engine/core/mdc-core-audio.js",
+      "global": "MDCCore.Audio",
+      "bytes": 8171,
+      "exports": [
+        "create"
+      ],
+      "instanceMethods": [
+        "unlock",
+        "setEnabled",
+        "setHaptics",
+        "setVolume",
+        "canPlay",
+        "vibrate",
+        "tone",
+        "noise",
+        "arpeggio",
+        "playLaser",
+        "playExplosion",
+        "playHit",
+        "playPop",
+        "playPickup",
+        "playWarp",
+        "playAlarm",
+        "playVictory",
+        "destroy"
+      ]
+    },
+    {
+      "key": "settings",
+      "file": "static/arcade/engine/core/mdc-core-settings.js",
+      "global": "MDCCore.Settings",
+      "bytes": 43858,
+      "exports": [
+        "ARENA_SIZES",
+        "ARENA_SIZE_ORDER",
+        "getArenaScale",
+        "getArenaMetrics",
+        "SETUP_PRESETS",
+        "SETUP_PRESET_ORDER",
+        "Presets",
+        "MemoryStorageAdapter",
+        "registerWidget",
+        "create",
+        "createStandard",
+        "bindStandard"
+      ],
+      "presets": [
+        "players",
+        "controls",
+        "pointerMode",
+        "keybinds",
+        "touchUI",
+        "spacing",
+        "fatFingers",
+        "bots",
+        "difficulty",
+        "speed",
+        "aiFill",
+        "arenaSize",
+        "edgeWrap",
+        "land",
+        "juice",
+        "crt",
+        "audio",
+        "haptics",
+        "screenShake"
+      ],
+      "arenaSizes": {
+        "large": 1.0,
+        "massive": 1.75,
+        "titan": 2.75,
+        "ridiculous": 4.25,
+        "ludicrous": 8.5,
+        "omega": 17.0,
+        "galactic": 34.0
+      },
+      "setupPresets": [
+        "basic",
+        "advanced",
+        "hulk",
+        "titan",
+        "universe",
+        "ludicrous"
+      ]
+    },
+    {
+      "key": "ui",
+      "file": "static/arcade/engine/core/mdc-core-ui.js",
+      "global": "MDCCore.UI",
+      "bytes": 5914,
+      "exports": [
+        "createDirtyHUD",
+        "createOverlays",
+        "createDualBanner",
+        "renderPodium"
+      ]
+    },
+    {
+      "key": "vector",
+      "file": "static/arcade/engine/core/mdc-core-vector.js",
+      "global": "MDCCore.Vector",
+      "bytes": 34292,
+      "exports": [
+        "getColorLUT",
+        "rgbaLUT",
+        "getGlowSprite",
+        "getContactShadowSprite",
+        "clearCaches",
+        "drawGlow",
+        "drawContactShadow",
+        "strokeBloom",
+        "shouldDetail",
+        "solveTwoBoneIK",
+        "SpineRig",
+        "RibbonTrail",
+        "BoltPool",
+        "WebGL2QuadBatch",
+        "createSpine",
+        "createRibbon",
+        "createBolts",
+        "createWebGL2Batch",
+        "drawProceduralMonster"
+      ]
+    },
+    {
+      "key": "beautify",
+      "file": "static/arcade/engine/core/mdc-core-beautify.js",
+      "global": "MDCCore.Beautify",
+      "bytes": 46618,
+      "exports": [
+        "PRESETS",
+        "LAND_LIST",
+        "BackdropLayer",
+        "JuiceDirector",
+        "registerPreset",
+        "clearCaches",
+        "create"
+      ],
+      "lands": [
+        "ocean-tactical",
+        "volcano-caldera",
+        "emerald-forest",
+        "frozen-glacier",
+        "desert-dunes",
+        "storm-peaks",
+        "obsidian-neon",
+        "mythic-ink",
+        "retro-16bit",
+        "toxic-swamp"
+      ]
+    },
+    {
+      "key": "controls",
+      "file": "static/arcade/engine/core/mdc-core-controls.js",
+      "global": "MDCCore.Controls",
+      "bytes": 49036,
+      "exports": [
+        "STYLES",
+        "POINTER_MODES",
+        "SEAT_PALETTE",
+        "DEFAULT_KEY_MAPS",
+        "formatKeyCode",
+        "loadKeyMaps",
+        "saveKeyMaps",
+        "create",
+        "createTurns"
+      ],
+      "styles": [
+        "arcade-deck",
+        "finger-tow",
+        "twin-stick",
+        "tactical-direct"
+      ],
+      "pointerModes": [
+        "auto",
+        "mouse-aim",
+        "cursor-follow",
+        "drag-steer",
+        "off"
+      ]
+    },
+    {
+      "key": "ai",
+      "file": "static/arcade/engine/core/mdc-core-ai.js",
+      "global": "MDCCore.AI",
+      "bytes": 12289,
+      "exports": [
+        "DIFFICULTIES",
+        "Steering",
+        "createFSM",
+        "createUtilityBrain"
+      ],
+      "difficulties": [
+        "rookie",
+        "veteran",
+        "apex"
+      ],
+      "steeringBehaviors": [
+        "seek",
+        "flee",
+        "arrive",
+        "pursue",
+        "evade",
+        "orbit",
+        "wander",
+        "avoidBounds",
+        "accumulateSeparation",
+        "leadIntercept",
+        "blendForce",
+        "integrateVelocity"
+      ]
+    },
+    {
+      "key": "lands",
+      "file": "static/arcade/engine/core/mdc-core-lands.js",
+      "global": "MDCCore.Lands",
+      "bytes": 45788,
+      "exports": [
+        "CONFIGS",
+        "WEATHER_MODS",
+        "PROP_TYPES",
+        "define",
+        "get",
+        "synthesize",
+        "create",
+        "clearCaches",
+        "MOVEMENT_PROFILES"
+      ]
+    },
+    {
+      "key": "weapons",
+      "file": "static/arcade/engine/core/mdc-core-weapons.js",
+      "global": "MDCCore.Weapons",
+      "bytes": 32766,
+      "exports": [
+        "PRESETS",
+        "define",
+        "get",
+        "synthesize",
+        "renderBarrel",
+        "createArsenal",
+        "clearCaches",
+        "MOVERS",
+        "registerMover"
+      ]
+    },
+    {
+      "key": "horde",
+      "file": "static/arcade/engine/core/mdc-core-horde.js",
+      "global": "MDCCore.Horde",
+      "bytes": 9030,
+      "exports": [
+        "create",
+        "pickWeighted"
+      ]
+    }
+  ],
+  "verification": {
+    "benchFile": "static/arcade/tests/mdc-core-bench.html",
+    "unitTestCount": 24,
+    "reverseLoadOrderVerified": true
+  }
+}

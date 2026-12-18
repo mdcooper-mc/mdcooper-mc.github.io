@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>MDC CORE // 10-LAND MYTHOS CREATURE ENGINE</title>
+  <script>
+    window.MDC_CORE_BOOT = {
+      modules: ['ns', 'types', 'math', 'particles', 'events', 'loop', 'viewport', 'audio', 'settings', 'ui', 'vector', 'beautify', 'controls'],
+      css: true,
+      localBase: '../engine/',
+      remoteBase: 'https://mdcooper-mc.github.io/arcade/engine/',
+      version: '2.1.1'
+    };
+  </script>
+  <script src="../engine/mdc-core-loader.js?v=2.1.1"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.1.1';document.head.appendChild(s);})()"></script>
+</head>
+<body>
+  <canvas id="gameCanvas" tabindex="0"></canvas>
+  <div id="crt-overlay" class="mdc-core-crt off"></div>
+
+  <!-- Live Performance & Biome Telemetry Pill (DirtyHUD, zero layout thrash) -->
+  <div class="mdc-core-hud-pill" style="left:10px;top:10px;border-color:var(--mdc-core-p1)">
+    <span class="mdc-core-badge" style="background:var(--mdc-core-p1)">MYTHOS</span>
+    <span id="hud-fps">60 FPS</span>
+    <span id="hud-bones" style="color:var(--mdc-core-emerald)">0 BONES</span>
+    <span id="hud-biome" style="color:var(--mdc-core-gold)">VOLCANO · SMAUG WYRM</span>
+  </div>
+
+  <div class="mdc-core-rim">
+    <button type="button" class="mdc-core-rim-btn" id="btn-pause" title="Presets, Lands, Creatures & Controls">☰</button>
+    <button type="button" class="mdc-core-rim-btn" id="btn-mute" title="Audio">🔊</button>
+    <button type="button" class="mdc-core-rim-btn" id="btn-shake" title="Toggle Screen Shake">〰</button>
+  </div>
+
+  <div id="banner-p2" class="mdc-core-banner"></div>
+  <div id="banner-p1" class="mdc-core-banner"></div>
+
+  <!-- Start Overlay -->
+  <div id="start-overlay" class="mdc-core-overlay">
+    <div class="mdc-core-card">
+      <div class="mdc-core-card-head">
+        <div class="mdc-core-kicker">10 UNIQUE LAND GUARDIANS · SMAUG DRAGON · ZERO SHADOWBLUR</div>
+        <div class="mdc-core-title">MYTHOS VECTOR // 10 WORLDS</div>
+        <div class="mdc-core-sub">Every one of the 10 animated lands has its own distinct native guardian — including a full-fledged scaled Smaug Wyrm with 5-fingered wings &amp; fire-breath in the Volcano Caldera. Choose WRAP or CONTAIN edges and scale up to 16 rigs.</div>
+      </div>
+      <div id="start-settings" class="mdc-core-settings-scroll"></div>
+      <div class="mdc-core-card-actions">
+        <button type="button" id="btn-play" class="mdc-core-btn-primary">LAUNCH SHOWCASE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="pause-overlay" class="mdc-core-overlay hidden">
+    <div class="mdc-core-card">
+      <div class="mdc-core-card-head">
+        <div class="mdc-core-kicker">LIVE SETUP PRESETS, CONTROLS &amp; CUSTOMISATIONS</div>
+        <div class="mdc-core-title">SETTINGS</div>
+      </div>
+      <div id="pause-settings" class="mdc-core-settings-scroll"></div>
+      <div class="mdc-core-card-actions">
+        <button type="button" id="btn-resume" class="mdc-core-btn-primary">RESUME</button>
+        <button type="button" id="btn-menu" class="mdc-core-btn-sec">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function bootShowcase() {
+      'use strict';
+      const { PLAYERS, Types, Math: M, Particles, Events, Loop, Viewport, Audio, Settings, UI, Vector, Beautify, Controls } = window.MDCCore;
+      const TWO_PI = M.TWO_PI;
+
+      const view = Viewport.create('#gameCanvas', {
+        worldScale: 1.0,
+        view: new Types.Dimensions(),
+        world: new Types.Dimensions(),
+        offset: new Types.Point()
+      });
+
+      const rng      = M.mulberry32(20261216);
+      const sfx      = Audio.create();
+      const sparks   = Particles.createSparks(2048);
+      const rings    = Particles.createRings(128);
+      const floats   = Particles.createFloats(32);
+      const bolts    = Vector.createBolts(360);
+      const bus      = Events.create(256, 32, new Types.GameEvent());
+      const hud      = UI.createDirtyHUD();
+      const banner   = UI.createDualBanner('banner-p1', 'banner-p2');
+      const overlays = UI.createOverlays({ start: 'start-overlay', pause: 'pause-overlay' }, view.canvas);
+
+      /* ======================================================================
+         10 UNIQUE AREA-NATIVE CREATURES (1 DISTINCT GUARDIAN PER LAND)
+         ====================================================================== */
+      const LAND_TO_SPECIES = Object.freeze({
+        'volcano-caldera': 'dragon',
+        'ocean-tactical':  'kraken',
+        'emerald-forest':  'sylvan',
+        'frozen-glacier':  'glacier',
+        'desert-dunes':    'scorpion',
+        'storm-peaks':     'thunderbird',
+        'obsidian-neon':   'voidray',
+        'mythic-ink':      'kitsune',
+        'retro-16bit':     'cyber',
+        'toxic-swamp':     'hydra'
+      });
+
+      const SPECIES_ORDER = Object.freeze([
+        'dragon', 'kraken', 'sylvan', 'glacier', 'scorpion',
+        'thunderbird', 'voidray', 'kitsune', 'cyber', 'hydra'
+      ]);
+
+      const SPECIES_OPTIONS = Object.freeze([
+        ['auto',        'AUTO (LAND)'],
+        ['dragon',      'SMAUG'],
+        ['kraken',      'KRAKEN'],
+        ['sylvan',      'SYLVAN'],
+        ['glacier',     'GLACIER'],
+        ['scorpion',    'SCORPION'],
+        ['thunderbird', 'THUNDER'],
+        ['voidray',     'VOIDRAY'],
+        ['kitsune',     'KITSUNE'],
+        ['cyber',       'MECHA'],
+        ['hydra',       'HYDRA']
+      ]);
+
+      const SPECIES_META = Object.freeze({
+        // 1. VOLCANO -> Full-Fledged LOTR Smaug-style Dragon (28 segs, scales, 5-finger wings, fire-breath)
+        dragon: {
+          name: 'SMAUG WYRM', short: 'SMAUG', land: 'volcano-caldera',
+          segs: 28, spacing: 9.4, torso: 9, branches: 0, bNodes: 0, boltStyle: 1,
+          baseCol: '#ef4444', trimCol: '#facc15', bellyCol: '#fb923c', darkCol: '#240706',
+          widthFn: (t) => t < 0.14 ? 9 + t * 44 : (t < 0.36 ? 15 + Math.sin((t - 0.14) * 14) * 7.5 : 21.5 * Math.pow(1 - (t - 0.36) / 0.68, 0.85))
+        },
+        // 2. OCEAN -> Abyssal Kraken (bulbous mantle, 8x12=96-node suction tentacles)
+        kraken: {
+          name: 'ABYSSAL KRAKEN', short: 'KRAKEN', land: 'ocean-tactical',
+          segs: 16, spacing: 10.2, torso: 5, branches: 8, bNodes: 12, boltStyle: 3,
+          baseCol: '#38bdf8', trimCol: '#7dd3fc', bellyCol: '#0ea5e9', darkCol: '#061a30',
+          widthFn: (t) => t < 0.34 ? 14 + Math.sin(t * Math.PI * 2.9) * 10 : 14 * (1 - (t - 0.34) * 1.15)
+        },
+        // 3. FOREST -> Sylvan Stagwyrm (branching crystal antlers, leaf mane, 4 IK legs, 5 vine tails)
+        sylvan: {
+          name: 'SYLVAN STAGWYRM', short: 'SYLVAN', land: 'emerald-forest',
+          segs: 20, spacing: 9.8, torso: 7, branches: 5, bNodes: 9, boltStyle: 2,
+          baseCol: '#34d399', trimCol: '#fde047', bellyCol: '#a3e635', darkCol: '#072415',
+          widthFn: (t) => t < 0.22 ? 10 + t * 38 : 18.2 * (1 - (t - 0.22) * 0.90)
+        },
+        // 4. GLACIER -> Frost Leviathan (faceted diamond ice-prism wings, icicle crest, frost shards)
+        glacier: {
+          name: 'FROST LEVIATHAN', short: 'LEVIATHAN', land: 'frozen-glacier',
+          segs: 22, spacing: 10.0, torso: 6, branches: 0, bNodes: 0, boltStyle: 3,
+          baseCol: '#a5f3fc', trimCol: '#38bdf8', bellyCol: '#e0f2fe', darkCol: '#081e38',
+          widthFn: (t) => t < 0.24 ? 11 + t * 44 : 21.5 * (1 - (t - 0.24) * 0.92)
+        },
+        // 5. DESERT -> Dune Scorpion (plated chitin, 6 IK arachnid legs, 2 IK pincers, venom stinger)
+        scorpion: {
+          name: 'DUNE SCORPION', short: 'SCORPION', land: 'desert-dunes',
+          segs: 22, spacing: 9.0, torso: 9, branches: 0, bNodes: 0, boltStyle: 0,
+          baseCol: '#fbbf24', trimCol: '#f97316', bellyCol: '#fef08a', darkCol: '#291505',
+          widthFn: (t) => t < 0.42 ? 14 + Math.sin(t * Math.PI * 2.35) * 9 : 10.5 * (1 - (t - 0.42) * 0.65)
+        },
+        // 6. STORM -> Storm Phoenix (36 curved feathers, crackling wingtip lightning, 7 plumes)
+        thunderbird: {
+          name: 'STORM PHOENIX', short: 'THUNDER', land: 'storm-peaks',
+          segs: 20, spacing: 9.8, torso: 5, branches: 7, bNodes: 8, boltStyle: 1,
+          baseCol: '#93c5fd', trimCol: '#fef08a', bellyCol: '#c084fc', darkCol: '#11162c',
+          widthFn: (t) => t < 0.22 ? 11 + t * 34 : 18.0 * (1 - (t - 0.22) * 0.92)
+        },
+        // 7. SPACE -> Cosmic Voidray (translucent manta bell, 3 ringed planets, 7 constellation tails)
+        voidray: {
+          name: 'COSMIC VOIDRAY', short: 'VOIDRAY', land: 'obsidian-neon',
+          segs: 16, spacing: 10.4, torso: 6, branches: 7, bNodes: 11, boltStyle: 0,
+          baseCol: '#00f0ff', trimCol: '#ff2e93', bellyCol: '#c084fc', darkCol: '#090e26',
+          widthFn: (t) => t < 0.36 ? 15 + Math.sin(t * Math.PI * 2.7) * 14 : 13 * (1 - (t - 0.36) * 1.1)
+        },
+        // 8. SANCTUM -> Nine-Tailed Kitsune (fox mask, 9x10=90-node flame tails, 5 spirit beads)
+        kitsune: {
+          name: '9-TAILED KITSUNE', short: 'KITSUNE', land: 'mythic-ink',
+          segs: 18, spacing: 9.6, torso: 6, branches: 9, bNodes: 10, boltStyle: 0,
+          baseCol: '#fb7185', trimCol: '#facc15', bellyCol: '#38bdf8', darkCol: '#240b1d',
+          widthFn: (t) => t < 0.22 ? 10 + t * 38 : 18.0 * (1 - (t - 0.22) * 0.88)
+        },
+        // 9. CYBER -> Mecha Mantis (wireframe exo-chassis, twin IK energy scythes, 6 mech legs)
+        cyber: {
+          name: 'MECHA MANTIS', short: 'MECHA', land: 'retro-16bit',
+          segs: 20, spacing: 9.5, torso: 8, branches: 0, bNodes: 0, boltStyle: 1,
+          baseCol: '#39ff14', trimCol: '#ff2e93', bellyCol: '#00f0ff', darkCol: '#130b24',
+          widthFn: (t) => t < 0.35 ? 11 + (t < 0.18 ? t * 40 : 7.2) : 16.5 * (1 - (t - 0.35) * 0.85)
+        },
+        // 10. SWAMP -> Venom Hydra (3 independently weaving articulated serpent necks & snapping heads!)
+        hydra: {
+          name: 'VENOM HYDRA', short: 'HYDRA', land: 'toxic-swamp',
+          segs: 22, spacing: 9.8, torso: 7, branches: 2, bNodes: 9, boltStyle: 0,
+          baseCol: '#84cc16', trimCol: '#a855f7', bellyCol: '#bef264', darkCol: '#0e1f0c',
+          widthFn: (t) => t < 0.32 ? 13 + Math.sin(t * Math.PI * 3.0) * 8 : 19.5 * (1 - (t - 0.32) * 0.92)
+        }
+      });
+
+      /* ======================================================================
+         STANDARDISED v2.1.1 SETTINGS (6 SETUP PRESETS + CONTROLS + CUSTOMISATIONS)
+         ====================================================================== */
+      const settings = Settings.create({
+        storageKey: 'vector_apex_v19',
+        presets: true,
+        defaultPreset: 'titan', // Boots straight into Volcano Caldera + Smaug Wyrm!
+        presetOverrides: {
+          titan: { badge: '8 BOTS · VOLCANO', values: { arenaSize: 'large', land: 'volcano-caldera', bots: 4 } }
+        },
+        schema: [
+          // Controls & Players (always visible outside Customisations)
+          Settings.Presets.players({ min: 1, max: 4, default: 2 }),
+          Settings.Presets.controls({
+            options: [['auto', 'AUTO'], ['arcade-deck', 'STICK'], ['finger-tow', 'TOW'], ['twin-stick', 'TWIN']],
+            autoValue: 'arcade-deck'
+          }),
+          Settings.Presets.touchUI({ default: 'auto' }),
+          Settings.Presets.spacing({ default: 'auto' }),
+          Settings.Presets.pointerMode({ default: 'auto' }),
+          Settings.Presets.fatFingers({ default: false }),
+          Settings.Presets.keybinds(),
+
+          // Customisations — Match & AI
+          Settings.Presets.bots({ label: 'AI SWARM BOTS (UP TO 12)', default: 'auto' }),
+          Settings.Presets.speed({ default: 'auto' }),
+          {
+            key: 'speciesP1', type: 'seg', label: 'P1 CREATURE (AUTO = NATIVE TO LAND)',
+            options: SPECIES_OPTIONS,
+            gridCols: 4,
+            default: 'auto',
+            section: 'custom', group: 'Match & AI', scopes: ['start', 'pause']
+          },
+
+          // Customisations — World & Visuals
+          Settings.Presets.arenaSize({ default: 'auto' }),
+          Settings.Presets.edgeWrap({ default: 'auto' }),
+          Settings.Presets.land({ lands: Beautify.LAND_LIST, default: 'auto' }),
+          Settings.Presets.juice({ default: 'auto' }),
+          Settings.Presets.crt({ default: false }),
+
+          // Customisations — Audio & Feedback
+          Settings.Presets.audio({ default: true }),
+          Settings.Presets.haptics({ default: true }),
+          Settings.Presets.screenShake({ default: true })
+        ]
+      });
+      settings.mountScope('#start-settings', 'start');
+      settings.mountScope('#pause-settings', 'pause');
+
+      const beautify = Beautify.create({
+        preset: settings.resolve('land'),
+        intensity: settings.resolve('juice'),
+        crt: settings.get('crt'),
+        size: view.view
+      });
+
+      let arena = Settings.getArenaMetrics(settings.resolve('arenaSize'), 64);
+      const screenScratch = new Types.Point();
+      view.setWorldScale(arena.scale);
+      view.onResize((vp) => beautify.resize(vp.view));
+
+      const MAX_CREATURES = 16; // Up to 4 Humans + 12 AI Bots = 16 full rigs!
+      const MAX_BRANCHES  = 9;
+      const MAX_BNODES    = 12;
+
+      const creatures = Array.from({ length: MAX_CREATURES }, (_, id) => {
+        const spKey = SPECIES_ORDER[id % SPECIES_ORDER.length];
+        const meta = SPECIES_META[spKey];
+        const spine = Vector.createSpine({
+          count: meta.segs, spacing: meta.spacing, torsoCount: meta.torso,
+          maxTorsoBend: 0.22, maxTailBend: 0.50, waveAmp: 0.16, waveFreq: 0.46,
+          widthProfile: meta.widthFn
+        });
+        return {
+          id, species: spKey, meta, isBot: id >= 4, seatIdx: id % 4,
+          headPos: new Types.Point(320, 240),
+          vel: new Types.Vec2(0, 0),
+          angle: id * 1.1, aimAngle: id * 1.1,
+          gaitPhase: id * 1.37, wingPhase: id * 0.91,
+          biteTimer: 0, surgeTimer: 0, fireBreathTimer: 0, fireCd: 0, surgeCd: 0,
+          scale: id < 4 ? 1.0 : 0.78,
+          spine,
+          bx: new Float32Array(MAX_BRANCHES * MAX_BNODES),
+          by: new Float32Array(MAX_BRANCHES * MAX_BNODES),
+          trailL: Vector.createRibbon(20),
+          trailR: Vector.createRibbon(20),
+          accentHex: meta.baseCol, trimHex: meta.trimCol, bellyHex: meta.bellyCol, darkHex: meta.darkCol,
+          accentLUT: Vector.getColorLUT(meta.baseCol, 32),
+          trimLUT: Vector.getColorLUT(meta.trimCol, 32),
+          bellyLUT: Vector.getColorLUT(meta.bellyCol, 32)
+        };
+      });
+
+      function resolveP1Species() {
+        const raw = settings.get('speciesP1');
+        if (raw && raw !== 'auto' && SPECIES_META[raw]) return raw;
+        return LAND_TO_SPECIES[settings.resolve('land')] || 'dragon';
+      }
+
+      function configureCreatureSpecies(cr, spKey, useNativeColors) {
+        const meta = SPECIES_META[spKey] || SPECIES_META.dragon;
+        cr.species = spKey;
+        cr.meta = meta;
+        cr.spine = Vector.createSpine({
+          count: meta.segs, spacing: meta.spacing, torsoCount: meta.torso,
+          maxTorsoBend: spKey === 'scorpion' || spKey === 'cyber' ? 0.17 : 0.22,
+          maxTailBend: spKey === 'dragon' ? 0.46 : 0.52,
+          waveAmp: spKey === 'dragon' ? 0.14 : 0.17,
+          waveFreq: 0.45,
+          widthProfile: meta.widthFn
+        });
+        // Preserve authentic native species colours for P1 & solo/Smaug; tint P2–P4 seat trim for multiplayer clarity
+        const useSeatTint = !useNativeColors && cr.id < 4 && cr.id > 0;
+        cr.accentHex = useSeatTint ? PLAYERS[cr.seatIdx].colour : meta.baseCol;
+        cr.trimHex   = meta.trimCol;
+        cr.bellyHex  = meta.bellyCol;
+        cr.darkHex   = meta.darkCol;
+        cr.accentLUT = Vector.getColorLUT(cr.accentHex, 32);
+        cr.trimLUT   = Vector.getColorLUT(cr.trimHex, 32);
+        cr.bellyLUT  = Vector.getColorLUT(cr.bellyHex, 32);
+        cr.spine.reset(cr.headPos, cr.angle);
+        resetBranches(cr);
+        cr.trailL.clear();
+        cr.trailR.clear();
+      }
+
+      function resetBranches(cr) {
+        const bCount = cr.meta.branches;
+        const nNodes = cr.meta.bNodes;
+        if (bCount === 0) return;
+        const isHydra = cr.species === 'hydra';
+        const anchorIdx = cr.species === 'kraken' ? 2 : (isHydra ? 4 : cr.spine.count - 5);
+        const ax = cr.spine.x[anchorIdx], ay = cr.spine.y[anchorIdx];
+        const ca = cr.spine.cos[anchorIdx], sa = cr.spine.sin[anchorIdx];
+        const dir = isHydra ? 1 : -1;
+        for (let b = 0; b < bCount; b++) {
+          const base = b * MAX_BNODES;
+          for (let k = 0; k < nNodes; k++) {
+            cr.bx[base + k] = ax + dir * ca * k * 9 * cr.scale;
+            cr.by[base + k] = ay + dir * sa * k * 9 * cr.scale;
+          }
+        }
+      }
+
+      // Shift entire rig & branches cleanly on toroidal wrap so nothing stretches across screen
+      function shiftRig(cr, dx, dy) {
+        const sp = cr.spine;
+        for (let i = 0; i < sp.count; i++) {
+          sp.x[i] += dx; sp.y[i] += dy;
+          sp.leftX[i] += dx; sp.leftY[i] += dy;
+          sp.rightX[i] += dx; sp.rightY[i] += dy;
+        }
+        sp.bounds.x += dx; sp.bounds.y += dy;
+        const bTotal = cr.meta.branches * MAX_BNODES;
+        for (let i = 0; i < bTotal; i++) {
+          cr.bx[i] += dx; cr.by[i] += dy;
+        }
+      }
+
+      function resetAllPositions() {
+        const w = view.world.width, h = view.world.height;
+        const cx = w * 0.5, cy = h * 0.5;
+        const radX = w * 0.30, radY = h * 0.26;
+        for (let i = 0; i < MAX_CREATURES; i++) {
+          const cr = creatures[i];
+          const a = (i / Math.max(4, activeCreatureCount())) * TWO_PI;
+          cr.headPos.set(cx + M.fastCos(a) * radX * (i < 4 ? 0.65 : 0.95), cy + M.fastSin(a) * radY * (i < 4 ? 0.65 : 0.95));
+          cr.angle = a + Math.PI * 0.5;
+          cr.aimAngle = cr.angle;
+          cr.spine.reset(cr.headPos, cr.angle);
+          resetBranches(cr);
+          cr.trailL.clear();
+          cr.trailR.clear();
+        }
+      }
+
+      function activeCreatureCount() {
+        return Math.min(MAX_CREATURES, settings.get('players') + Number(settings.resolve('bots')));
+      }
+
+      function syncRoster() {
+        const humans = settings.get('players');
+        const p1Sp = resolveP1Species();
+        const others = SPECIES_ORDER.filter((s) => s !== p1Sp);
+        const lineup = [p1Sp].concat(others);
+        for (let i = 0; i < MAX_CREATURES; i++) {
+          const cr = creatures[i];
+          cr.isBot = i >= humans;
+          cr.seatIdx = i % 4;
+          cr.scale = (i < humans ? 1.05 : 0.78) * arena.entityScale;
+          configureCreatureSpecies(cr, lineup[i % lineup.length], i === 0 || i >= humans);
+        }
+        controls.setPlayers(humans);
+        const edgeLbl = settings.resolve('edgeWrap') === 'contain' ? 'WALLS' : 'WRAP';
+        hud.setText('hud-biome', `${beautify.profile.label} · ${SPECIES_META[p1Sp].short} · ${edgeLbl}`);
+      }
+
+      // Pre-allocated scratch objects (0 GC in update/render)
+      const boltVel    = new Types.Vec2();
+      const scratchEvt = new Types.GameEvent();
+      const ptA        = new Types.Point();
+      const ptB        = new Types.Point();
+      const ptC        = new Types.Point();
+      const wingRoot   = new Types.Point();
+      const wingTip    = new Types.Point();
+      const ikA        = { joint: new Types.Point(), end: new Types.Point() };
+      const ikWing     = { joint: new Types.Point(), end: new Types.Point() };
+      const wingRibX   = new Float32Array(6);
+      const wingRibY   = new Float32Array(6);
+      const novaRing   = new Types.RingSpec('#facc15', 340, 0.52, 14);
+      const auraSparks = new Types.SparkSpec('#fb923c', 2.8, 0.45, 220, 16);
+
+      let _curSpine = creatures[0].spine;
+      const traceCurSilhouette = (c) => _curSpine.traceSilhouette(c);
+      const traceCurSpineLine  = (c) => _curSpine.traceSpineLine(c);
+      const traceIKLimb        = (c) => {
+        c.moveTo(ptA.x, ptA.y);
+        c.lineTo(ikA.joint.x, ikA.joint.y);
+        c.lineTo(ikA.end.x, ikA.end.y);
+      };
+
+      const controls = Controls.create({
+        viewport: view,
+        players: settings.get('players'),
+        style: settings.resolve('controlStyle'),
+        touchUI: settings.resolve('touchUI'),
+        spacing: settings.resolve('spacing'),
+        pointerMode: settings.resolve('pointerMode'),
+        fatFingers: settings.get('fatFingers'),
+        active: false,
+        deadzoneRadius: 18,
+        getEntityPos: (pIdx) => creatures[pIdx].headPos,
+        buttons: [
+          { bit: 1, label: 'BLAST' },
+          { bit: 2, label: 'SURGE' }
+        ]
+      });
+
+      resetAllPositions();
+      syncRoster();
+
+      let playing = false;
+      let totalBonesRendered = 0;
+
+      const loop = Loop.create({
+        fixedHz: 60,
+        onFps(fps, q, avgMs) {
+          hud.setText('hud-fps', `${fps} FPS (${avgMs.toFixed(1)}ms) · Q${Math.round(q * 100)}%`);
+          hud.setText('hud-bones', `${activeCreatureCount()} RIGS · ${totalBonesRendered} BONES`);
+        },
+        onUpdate: update,
+        onRender: render,
+        onFlushHUD: () => hud.flush()
+      });
+
+      beautify.attach({ bus, audio: sfx, loop, sparks, rings, floats, viewport: view, eventTypes: Events.Types });
+      sfx.setEnabled(settings.get('audio'));
+      sfx.setHaptics(settings.get('haptics'));
+
+      function applyArenaSize() {
+        arena = Settings.getArenaMetrics(settings.resolve('arenaSize'), 64);
+        view.setWorldScale(arena.scale);
+        syncRoster();
+        resetAllPositions();
+      }
+
+      settings.subscribe('arenaSize', () => applyArenaSize());
+      settings.subscribe('edgeWrap', (mode) => {
+        syncRoster();
+        if (playing) banner.show(`AREA EDGES: ${mode === 'contain' ? 'CONTAIN WALLS' : 'WRAP AROUND'}`, beautify.profile.accent, 1300, settings.get('players') >= 2);
+      });
+      settings.subscribe('setupPreset', (pid) => {
+        beautify.setPreset(settings.resolve('land'), view.view);
+        beautify.setIntensity(settings.resolve('juice'));
+        applyArenaSize();
+        if (playing) banner.show(`PRESET: ${pid.toUpperCase()} · ${SPECIES_META[resolveP1Species()].name}`, settings.getPreset().accent, 1500, settings.get('players') >= 2);
+      });
+      settings.subscribe('players', () => syncRoster());
+      settings.subscribe('bots', () => syncRoster());
+      settings.subscribe('speciesP1', () => syncRoster());
+      settings.subscribe('controlStyle', (st) => controls.setStyle(st));
+      settings.subscribe('touchUI', (m) => controls.setTouchUI(m));
+      settings.subscribe('spacing', (sp) => controls.setSpacing(sp));
+      controls.mountKeyBinder(settings.getSlots('keybinds'));
+      settings.subscribe('pointerMode', (pm) => controls.setPointerMode(pm));
+      settings.subscribe('fatFingers', (on) => {
+        controls.setFatFingers(on);
+        if (playing) banner.show(`FAT FINGERS: ${on ? 'ON (2× GAP)' : 'OFF'}`, '#39ff14', 1300, settings.get('players') >= 2);
+      });
+      settings.subscribe('land', (name) => {
+        beautify.setPreset(name, view.view);
+        syncRoster();
+        if (playing) banner.show(`${beautify.profile.label} · ${SPECIES_META[resolveP1Species()].name}`, beautify.profile.accent, 1500, settings.get('players') >= 2);
+      });
+      settings.subscribe('juice', (v) => beautify.setIntensity(v));
+      settings.subscribe('crt', (on) => beautify.setCRT(on));
+      settings.subscribe('audio', (on) => {
+        sfx.setEnabled(on);
+        document.getElementById('btn-mute').textContent = on ? '🔊' : '🔇';
+      });
+      settings.subscribe('haptics', (on) => sfx.setHaptics(on));
+
+      document.getElementById('btn-play').addEventListener('click', () => {
+        playing = true;
+        overlays.hideAll();
+        controls.setActive(true);
+        loop.resume();
+        const sp = SPECIES_META[resolveP1Species()];
+        banner.show(`${beautify.profile.label} · ${sp.name}`, beautify.profile.accent, 1700, settings.get('players') >= 2);
+      });
+      document.getElementById('btn-pause').addEventListener('click', () => {
+        if (!playing) return;
+        loop.pause();
+        controls.setActive(false);
+        overlays.show('pause');
+      });
+      document.getElementById('btn-resume').addEventListener('click', () => {
+        overlays.hideAll();
+        controls.setActive(true);
+        loop.resume();
+      });
+      document.getElementById('btn-menu').addEventListener('click', () => {
+        playing = false;
+        controls.setActive(false);
+        overlays.show('start');
+        loop.resume();
+      });
+      document.getElementById('btn-mute').addEventListener('click', () => settings.toggle('audio'));
+      const syncShakeBtn = (on) => {
+        loop.setShakeEnabled(on);
+        const sb = document.getElementById('btn-shake');
+        if (sb) { sb.classList.toggle('off', !on); sb.title = on ? 'Screen Shake: ON' : 'Screen Shake: OFF'; }
+      };
+      syncShakeBtn(settings.get('screenShake'));
+      settings.subscribe('screenShake', (on) => {
+        syncShakeBtn(on);
+        if (typeof banner !== 'undefined') banner.show(`SCREEN SHAKE: ${on ? 'ON' : 'OFF'}`, on ? '#00f0ff' : '#94a3b8', 1100, settings.get('players') >= 2);
+      });
+      document.getElementById('btn-shake').addEventListener('click', () => settings.toggle('screenShake'));
+
+      /* ======================================================================
+         KINEMATICS: MULTI-NODE BRANCHES (TENTACLES, 9 TAILS, VINES, HYDRA NECKS)
+         ====================================================================== */
+      function updateBranches(cr, time) {
+        const bCount = cr.meta.branches;
+        const nNodes = cr.meta.bNodes;
+        if (bCount === 0) return 0;
+
+        const sp = cr.spine;
+        const bx = cr.bx, by = cr.by;
+        const sc = cr.scale;
+
+        // Special forward-reaching multi-head necks for VENOM HYDRA!
+        if (cr.species === 'hydra') {
+          const shIdx = 4;
+          const ax = sp.x[shIdx], ay = sp.y[shIdx];
+          const ca = sp.cos[shIdx], sa = sp.sin[shIdx];
+          const segLen = 9.2 * sc;
+          for (let b = 0; b < 2; b++) {
+            const side = b === 0 ? -1 : 1;
+            const off = b * MAX_BNODES;
+            let px = ax - sa * side * 12 * sc;
+            let py = ay + ca * side * 12 * sc;
+            bx[off] = px; by[off] = py;
+            const sway = time * 4.2 + b * 2.4 + cr.id;
+            for (let k = 1; k < nNodes; k++) {
+              const frac = k / (nNodes - 1);
+              // Curve outward from shoulders then hook forward toward prey
+              const curveAng = sp.ang[shIdx] + side * (0.68 * (1 - frac * 0.72)) + M.fastSin(sway - k * 0.42) * 0.24;
+              px += M.fastCos(curveAng) * segLen;
+              py += M.fastSin(curveAng) * segLen;
+              bx[off + k] = px;
+              by[off + k] = py;
+            }
+          }
+          return bCount * nNodes;
+        }
+
+        // Trailing articulated branches (Kraken 8 tentacles, Kitsune 9 tails, Voidray 7 filaments, Phoenix 7 plumes, Sylvan 5 vines)
+        const isKraken = cr.species === 'kraken';
+        const isVoid = cr.species === 'voidray';
+        const anchorIdx = isKraken ? 2 : (isVoid ? 4 : sp.count - 5);
+        const ax = sp.x[anchorIdx], ay = sp.y[anchorIdx];
+        const baseAng = sp.ang[anchorIdx] + Math.PI;
+        const spread = isKraken ? 1.9 : (cr.species === 'kitsune' ? 1.65 : (isVoid ? 1.45 : 1.15));
+        const segLen = (isKraken ? 11.2 : (isVoid ? 12.0 : 9.8)) * sc;
+
+        for (let b = 0; b < bCount; b++) {
+          const frac = bCount > 1 ? (b / (bCount - 1)) * 2 - 1 : 0;
+          const fanAng = baseAng + frac * spread * 0.5;
+          const off = b * MAX_BNODES;
+          const lateral = frac * sp.rad[anchorIdx] * 0.72 * sc;
+
+          let px = ax - sp.sin[anchorIdx] * lateral;
+          let py = ay + sp.cos[anchorIdx] * lateral;
+          bx[off] = px; by[off] = py;
+
+          const wavePhase = time * (isKraken ? 5.6 : 4.2) + b * 0.78 + cr.id * 1.1;
+          for (let k = 1; k < nNodes; k++) {
+            const idx = off + k;
+            const curAng = Math.atan2(by[idx] - py, bx[idx] - px);
+            const targetAng = fanAng + M.fastSin(wavePhase - k * 0.46) * (0.28 + k * 0.045);
+            const blend = M.lerpAngle(curAng, targetAng, isKraken ? 0.28 : 0.34);
+            px += M.fastCos(blend) * segLen;
+            py += M.fastSin(blend) * segLen;
+            bx[idx] = px; by[idx] = py;
+          }
+        }
+        return bCount * nNodes;
+      }
+
+      /* ======================================================================
+         MAIN SIMULATION TICK (60 Hz FIXED)
+         ====================================================================== */
+      function update(rawDt) {
+        const dt = rawDt * Number(settings.resolve('speed'));
+        if (playing) controls.sample();
+
+        const w = view.world.width, h = view.world.height;
+        const ss = arena.speedScale, es = arena.entityScale;
+        const humans = settings.get('players');
+        const total = activeCreatureCount();
+        const style = settings.resolve('controlStyle');
+        const edgeMode = settings.resolve('edgeWrap'); // 'wrap' | 'contain'
+        const wrapBounds = edgeMode === 'wrap' ? view.world : null;
+        const tNow = loop.time;
+        let boneSum = 0;
+
+        for (let i = 0; i < total; i++) {
+          const cr = creatures[i];
+          if (cr.fireCd > 0) cr.fireCd -= dt;
+          if (cr.surgeCd > 0) cr.surgeCd -= dt;
+          if (cr.biteTimer > 0) cr.biteTimer = Math.max(0, cr.biteTimer - dt);
+          if (cr.surgeTimer > 0) cr.surgeTimer = Math.max(0, cr.surgeTimer - dt);
+          if (cr.fireBreathTimer > 0) cr.fireBreathTimer = Math.max(0, cr.fireBreathTimer - dt);
+
+          let mx = 0, my = 0, fire = false, surge = false;
+          const isHuman = playing && i < humans;
+
+          if (isHuman) {
+            const inp = controls.get(i);
+            mx = inp.move.x; my = inp.move.y;
+            if (inp.aimActive && (inp.aim.x !== 0 || inp.aim.y !== 0)) {
+              cr.aimAngle = Math.atan2(inp.aim.y, inp.aim.x);
+            }
+            fire = (inp.actions & 1) !== 0;
+            surge = (inp.pressed & 2) !== 0;
+          }
+
+          if (!isHuman || (mx === 0 && my === 0 && style === 'finger-tow' && !controls.get(i).hasTarget)) {
+            const freqA = 0.54 + (i % 3) * 0.13;
+            const freqB = 0.84 + (i % 4) * 0.16;
+            const phase = i * 1.41;
+            const rx = edgeMode === 'contain' ? w * 0.34 : w * 0.42;
+            const ry = edgeMode === 'contain' ? h * 0.30 : h * 0.38;
+            const tx = w * 0.5 + M.fastCos(tNow * freqA + phase) * rx;
+            const ty = h * 0.5 + M.fastSin(tNow * freqB + phase * 1.3) * ry;
+            const desired = Math.atan2(ty - cr.headPos.y, tx - cr.headPos.x);
+            cr.angle = M.lerpAngle(cr.angle, desired, Math.min(1, dt * 4.6));
+            if (style !== 'twin-stick' || !isHuman) cr.aimAngle = cr.angle;
+            const cruise = (isHuman ? 96 : (170 + (i % 3) * 24)) * ss;
+            cr.headPos.x += M.fastCos(cr.angle) * cruise * dt;
+            cr.headPos.y += M.fastSin(cr.angle) * cruise * dt;
+            cr.gaitPhase += dt * (isHuman ? 4.8 : 7.0);
+            cr.wingPhase += dt * (isHuman ? 5.0 : 7.2);
+            if (playing && !isHuman && cr.fireCd <= 0 && rng() < 0.014) fire = true;
+          } else if (mx !== 0 || my !== 0) {
+            const desired = Math.atan2(my, mx);
+            cr.angle = M.lerpAngle(cr.angle, desired, Math.min(1, dt * 8.5));
+            if (!inp.aimActive) cr.aimAngle = cr.angle;
+            const boost = cr.surgeTimer > 0 ? 1.85 : 1.0;
+            const spd = (115 + Math.hypot(mx, my) * 195) * boost * ss;
+            cr.headPos.x += M.fastCos(cr.angle) * spd * dt;
+            cr.headPos.y += M.fastSin(cr.angle) * spd * dt;
+            cr.gaitPhase += dt * (8.4 * boost);
+            cr.wingPhase += dt * (8.4 * boost);
+          }
+
+          // Enforce chosen Area Edges setting: WRAP AROUND vs CONTAIN WALLS
+          const prevX = cr.headPos.x, prevY = cr.headPos.y;
+          const hit = M.applyBounds(cr.headPos, cr.vel, view.world, edgeMode, 24 * cr.scale);
+          if (hit !== 0 && edgeMode === 'wrap') {
+            shiftRig(cr, cr.headPos.x - prevX, cr.headPos.y - prevY);
+          }
+
+          cr.spine.update(cr.headPos, cr.angle, cr.gaitPhase, cr.scale);
+          boneSum += cr.spine.count;
+          boneSum += updateBranches(cr, tNow);
+
+          cr.spine.getAnchor(4,  1.25 * cr.scale, ptA); cr.trailL.push(ptA);
+          cr.spine.getAnchor(4, -1.25 * cr.scale, ptB); cr.trailR.push(ptB);
+
+          // Bone telemetry per species anatomy
+          if (cr.species === 'dragon') boneSum += 36;
+          else if (cr.species === 'thunderbird') boneSum += 46;
+          else if (cr.species === 'scorpion' || cr.species === 'cyber') boneSum += 24;
+          else if (cr.species === 'glacier' || cr.species === 'sylvan') boneSum += 20;
+          else boneSum += 14;
+
+          if (surge && cr.surgeCd <= 0) {
+            cr.surgeCd = 0.85;
+            cr.surgeTimer = 0.44;
+            cr.biteTimer = 0.40;
+            if (cr.species === 'dragon') cr.fireBreathTimer = 0.65;
+            boltVel.set(M.fastCos(cr.angle) * 320 * ss, M.fastSin(cr.angle) * 320 * ss);
+            novaRing.colour = cr.accentHex; novaRing.expandSpeed = 340 * ss; novaRing.startRadius = 14 * es;
+            rings.spawn(cr.headPos, novaRing);
+            auraSparks.colour = cr.trimHex; auraSparks.radius = 2.8 * es; auraSparks.speed = 220 * ss;
+            sparks.burst(cr.headPos, auraSparks, rng);
+            bus.emit(scratchEvt.set(Events.Types.DASH, cr.headPos, boltVel, 1.5, cr.seatIdx));
+          }
+
+          if (fire && cr.fireCd <= 0) {
+            cr.fireCd = isHuman ? 0.24 : 0.78;
+            cr.biteTimer = 0.34;
+            if (cr.species === 'dragon') {
+              cr.fireBreathTimer = 0.42;
+              // Emit ember torrent sparks right from Smaug's roaring jaws!
+              const jawX = cr.headPos.x + M.fastCos(cr.angle) * 28 * cr.scale;
+              const jawY = cr.headPos.y + M.fastSin(cr.angle) * 28 * cr.scale;
+              for (let f = 0; f < 6; f++) {
+                const spreadA = cr.aimAngle + (rng() - 0.5) * 0.42;
+                const fSpd = (260 + rng() * 210) * ss;
+                ptA.set(jawX, jawY);
+                boltVel.set(M.fastCos(spreadA) * fSpd, M.fastSin(spreadA) * fSpd);
+                auraSparks.colour = f % 2 === 0 ? '#facc15' : '#fb923c';
+                auraSparks.radius = (3.2 + rng() * 2.4) * es;
+                auraSparks.life = 0.36;
+                sparks.spawn(ptA, boltVel, auraSparks);
+              }
+            }
+            const fan = cr.species === 'thunderbird' ? 5 : 3;
+            const half = (fan - 1) * 0.5;
+            for (let k = 0; k < fan; k++) {
+              const off = k - half;
+              const a = cr.aimAngle + off * 0.16;
+              const spd = (340 + (cr.species === 'dragon' ? 60 : 0)) * ss;
+              boltVel.set(M.fastCos(a) * spd, M.fastSin(a) * spd);
+              bolts.spawn(cr.headPos, boltVel, {
+                size: 6.5 * cr.scale, life: 1.05, style: cr.meta.boltStyle,
+                spin: cr.species === 'thunderbird' ? 11 : 6,
+                curve: off * (cr.species === 'kitsune' || cr.species === 'voidray' ? 1.35 : 0.55),
+                colour: k % 2 === 0 ? cr.accentHex : cr.trimHex
+              });
+            }
+            if (isHuman) {
+              boltVel.set(M.fastCos(cr.aimAngle), M.fastSin(cr.aimAngle));
+              bus.emit(scratchEvt.set(Events.Types.SHOOT, cr.headPos, boltVel, 2, cr.seatIdx));
+            }
+          }
+        }
+
+        totalBonesRendered = boneSum;
+        beautify.update(dt);
+        bolts.update(dt, wrapBounds);
+        sparks.update(dt, 0.08, wrapBounds);
+        rings.update(dt);
+        floats.update(dt);
+        bus.flush();
+      }
+
+      /* ======================================================================
+         1. FULL-FLEDGED LOTR SMAUG-STYLE ANCIENT DRAGON RENDERER
+            - Overlapping 3-row metallic diamond scales + glowing ember belly seams
+            - Massive 5-fingered bat wings (2-bone IK + thumb claw + veined membranes)
+            - 4 articulated 2-bone IK clawed legs (3 talons each)
+            - Dorsal ridge spikes + barbed spade tail
+            - Full armored Smaug head (ringed horns, cheek spikes, fangs, fire-breath!)
+         ====================================================================== */
+      function drawSmaugWings(ctx, cr, q) {
+        const sp = cr.spine;
+        const sc = cr.scale;
+        const flap = M.fastSin(cr.wingPhase);
+        const flare = cr.surgeTimer > 0 || cr.fireBreathTimer > 0 ? 1.24 : 1.0;
+        const memFill = Vector.rgbaLUT(cr.accentLUT, 0.30);
+        const veinCol = Vector.rgbaLUT(cr.bellyLUT, 0.42);
+        const boneCol = cr.trimHex;
+
+        for (let side = -1; side <= 1; side += 2) {
+          sp.getAnchor(6, side * 0.72 * sc, wingRoot);
+          const ca = sp.cos[6], sa = sp.sin[6];
+          const nx = -sa * side, ny = ca * side;
+
+          // Huge swept dragon wingspan
+          const span = (108 + flap * 20) * sc * flare;
+          const sweep = (-18 + flap * 26) * sc;
+          wingTip.set(
+            wingRoot.x + nx * span + ca * sweep,
+            wingRoot.y + ny * span + sa * sweep
+          );
+          Vector.solveTwoBoneIK(wingRoot, wingTip, 56 * sc, 64 * sc, -side, ikWing);
+
+          const wristX = ikWing.end.x, wristY = ikWing.end.y;
+          const baseRibAng = Math.atan2(wristY - ikWing.joint.y, wristX - ikWing.joint.x);
+
+          // 5 articulated bat-wing finger phalanges fanning backward
+          for (let f = 0; f < 5; f++) {
+            const fanA = baseRibAng + side * (0.16 + f * 0.38);
+            const rLen = (68 - f * 8.5) * sc * flare;
+            wingRibX[f] = wristX + M.fastCos(fanA) * rLen;
+            wingRibY[f] = wristY + M.fastSin(fanA) * rLen;
+          }
+          // Anchor trailing wing membrane to lower flank (seg 13)
+          sp.getAnchor(13, side * 0.68 * sc, ptC);
+          wingRibX[5] = ptC.x; wingRibY[5] = ptC.y;
+
+          // 1. Dark crimson leathery membrane with scalloped trailing edge
+          ctx.fillStyle = memFill;
+          ctx.beginPath();
+          ctx.moveTo(wingRoot.x, wingRoot.y);
+          ctx.lineTo(ikWing.joint.x, ikWing.joint.y);
+          ctx.lineTo(wristX, wristY);
+          ctx.lineTo(wingRibX[0], wingRibY[0]);
+          for (let f = 0; f < 5; f++) {
+            const mx = (wingRibX[f] + wingRibX[f + 1]) * 0.5;
+            const my = (wingRibY[f] + wingRibY[f + 1]) * 0.5;
+            // Scallop inward toward wrist for authentic bat/dragon wing silhouette
+            ctx.quadraticCurveTo(mx + (wristX - mx) * 0.24, my + (wristY - my) * 0.24, wingRibX[f + 1], wingRibY[f + 1]);
+          }
+          ctx.closePath();
+          ctx.fill();
+
+          // 2. Glowing ember wing veins + 5 finger bones batched in 1 stroke
+          ctx.strokeStyle = veinCol;
+          ctx.lineWidth = 1.2 * sc;
+          ctx.beginPath();
+          for (let f = 0; f < 5; f++) {
+            const mx = (wingRibX[f] + wingRibX[f + 1]) * 0.5;
+            const my = (wingRibY[f] + wingRibY[f + 1]) * 0.5;
+            ctx.moveTo(wingRibX[f], wingRibY[f]);
+            ctx.quadraticCurveTo(mx + (wristX - mx) * 0.24, my + (wristY - my) * 0.24, wingRibX[f + 1], wingRibY[f + 1]);
+          }
+          ctx.stroke();
+
+          ctx.strokeStyle = boneCol;
+          ctx.lineWidth = 1.8 * sc;
+          ctx.beginPath();
+          for (let f = 0; f < 5; f++) {
+            ctx.moveTo(wristX, wristY);
+            ctx.lineTo(wingRibX[f], wingRibY[f]);
+          }
+          // Wing-wrist hooked thumb claw!
+          const thumbAng = baseRibAng - side * 0.55;
+          ctx.moveTo(wristX, wristY);
+          ctx.lineTo(wristX + M.fastCos(thumbAng) * 14 * sc, wristY + M.fastSin(thumbAng) * 14 * sc);
+          ctx.stroke();
+
+          // 3. Heavy muscular leading wing arm (2-pass bloom)
+          ctx.lineCap = 'round';
+          ptA.copy(wingRoot); ikA.joint.copy(ikWing.joint); ikA.end.copy(ikWing.end);
+          Vector.strokeBloom(ctx, traceIKLimb, cr.accentHex, cr.trimHex, 3.6 * sc, q, 0.30);
+        }
+      }
+
+      function drawSmaugScalesAndTail(ctx, cr, q) {
+        const sp = cr.spine;
+        const n = sp.count;
+        const sc = cr.scale;
+
+        // 1. Glowing molten under-scale ember seams (warm Smaug gold/orange belly glow)
+        ctx.strokeStyle = Vector.rgbaLUT(cr.bellyLUT, 0.58);
+        ctx.lineWidth = 1.8 * sc;
+        ctx.beginPath();
+        for (let i = 2; i < n - 3; i += 2) {
+          const r = sp.rad[i] * sc * 0.90;
+          const ca = sp.cos[i], sa = sp.sin[i];
+          const sx = sp.x[i], sy = sp.y[i];
+          ctx.moveTo(sx - sa * r, sy + ca * r);
+          ctx.lineTo(sx + ca * 4.5 * sc, sy + sa * 4.5 * sc);
+          ctx.lineTo(sx + sa * r, sy - ca * r);
+        }
+        ctx.stroke();
+
+        // 2. Overlapping staggered diamond dragon scales (3 rows: center dorsal + left/right flanks!)
+        const scaleStep = q >= 0.7 ? 1 : 2;
+        ctx.fillStyle = Vector.rgbaLUT(cr.accentLUT, 0.52);
+        ctx.strokeStyle = Vector.rgbaLUT(cr.trimLUT, 0.78);
+        ctx.lineWidth = 1.05 * sc;
+        ctx.beginPath();
+        for (let i = 2; i < n - 2; i += scaleStep) {
+          const r = sp.rad[i] * sc;
+          if (r < 2.2) continue;
+          const ca = sp.cos[i], sa = sp.sin[i];
+          const nx = -sa, ny = ca;
+          const sx = sp.x[i], sy = sp.y[i];
+          const sLen = Math.min(8.5 * sc, r * 0.56);
+          const sWid = r * 0.36;
+
+          // Center dorsal diamond scale
+          ctx.moveTo(sx + ca * sLen, sy + sa * sLen);
+          ctx.lineTo(sx + nx * sWid, sy + ny * sWid);
+          ctx.lineTo(sx - ca * sLen * 0.85, sy - sa * sLen * 0.85);
+          ctx.lineTo(sx - nx * sWid, sy - ny * sWid);
+          ctx.closePath();
+
+          // Flanking left & right overlapping scales on wider neck/torso segments
+          if (q >= 0.7 && r > 6.5 * sc) {
+            const fOff = r * 0.52;
+            const fsL = sLen * 0.78, fsW = sWid * 0.72;
+            for (let side = -1; side <= 1; side += 2) {
+              const fx = sx + nx * fOff * side - ca * 3 * sc;
+              const fy = sy + ny * fOff * side - sa * 3 * sc;
+              ctx.moveTo(fx + ca * fsL, fy + sa * fsL);
+              ctx.lineTo(fx + nx * fsW, fy + ny * fsW);
+              ctx.lineTo(fx - ca * fsL * 0.85, fy - sa * fsL * 0.85);
+              ctx.lineTo(fx - nx * fsW, fy - ny * fsW);
+              ctx.closePath();
+            }
+          }
+        }
+        ctx.fill();
+        ctx.stroke();
+
+        // 3. Jagged dorsal spine ridge spikes running from neck to tail
+        ctx.fillStyle = cr.trimHex;
+        ctx.beginPath();
+        for (let i = 1; i < n - 2; i += 2) {
+          const sx = sp.x[i], sy = sp.y[i];
+          const ca = sp.cos[i], sa = sp.sin[i];
+          const spike = (i < 12 ? 6.5 : 4.2) * sc;
+          ctx.moveTo(sx + ca * spike, sy + sa * spike);
+          ctx.lineTo(sx - ca * spike * 0.9 - sa * 2.2 * sc, sy - sa * spike * 0.9 + ca * 2.2 * sc);
+          ctx.lineTo(sx - ca * spike * 0.9 + sa * 2.2 * sc, sy - sa * spike * 0.9 - ca * 2.2 * sc);
+          ctx.closePath();
+        }
+        ctx.fill();
+
+        // 4. Barbed armored dragon spade whip-tail
+        const last = n - 1;
+        const tx = sp.x[last], ty = sp.y[last];
+        const ca = sp.cos[last], sa = sp.sin[last];
+        ctx.fillStyle = cr.accentHex;
+        ctx.strokeStyle = cr.trimHex;
+        ctx.lineWidth = 1.6 * sc;
+        ctx.beginPath();
+        ctx.moveTo(tx - ca * 28 * sc, ty - sa * 28 * sc);
+        ctx.lineTo(tx - sa * 13 * sc - ca * 6 * sc, ty + ca * 13 * sc - sa * 6 * sc);
+        ctx.lineTo(tx + ca * 4 * sc - sa * 4 * sc, ty + sa * 4 * sc + ca * 4 * sc);
+        ctx.lineTo(tx + ca * 6 * sc, ty + sa * 6 * sc);
+        ctx.lineTo(tx + ca * 4 * sc + sa * 4 * sc, ty + sa * 4 * sc - ca * 4 * sc);
+        ctx.lineTo(tx + sa * 13 * sc - ca * 6 * sc, ty - ca * 13 * sc - sa * 6 * sc);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+
+      function drawSmaugHeadAndFire(ctx, cr, q) {
+        const sc = cr.scale;
+        const jawOpen = Math.max(
+          cr.biteTimer > 0 ? M.fastSin((cr.biteTimer / 0.40) * Math.PI) : 0,
+          cr.fireBreathTimer > 0 ? 0.95 : 0
+        );
+
+        ctx.save();
+        ctx.translate(cr.headPos.x, cr.headPos.y);
+        ctx.rotate(cr.angle);
+
+        // Roaring Dragonfire Flame-Breath Cone when blasting/surging!
+        if (cr.fireBreathTimer > 0) {
+          const fRatio = Math.min(1, cr.fireBreathTimer / 0.42);
+          const fLen = (85 + M.fastSin(loop.time * 42) * 18) * sc * fRatio;
+          const fWid = (28 + M.fastCos(loop.time * 36) * 6) * sc * fRatio;
+
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = Vector.rgbaLUT(cr.accentLUT, 0.45 * fRatio);
+          ctx.beginPath();
+          ctx.moveTo(26 * sc, 0);
+          ctx.quadraticCurveTo(26 * sc + fLen * 0.5, -fWid, 26 * sc + fLen, -fWid * 0.45);
+          ctx.lineTo(26 * sc + fLen * 1.15, 0);
+          ctx.lineTo(26 * sc + fLen, fWid * 0.45);
+          ctx.quadraticCurveTo(26 * sc + fLen * 0.5, fWid, 26 * sc, 0);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = Vector.rgbaLUT(cr.trimLUT, 0.72 * fRatio);
+          ctx.beginPath();
+          ctx.moveTo(26 * sc, 0);
+          ctx.lineTo(26 * sc + fLen * 0.72, -fWid * 0.36);
+          ctx.lineTo(26 * sc + fLen * 0.85, 0);
+          ctx.lineTo(26 * sc + fLen * 0.72, fWid * 0.36);
+          ctx.closePath();
+          ctx.fill();
+          ctx.globalCompositeOperation = 'source-over';
+        }
+
+        // Twin long swept ringed horns + cheek crown spikes
+        ctx.strokeStyle = cr.trimHex;
+        ctx.lineWidth = 3.0 * sc;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-2 * sc, -9 * sc);  ctx.quadraticCurveTo(-22 * sc, -24 * sc, -38 * sc, -17 * sc);
+        ctx.moveTo(-2 * sc,  9 * sc);  ctx.quadraticCurveTo(-22 * sc,  24 * sc, -38 * sc,  17 * sc);
+        ctx.moveTo(-6 * sc, -11 * sc); ctx.lineTo(-20 * sc, -20 * sc);
+        ctx.moveTo(-6 * sc,  11 * sc); ctx.lineTo(-20 * sc,  20 * sc);
+        ctx.stroke();
+
+        // Armoured dragon skull & hinged snapping jaws
+        ctx.fillStyle = cr.darkHex;
+        ctx.strokeStyle = cr.accentHex;
+        ctx.lineWidth = 2.2 * sc;
+        ctx.beginPath();
+        ctx.moveTo(32 * sc, -2.5 * sc - jawOpen * 6.5 * sc);
+        ctx.lineTo(14 * sc, -10.5 * sc);
+        ctx.lineTo(-4 * sc, -14 * sc);
+        ctx.lineTo(-15 * sc, -8 * sc);
+        ctx.lineTo(-18 * sc, 0);
+        ctx.lineTo(-15 * sc, 8 * sc);
+        ctx.lineTo(-4 * sc, 14 * sc);
+        ctx.lineTo(14 * sc, 10.5 * sc);
+        ctx.lineTo(32 * sc, 2.5 * sc + jawOpen * 6.5 * sc);
+        ctx.lineTo(16 * sc, 0);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Fangs when jaws open + armored nasal snout ridge
+        if (jawOpen > 0.15) {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(26 * sc, -3 * sc - jawOpen * 5 * sc); ctx.lineTo(22 * sc, -1 * sc); ctx.lineTo(20 * sc, -4 * sc - jawOpen * 4 * sc);
+          ctx.moveTo(26 * sc,  3 * sc + jawOpen * 5 * sc); ctx.lineTo(22 * sc,  1 * sc); ctx.lineTo(20 * sc,  4 * sc + jawOpen * 4 * sc);
+          ctx.fill();
+        }
+        ctx.strokeStyle = cr.trimHex;
+        ctx.lineWidth = 1.6 * sc;
+        ctx.beginPath();
+        ctx.moveTo(28 * sc, 0); ctx.lineTo(4 * sc, 0);
+        ctx.moveTo(14 * sc, -4 * sc); ctx.lineTo(-6 * sc, -7 * sc);
+        ctx.moveTo(14 * sc,  4 * sc); ctx.lineTo(-6 * sc,  7 * sc);
+        ctx.stroke();
+
+        // Fierce glowing molten-gold slit eyes & hot ember nostrils
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.ellipse(9 * sc, -6.5 * sc, 4.0 * sc, 2.0 * sc, -0.25, 0, TWO_PI);
+        ctx.ellipse(9 * sc,  6.5 * sc, 4.0 * sc, 2.0 * sc,  0.25, 0, TWO_PI);
+        ctx.fill();
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath();
+        ctx.arc(25 * sc, -3.2 * sc, 1.5 * sc, 0, TWO_PI);
+        ctx.arc(25 * sc,  3.2 * sc, 1.5 * sc, 0, TWO_PI);
+        ctx.fill();
+
+        ctx.restore();
+        Vector.drawGlow(ctx, cr.headPos, (28 + jawOpen * 16) * sc, cr.fireBreathTimer > 0 ? '#facc15' : cr.accentHex, 0.78, true);
+      }
+
+      /* ======================================================================
+         2. UNIQUE SPECIALTY ANATOMIES FOR THE OTHER 9 LAND GUARDIANS
+         ====================================================================== */
+      function drawLegsIK(ctx, cr, anchors, legLen, reach, q, claws = true) {
+        const sp = cr.spine, sc = cr.scale;
+        ctx.lineCap = 'round';
+        for (let aIdx = 0; aIdx < anchors.length; aIdx++) {
+          const seg = anchors[aIdx];
+          if (seg >= sp.count) continue;
+          const ca = sp.cos[seg], sa = sp.sin[seg];
+          for (let side = -1; side <= 1; side += 2) {
+            sp.getAnchor(seg, side * 0.85 * sc, ptA);
+            const phase = cr.gaitPhase + (side > 0 ? 0 : Math.PI) + aIdx * 2.1;
+            const stride = M.fastSin(phase);
+            ptB.set(
+              ptA.x + ca * (stride * 20 * sc + 5 * sc) - sa * (side * reach * sc),
+              ptA.y + sa * (stride * 20 * sc + 5 * sc) + ca * (side * reach * sc)
+            );
+            Vector.solveTwoBoneIK(ptA, ptB, legLen * sc, legLen * sc, side, ikA);
+            Vector.strokeBloom(ctx, traceIKLimb, cr.accentHex, '#ffffff', 2.2 * sc, q, 0.24);
+            if (claws && q >= 0.7) {
+              const ex = ikA.end.x, ey = ikA.end.y;
+              const fAng = Math.atan2(ey - ikA.joint.y, ex - ikA.joint.x);
+              ctx.strokeStyle = cr.trimHex;
+              ctx.lineWidth = 1.4 * sc;
+              ctx.beginPath();
+              for (let c = -1; c <= 1; c++) {
+                const a = fAng + c * 0.35;
+                ctx.moveTo(ex, ey);
+                ctx.lineTo(ex + M.fastCos(a) * 6.5 * sc, ey + M.fastSin(a) * 6.5 * sc);
+              }
+              ctx.stroke();
+            }
+          }
+        }
+      }
+
+      // GLACIER: Crystalline faceted diamond ice-prism wings & orbiting frost shards
+      function drawGlacierPrismWings(ctx, cr, q) {
+        const sp = cr.spine, sc = cr.scale;
+        const glide = M.fastSin(cr.wingPhase * 0.7) * 10 * sc;
+        const fillA = Vector.rgbaLUT(cr.accentLUT, 0.28);
+        const fillB = Vector.rgbaLUT(cr.trimLUT, 0.22);
+
+        for (let side = -1; side <= 1; side += 2) {
+          sp.getAnchor(5, side * 0.75 * sc, ptA);
+          const ca = sp.cos[5], sa = sp.sin[5];
+          const nx = -sa * side, ny = ca * side;
+
+          const tipX = ptA.x + nx * (86 * sc + glide) - ca * 18 * sc;
+          const tipY = ptA.y + ny * (86 * sc + glide) - sa * 18 * sc;
+          const midX = ptA.x + nx * 46 * sc + ca * 12 * sc;
+          const midY = ptA.y + ny * 46 * sc + sa * 12 * sc;
+          sp.getAnchor(11, side * 0.7 * sc, ptB);
+
+          // Main crystal wing facet
+          ctx.fillStyle = fillA;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.6 * sc;
+          ctx.beginPath();
+          ctx.moveTo(ptA.x, ptA.y); ctx.lineTo(midX, midY); ctx.lineTo(tipX, tipY); ctx.lineTo(ptB.x, ptB.y);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+
+          // Inner refractive crystal prism line
+          ctx.fillStyle = fillB;
+          ctx.beginPath();
+          ctx.moveTo(ptA.x, ptA.y); ctx.lineTo(tipX, tipY); ctx.lineTo(ptB.x, ptB.y);
+          ctx.closePath();
+          ctx.fill();
+        }
+        // Twin forked glacial caudal flukes
+        const last = sp.count - 1;
+        const tx = sp.x[last], ty = sp.y[last], ca = sp.cos[last], sa = sp.sin[last];
+        ctx.fillStyle = fillA; ctx.strokeStyle = cr.accentHex; ctx.lineWidth = 1.6 * sc;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(tx - ca * 26 * sc - sa * 20 * sc, ty - sa * 26 * sc + ca * 20 * sc);
+        ctx.lineTo(tx - ca * 12 * sc, ty - sa * 12 * sc);
+        ctx.lineTo(tx - ca * 26 * sc + sa * 20 * sc, ty - sa * 26 * sc - ca * 20 * sc);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+
+      // DESERT: Massive curved 2-bone IK Scorpion pincers + glowing amber venom stinger tail
+      function drawScorpionPincersAndStinger(ctx, cr, q) {
+        const sp = cr.spine, sc = cr.scale;
+        const snap = cr.biteTimer > 0 ? M.fastSin((cr.biteTimer / 0.34) * Math.PI) * 0.45 : 0;
+        const ca = sp.cos[2], sa = sp.sin[2];
+
+        for (let side = -1; side <= 1; side += 2) {
+          sp.getAnchor(2, side * 0.85 * sc, ptA);
+          const nx = -sa * side, ny = ca * side;
+          ptB.set(ptA.x + ca * 42 * sc + nx * (34 * sc - snap * 18 * sc), ptA.y + sa * 42 * sc + ny * (34 * sc - snap * 18 * sc));
+          Vector.solveTwoBoneIK(ptA, ptB, 28 * sc, 28 * sc, side, ikA);
+          Vector.strokeBloom(ctx, traceIKLimb, cr.accentHex, cr.bellyHex, 3.4 * sc, q, 0.25);
+
+          // Curved snapping pincer jaws at ikA.end
+          const clawAng = Math.atan2(ikA.end.y - ikA.joint.y, ikA.end.x - ikA.joint.x) - side * 0.25;
+          ctx.fillStyle = cr.darkHex; ctx.strokeStyle = cr.accentHex; ctx.lineWidth = 2.0 * sc;
+          ctx.beginPath();
+          const ex = ikA.end.x, ey = ikA.end.y;
+          ctx.moveTo(ex, ey);
+          ctx.quadraticCurveTo(ex + M.fastCos(clawAng - 0.55 + snap) * 18 * sc, ey + M.fastSin(clawAng - 0.55 + snap) * 18 * sc, ex + M.fastCos(clawAng - 0.15 + snap) * 24 * sc, ey + M.fastSin(clawAng - 0.15 + snap) * 24 * sc);
+          ctx.lineTo(ex + M.fastCos(clawAng) * 11 * sc, ey + M.fastSin(clawAng) * 11 * sc);
+          ctx.lineTo(ex + M.fastCos(clawAng + 0.15 - snap) * 24 * sc, ey + M.fastSin(clawAng + 0.15 - snap) * 24 * sc);
+          ctx.quadraticCurveTo(ex + M.fastCos(clawAng + 0.55 - snap) * 18 * sc, ey + M.fastSin(clawAng + 0.55 - snap) * 18 * sc, ex, ey);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        }
+
+        // Glowing venomous stinger bulb & curved barb at tail tip
+        const last = sp.count - 1;
+        const tx = sp.x[last], ty = sp.y[last];
+        const tca = sp.cos[last], tsa = sp.sin[last];
+        ptC.set(tx - tca * 10 * sc, ty - tsa * 10 * sc);
+        Vector.drawGlow(ctx, ptC, 20 * sc, '#f97316', 0.85, true);
+        ctx.fillStyle = '#f97316'; ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.6 * sc;
+        ctx.beginPath();
+        ctx.arc(ptC.x, ptC.y, 7.5 * sc, 0, TWO_PI);
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(ptC.x - tca * 6 * sc, ptC.y - tsa * 6 * sc);
+        ctx.lineTo(ptC.x - tca * 22 * sc - tsa * 6 * sc, ptC.y - tsa * 22 * sc + tca * 6 * sc);
+        ctx.stroke();
+      }
+
+      // STORM: 36-Feather Phoenix Wings + crackling wingtip lightning arcs
+      function drawStormPhoenixWings(ctx, cr, q) {
+        const sp = cr.spine, sc = cr.scale;
+        const flap = M.fastSin(cr.wingPhase);
+        const featherCount = q >= 0.75 ? 18 : 10;
+        let leftTipX = 0, leftTipY = 0, rightTipX = 0, rightTipY = 0;
+
+        for (let side = -1; side <= 1; side += 2) {
+          sp.getAnchor(4, side * 0.72 * sc, wingRoot);
+          const ca = sp.cos[4], sa = sp.sin[4];
+          const nx = -sa * side, ny = ca * side;
+
+          wingTip.set(wingRoot.x + nx * (90 + flap * 18) * sc + ca * (-20 + flap * 24) * sc, wingRoot.y + ny * (90 + flap * 18) * sc + sa * (-20 + flap * 24) * sc);
+          Vector.solveTwoBoneIK(wingRoot, wingTip, 48 * sc, 54 * sc, -side, ikWing);
+          if (side < 0) { leftTipX = ikWing.end.x; leftTipY = ikWing.end.y; }
+          else { rightTipX = ikWing.end.x; rightTipY = ikWing.end.y; }
+
+          ctx.fillStyle = Vector.rgbaLUT(cr.accentLUT, 0.30);
+          ctx.strokeStyle = Vector.rgbaLUT(cr.trimLUT, 0.85);
+          ctx.lineWidth = 1.2 * sc;
+          ctx.beginPath();
+          for (let f = 0; f < featherCount; f++) {
+            const t = f / (featherCount - 1);
+            const rx = t < 0.5 ? wingRoot.x + (ikWing.joint.x - wingRoot.x) * t * 2 : ikWing.joint.x + (ikWing.end.x - ikWing.joint.x) * (t - 0.5) * 2;
+            const ry = t < 0.5 ? wingRoot.y + (ikWing.joint.y - wingRoot.y) * t * 2 : ikWing.joint.y + (ikWing.end.y - ikWing.joint.y) * (t - 0.5) * 2;
+            const fLen = (24 + Math.sin(t * Math.PI) * 36 + t * 14) * sc;
+            const fAng = sp.ang[4] + Math.PI + side * (0.28 + t * 0.85) + flap * 0.14 * side;
+            const fca = M.fastCos(fAng), fsa = M.fastSin(fAng);
+            const wF = (4.2 + t * 2.4) * sc;
+            ctx.moveTo(rx, ry);
+            ctx.quadraticCurveTo(rx + fca * fLen * 0.55 - fsa * wF, ry + fsa * fLen * 0.55 + fca * wF, rx + fca * fLen, ry + fsa * fLen);
+            ctx.quadraticCurveTo(rx + fca * fLen * 0.55 + fsa * wF, ry + fsa * fLen * 0.55 - fca * wF, rx, ry);
+          }
+          ctx.fill(); ctx.stroke();
+
+          ptA.copy(wingRoot); ikA.joint.copy(ikWing.joint); ikA.end.copy(ikWing.end);
+          Vector.strokeBloom(ctx, traceIKLimb, cr.trimHex, '#ffffff', 2.8 * sc, q, 0.28);
+        }
+
+        // Crackling procedural lightning arc jumping across wingtips!
+        if (q >= 0.7 && ((loop.tick + cr.id * 7) % 9) < 4) {
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 1.6 * sc;
+          ctx.beginPath();
+          ctx.moveTo(leftTipX, leftTipY);
+          for (let s = 1; s < 6; s++) {
+            const u = s / 6;
+            const jx = M.fastSin(loop.time * 47 + s * 3.1 + cr.id) * 14 * sc;
+            const jy = M.fastCos(loop.time * 53 + s * 2.7 - cr.id) * 14 * sc;
+            ctx.lineTo(leftTipX + (rightTipX - leftTipX) * u + jx, leftTipY + (rightTipY - leftTipY) * u + jy);
+          }
+          ctx.lineTo(rightTipX, rightTipY);
+          ctx.stroke();
+        }
+      }
+
+      // SPACE: Cosmic Voidray translucent celestial manta bell + 3 ringed planets
+      function drawVoidrayBellAndPlanets(ctx, cr, q) {
+        const sp = cr.spine, sc = cr.scale;
+        const pulse = M.fastSin(cr.wingPhase * 0.85) * 10 * sc;
+        const ca = sp.cos[4], sa = sp.sin[4];
+        const fx = sp.x[4], fy = sp.y[4];
+
+        ctx.fillStyle = Vector.rgbaLUT(cr.accentLUT, 0.22);
+        ctx.strokeStyle = cr.accentHex;
+        ctx.lineWidth = 1.8 * sc;
+        for (let side = -1; side <= 1; side += 2) {
+          const nx = -sa * side, ny = ca * side;
+          ctx.beginPath();
+          ctx.moveTo(sp.x[0], sp.y[0]);
+          ctx.bezierCurveTo(
+            fx + ca * 28 * sc + nx * (68 * sc + pulse), fy + sa * 28 * sc + ny * (68 * sc + pulse),
+            fx - ca * 26 * sc + nx * (82 * sc - pulse * 0.6), fy - sa * 26 * sc + ny * (82 * sc - pulse * 0.6),
+            sp.x[10], sp.y[10]
+          );
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        }
+
+        // 3 Orbiting ringed mini-planets
+        if (q >= 0.65) {
+          const base = loop.time * 1.9 + cr.id;
+          for (let k = 0; k < 3; k++) {
+            const a = base + (k / 3) * TWO_PI;
+            const orbitR = (42 + k * 10) * sc;
+            ptA.set(cr.headPos.x + M.fastCos(a) * orbitR, cr.headPos.y + M.fastSin(a) * orbitR);
+            Vector.drawGlow(ctx, ptA, 12 * sc, k === 1 ? cr.trimHex : cr.accentHex, 0.72, true);
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(ptA.x, ptA.y, 3.2 * sc, 0, TWO_PI); ctx.fill();
+            ctx.strokeStyle = cr.trimHex; ctx.lineWidth = 1.1 * sc;
+            ctx.beginPath(); ctx.ellipse(ptA.x, ptA.y, 7.5 * sc, 2.5 * sc, a, 0, TWO_PI); ctx.stroke();
+          }
+        }
+      }
+
+      // CYBER: Twin 2-Bone IK Holographic Energy Scythes
+      function drawCyberScythes(ctx, cr, q) {
+        const sp = cr.spine, sc = cr.scale;
+        const slash = cr.biteTimer > 0 ? M.fastSin((cr.biteTimer / 0.34) * Math.PI) : 0;
+        const ca = sp.cos[3], sa = sp.sin[3];
+
+        for (let side = -1; side <= 1; side += 2) {
+          sp.getAnchor(3, side * 0.85 * sc, ptA);
+          const nx = -sa * side, ny = ca * side;
+          ptB.set(ptA.x + ca * (34 + slash * 28) * sc + nx * (36 - slash * 16) * sc, ptA.y + sa * (34 + slash * 28) * sc + ny * (36 - slash * 16) * sc);
+          Vector.solveTwoBoneIK(ptA, ptB, 28 * sc, 26 * sc, side, ikA);
+          Vector.strokeBloom(ctx, traceIKLimb, cr.accentHex, '#ffffff', 2.6 * sc, q, 0.28);
+
+          // Glowing neon-magenta holographic mantis blade extending from wrist
+          const bAng = sp.ang[3] - side * (0.45 - slash * 0.5);
+          const bx = ikA.end.x, by = ikA.end.y;
+          ctx.fillStyle = Vector.rgbaLUT(cr.trimLUT, 0.45);
+          ctx.strokeStyle = cr.trimHex;
+          ctx.lineWidth = 2.0 * sc;
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx + M.fastCos(bAng) * 34 * sc, by + M.fastSin(bAng) * 34 * sc);
+          ctx.lineTo(bx + M.fastCos(bAng + side * 0.35) * 14 * sc, by + M.fastSin(bAng + side * 0.35) * 14 * sc);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        }
+      }
+
+      // ARTICULATED BRANCHES (Kraken 8 tentacles, Kitsune 9 tails, Voidray 7 constellations, Hydra 2 flanking necks + heads!)
+      function drawArticulatedBranches(ctx, cr, q) {
+        const bCount = cr.meta.branches;
+        const nNodes = cr.meta.bNodes;
+        if (bCount === 0) return;
+
+        const bx = cr.bx, by = cr.by, sc = cr.scale;
+
+        // VENOM HYDRA: Flanking articulated necks with full snapping serpent heads!
+        if (cr.species === 'hydra') {
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          ctx.strokeStyle = cr.darkHex; ctx.lineWidth = 11 * sc;
+          ctx.beginPath();
+          for (let b = 0; b < 2; b++) {
+            const off = b * MAX_BNODES;
+            ctx.moveTo(bx[off], by[off]);
+            for (let k = 1; k < nNodes; k++) ctx.lineTo(bx[off + k], by[off + k]);
+          }
+          ctx.stroke();
+
+          ctx.strokeStyle = cr.accentHex; ctx.lineWidth = 3.2 * sc;
+          ctx.stroke();
+
+          // Flanking snapping hydra heads at branch tips
+          const bite = cr.biteTimer > 0 ? M.fastSin((cr.biteTimer / 0.34) * Math.PI) : 0;
+          for (let b = 0; b < 2; b++) {
+            const tip = b * MAX_BNODES + (nNodes - 1);
+            const prev = tip - 1;
+            const hx = bx[tip], hy = by[tip];
+            const hang = Math.atan2(hy - by[prev], hx - bx[prev]);
+            ctx.save();
+            ctx.translate(hx, hy); ctx.rotate(hang);
+            ctx.fillStyle = cr.darkHex; ctx.strokeStyle = cr.accentHex; ctx.lineWidth = 1.9 * sc;
+            ctx.beginPath();
+            ctx.moveTo(19 * sc, -2 * sc - bite * 4 * sc);
+            ctx.lineTo(4 * sc, -9 * sc); ctx.lineTo(-9 * sc, -6 * sc);
+            ctx.lineTo(-9 * sc, 6 * sc); ctx.lineTo(4 * sc, 9 * sc);
+            ctx.lineTo(19 * sc, 2 * sc + bite * 4 * sc); ctx.lineTo(9 * sc, 0);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = cr.trimHex;
+            ctx.beginPath(); ctx.arc(5 * sc, -4 * sc, 2.0 * sc, 0, TWO_PI); ctx.arc(5 * sc, 4 * sc, 2.0 * sc, 0, TWO_PI); ctx.fill();
+            ctx.restore();
+            ptA.set(hx, hy);
+            if (q >= 0.65) Vector.drawGlow(ctx, ptA, 16 * sc, cr.trimHex, 0.6, true);
+          }
+          return;
+        }
+
+        const isKraken = cr.species === 'kraken';
+        const isVoid = cr.species === 'voidray';
+        const isSylvan = cr.species === 'sylvan';
+
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.strokeStyle = Vector.rgbaLUT(cr.accentLUT, isKraken ? 0.35 : 0.28);
+        ctx.lineWidth = (isKraken ? 9.5 : (isVoid ? 4.5 : 8.0)) * sc;
+        ctx.beginPath();
+        for (let b = 0; b < bCount; b++) {
+          const off = b * MAX_BNODES;
+          ctx.moveTo(bx[off], by[off]);
+          for (let k = 1; k < nNodes; k++) ctx.lineTo(bx[off + k], by[off + k]);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = cr.species === 'thunderbird' ? cr.trimHex : '#ffffff';
+        ctx.lineWidth = (isKraken ? 2.4 : (isVoid ? 1.4 : 2.0)) * sc;
+        ctx.stroke();
+
+        // Species flourishes on branches
+        if (isKraken && q >= 0.7) {
+          ctx.fillStyle = cr.trimHex;
+          ctx.beginPath();
+          for (let b = 0; b < bCount; b++) {
+            const off = b * MAX_BNODES;
+            for (let k = 2; k < nNodes - 1; k += 2) {
+              const px = bx[off + k], py = by[off + k];
+              ctx.moveTo(px + 2.2 * sc, py); ctx.arc(px, py, 2.2 * sc, 0, TWO_PI);
+            }
+          }
+          ctx.fill();
+        } else if (isVoid && q >= 0.7) {
+          // Constellation lines linking neighboring cosmic filaments
+          ctx.strokeStyle = Vector.rgbaLUT(cr.trimLUT, 0.38);
+          ctx.lineWidth = 1.0 * sc;
+          ctx.beginPath();
+          for (let b = 0; b < bCount - 1; b++) {
+            const idx1 = b * MAX_BNODES + 5;
+            const idx2 = (b + 1) * MAX_BNODES + 5;
+            ctx.moveTo(bx[idx1], by[idx1]); ctx.lineTo(bx[idx2], by[idx2]);
+          }
+          ctx.stroke();
+        } else {
+          for (let b = 0; b < bCount; b++) {
+            const tipIdx = b * MAX_BNODES + (nNodes - 1);
+            ptA.set(bx[tipIdx], by[tipIdx]);
+            if (q >= 0.7) Vector.drawGlow(ctx, ptA, (isSylvan ? 13 : 15) * sc, cr.trimHex, 0.65, true);
+            ctx.fillStyle = cr.trimHex;
+            ctx.beginPath(); ctx.arc(ptA.x, ptA.y, (isSylvan ? 3.2 : 3.5) * sc, 0, TWO_PI); ctx.fill();
+          }
+        }
+      }
+
+      // SPECIES-UNIQUE HEADS (for the 9 non-dragon species; Dragon uses drawSmaugHeadAndFire)
+      function drawSpeciesHead(ctx, cr, q) {
+        const sc = cr.scale;
+        const sp = cr.species;
+        const bite = cr.biteTimer > 0 ? M.fastSin((cr.biteTimer / 0.34) * Math.PI) : 0;
+
+        ctx.save();
+        ctx.translate(cr.headPos.x, cr.headPos.y);
+        ctx.rotate(cr.angle);
+
+        ctx.fillStyle = cr.darkHex;
+        ctx.strokeStyle = cr.accentHex;
+        ctx.lineWidth = 2.1 * sc;
+
+        if (sp === 'sylvan') {
+          // Multi-tined branching crystalline stag antlers!
+          ctx.strokeStyle = cr.trimHex; ctx.lineWidth = 2.4 * sc; ctx.lineCap = 'round';
+          ctx.beginPath();
+          for (let side = -1; side <= 1; side += 2) {
+            ctx.moveTo(-2 * sc, side * 8 * sc);
+            ctx.lineTo(-14 * sc, side * 24 * sc);
+            ctx.lineTo(-28 * sc, side * 32 * sc);
+            ctx.moveTo(-10 * sc, side * 19 * sc); ctx.lineTo(-4 * sc, side * 30 * sc);
+            ctx.moveTo(-18 * sc, side * 26 * sc); ctx.lineTo(-28 * sc, side * 21 * sc);
+          }
+          ctx.stroke();
+          ctx.strokeStyle = cr.accentHex;
+          ctx.beginPath();
+          ctx.moveTo(24 * sc, 0); ctx.lineTo(6 * sc, -11 * sc); ctx.lineTo(-10 * sc, -9 * sc);
+          ctx.lineTo(-10 * sc, 9 * sc); ctx.lineTo(6 * sc, 11 * sc); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        } else if (sp === 'glacier') {
+          // Faceted angular crystal lance-head
+          ctx.beginPath();
+          ctx.moveTo(30 * sc, 0); ctx.lineTo(8 * sc, -14 * sc); ctx.lineTo(-14 * sc, -8 * sc);
+          ctx.lineTo(-8 * sc, 0); ctx.lineTo(-14 * sc, 8 * sc); ctx.lineTo(8 * sc, 14 * sc);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        } else if (sp === 'scorpion') {
+          // Armored broad arachnid cephalothorax + glowing multi-eyes
+          ctx.beginPath();
+          ctx.moveTo(18 * sc, -7 * sc); ctx.lineTo(22 * sc, 0); ctx.lineTo(18 * sc, 7 * sc);
+          ctx.lineTo(-8 * sc, 14 * sc); ctx.lineTo(-12 * sc, 0); ctx.lineTo(-8 * sc, -14 * sc);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        } else if (sp === 'thunderbird') {
+          // Swept lightning crown & hooked golden raptor beak
+          ctx.strokeStyle = cr.trimHex; ctx.lineWidth = 2.2 * sc;
+          ctx.beginPath();
+          ctx.moveTo(-4 * sc, 0); ctx.lineTo(-30 * sc, 0);
+          ctx.moveTo(-2 * sc, -6 * sc); ctx.lineTo(-26 * sc, -18 * sc);
+          ctx.moveTo(-2 * sc,  6 * sc); ctx.lineTo(-26 * sc,  18 * sc);
+          ctx.stroke();
+          ctx.strokeStyle = cr.accentHex;
+          ctx.beginPath();
+          ctx.moveTo(28 * sc, 0); ctx.lineTo(6 * sc, -11 * sc); ctx.lineTo(-10 * sc, -8 * sc);
+          ctx.lineTo(-10 * sc, 8 * sc); ctx.lineTo(6 * sc, 11 * sc); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        } else if (sp === 'voidray') {
+          // Translucent star-core cosmic cephalic crest
+          ctx.beginPath();
+          ctx.ellipse(4 * sc, 0, 18 * sc, 15 * sc, 0, 0, TWO_PI);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = cr.trimHex;
+          ctx.beginPath(); ctx.arc(4 * sc, 0, 5.5 * sc, 0, TWO_PI); ctx.fill();
+        } else if (sp === 'kitsune') {
+          // Tall notched fox ears + sleek sacred mask
+          ctx.beginPath();
+          ctx.moveTo(-4 * sc, -10 * sc); ctx.lineTo(-24 * sc, -25 * sc); ctx.lineTo(4 * sc, -13 * sc);
+          ctx.moveTo(-4 * sc,  10 * sc); ctx.lineTo(-24 * sc,  25 * sc); ctx.lineTo(4 * sc,  13 * sc);
+          ctx.fill(); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(24 * sc, 0); ctx.lineTo(4 * sc, -13 * sc); ctx.lineTo(-10 * sc, -8 * sc);
+          ctx.lineTo(-10 * sc, 8 * sc); ctx.lineTo(4 * sc, 13 * sc); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        } else if (sp === 'cyber') {
+          // Angular hexagonal mech head + glowing magenta laser visor
+          ctx.beginPath();
+          ctx.moveTo(22 * sc, -5 * sc); ctx.lineTo(22 * sc, 5 * sc);
+          ctx.lineTo(4 * sc, 14 * sc); ctx.lineTo(-12 * sc, 10 * sc);
+          ctx.lineTo(-12 * sc, -10 * sc); ctx.lineTo(4 * sc, -14 * sc);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = cr.trimHex;
+          ctx.fillRect(10 * sc, -9 * sc, 5 * sc, 18 * sc);
+        } else if (sp === 'hydra') {
+          // Center snapping fanged hydra head
+          ctx.beginPath();
+          ctx.moveTo(25 * sc, -2 * sc - bite * 5 * sc);
+          ctx.lineTo(6 * sc, -12 * sc); ctx.lineTo(-10 * sc, -8 * sc);
+          ctx.lineTo(-10 * sc, 8 * sc); ctx.lineTo(6 * sc, 12 * sc);
+          ctx.lineTo(25 * sc, 2 * sc + bite * 5 * sc); ctx.lineTo(12 * sc, 0);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        } else {
+          // Kraken bulbous crowned head
+          ctx.beginPath();
+          ctx.ellipse(2 * sc, 0, 20 * sc, 14 * sc, 0, 0, TWO_PI);
+          ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = cr.trimHex;
+          ctx.beginPath(); ctx.moveTo(-14 * sc, -8 * sc); ctx.lineTo(-26 * sc, 0); ctx.lineTo(-14 * sc, 8 * sc); ctx.stroke();
+        }
+
+        if (sp !== 'cyber' && sp !== 'voidray') {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(8 * sc, -5.5 * sc, 2.5 * sc, 0, TWO_PI);
+          ctx.arc(8 * sc,  5.5 * sc, 2.5 * sc, 0, TWO_PI);
+          ctx.fill();
+        }
+
+        ctx.restore();
+        Vector.drawGlow(ctx, cr.headPos, (24 + bite * 12) * sc, cr.accentHex, 0.72, true);
+      }
+
+      /* ======================================================================
+         MAIN RENDER PASS
+         ====================================================================== */
+      function render(alpha, dt, lp) {
+        const ctx = view.ctx;
+        const total = activeCreatureCount();
+        const humans = settings.get('players');
+        const q = lp.quality;
+        const ws = arena.scale, es = arena.entityScale;
+        const edgeMode = settings.resolve('edgeWrap');
+        const wrapSkip = Math.min(view.world.width, view.world.height) * 0.42;
+
+        view.applyScreenTransform();
+        beautify.renderBackground(ctx, view.view, lp.time, q);
+
+        // World-Space Pass (decoupled 1x -> 34x Galactic scale)
+        view.applyWorldTransform();
+        ctx.save();
+        ctx.translate(lp.shakeOffset.x * ws, lp.shakeOffset.y * ws);
+
+        for (let i = 0; i < total; i++) {
+          const cr = creatures[i];
+          const sp = cr.spine;
+          const species = cr.species;
+          _curSpine = sp;
+
+          // 1. Pre-baked contact shadow
+          Vector.drawContactShadow(ctx, sp.bounds, sp.bounds.radius * 1.4, sp.bounds.radius * 0.65, 0.45);
+
+          // 2. Dual trails
+          cr.trailL.render(ctx, cr.accentHex, cr.trimHex, 1.9 * cr.scale, q, wrapSkip);
+          cr.trailR.render(ctx, cr.accentHex, cr.trimHex, 1.9 * cr.scale, q, wrapSkip);
+
+          // 3. Articulated branches (tails, tentacles, vines, hydra flanking necks)
+          drawArticulatedBranches(ctx, cr, q);
+
+          // 4. Species-unique wings, pincers, scythes & legs
+          if (species === 'dragon') {
+            drawSmaugWings(ctx, cr, q);
+            drawLegsIK(ctx, cr, [6, 13], 23, 35, q, true);
+          } else if (species === 'glacier') {
+            drawGlacierPrismWings(ctx, cr, q);
+          } else if (species === 'scorpion') {
+            drawLegsIK(ctx, cr, [4, 7, 10], 19, 32, q, false);
+            drawScorpionPincersAndStinger(ctx, cr, q);
+          } else if (species === 'thunderbird') {
+            drawStormPhoenixWings(ctx, cr, q);
+            drawLegsIK(ctx, cr, [5], 20, 26, q, true);
+          } else if (species === 'voidray') {
+            drawVoidrayBellAndPlanets(ctx, cr, q);
+          } else if (species === 'cyber') {
+            drawLegsIK(ctx, cr, [4, 8, 12], 18, 30, q, false);
+            drawCyberScythes(ctx, cr, q);
+          } else if (species === 'sylvan' || species === 'kitsune') {
+            drawLegsIK(ctx, cr, [4, 10], 21, 31, q, true);
+          }
+
+          // 5. Pass-fused spine body silhouette
+          ctx.fillStyle = cr.darkHex;
+          ctx.beginPath();
+          sp.traceSilhouette(ctx);
+          ctx.fill();
+
+          // 6. Species-unique body scales / plates / markings
+          if (species === 'dragon') {
+            drawSmaugScalesAndTail(ctx, cr, q);
+          } else if (species === 'hydra' && q >= 0.65) {
+            // Glowing toxic spore sacs along Hydra's back
+            ctx.fillStyle = cr.trimHex;
+            ctx.beginPath();
+            for (let k = 4; k < sp.count - 4; k += 3) {
+              const r = 4.2 * cr.scale;
+              ctx.moveTo(sp.x[k] + r, sp.y[k]);
+              ctx.arc(sp.x[k], sp.y[k], r, 0, TWO_PI);
+            }
+            ctx.fill();
+          } else if (species === 'cyber') {
+            // Hard-edged neon wireframe ribs
+            ctx.strokeStyle = Vector.rgbaLUT(cr.bellyLUT, 0.72);
+            ctx.lineWidth = 1.4 * cr.scale;
+            ctx.beginPath();
+            for (let k = 2; k < sp.count - 2; k += 2) {
+              ctx.moveTo(sp.leftX[k], sp.leftY[k]);
+              ctx.lineTo(sp.rightX[k], sp.rightY[k]);
+            }
+            ctx.stroke();
+          } else if (species === 'kitsune' && q >= 0.65) {
+            // 5 Orbiting Kitsune spirit beads
+            const base = lp.time * 2.8 + cr.id;
+            for (let k = 0; k < 5; k++) {
+              const a = base + (k / 5) * TWO_PI;
+              ptA.set(cr.headPos.x + M.fastCos(a) * 38 * cr.scale, cr.headPos.y + M.fastSin(a) * 38 * cr.scale);
+              Vector.drawGlow(ctx, ptA, 12 * cr.scale, cr.trimHex, 0.7, true);
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath(); ctx.arc(ptA.x, ptA.y, 2.8 * cr.scale, 0, TWO_PI); ctx.fill();
+            }
+          } else {
+            // Subtle dorsal chevron plates using cached cos/sin
+            ctx.strokeStyle = Vector.rgbaLUT(cr.trimLUT, 0.48);
+            ctx.lineWidth = 1.3 * cr.scale;
+            ctx.beginPath();
+            for (let k = 2; k < sp.count - 2; k += 2) {
+              const r = sp.rad[k] * cr.scale * 0.78;
+              const ca = sp.cos[k], sa = sp.sin[k];
+              ctx.moveTo(sp.x[k] - sa * r - ca * 4 * cr.scale, sp.y[k] + ca * r - sa * 4 * cr.scale);
+              ctx.lineTo(sp.x[k] + ca * 4 * cr.scale, sp.y[k] + sa * 4 * cr.scale);
+              ctx.lineTo(sp.x[k] + sa * r - ca * 4 * cr.scale, sp.y[k] - ca * r - sa * 4 * cr.scale);
+            }
+            ctx.stroke();
+          }
+
+          Vector.strokeBloom(ctx, traceCurSilhouette, cr.accentHex, '#ffffff', (species === 'dragon' ? 2.4 : 2.1) * cr.scale, q, 0.28);
+          if (species !== 'dragon') {
+            Vector.strokeBloom(ctx, traceCurSpineLine, cr.trimHex, cr.trimHex, 1.25 * cr.scale, q, 0.20);
+          }
+
+          // 7. Species head (+ roaring dragonfire for Smaug!)
+          if (species === 'dragon') drawSmaugHeadAndFire(ctx, cr, q);
+          else drawSpeciesHead(ctx, cr, q);
+        }
+
+        bolts.render(ctx, q);
+        sparks.render(ctx);
+        rings.render(ctx, es);
+        floats.render(ctx, 11 * es);
+        controls.renderOverlay(ctx);
+
+        ctx.restore();
+
+        // Screen-Space Pass: crisp tags, locator halos, vignette & WRAP/CONTAIN boundary frame
+        view.applyScreenTransform();
+        ctx.font = 'bold 9.5px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        for (let i = 0; i < humans; i++) {
+          const cr = creatures[i];
+          view.worldToScreen(cr.headPos, screenScratch);
+          if (arena.showLocator) {
+            ctx.strokeStyle = cr.accentHex;
+            ctx.globalAlpha = 0.68;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(screenScratch.x, screenScratch.y, 18 + Math.sin(lp.time * 5 + i) * 2.5, 0, TWO_PI);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+          ctx.fillStyle = cr.accentHex;
+          ctx.fillText(`${PLAYERS[i].tag} · ${cr.meta.short}`, screenScratch.x, screenScratch.y - (arena.showLocator ? 24 : 20));
+        }
+        beautify.renderForeground(ctx, view.view, edgeMode);
+      }
+
+      loop.start();
+    }
+    if (window.MDCCoreReady) bootShowcase();
+    else window.addEventListener('mdc-core-ready', bootShowcase, { once: true });
+  </script>
+</body>
+</html>

@@ -1,16 +1,23 @@
 /**
- * MDC Core — Centralised 1–4P Tabletop Controller Strategies & Turn Manager (v1.8.0)
+ * MDC Core — Centralised 1–4P Tabletop & Desktop Controller Engine (v2.1.1)
  * Zero cross-dependencies (C_e = 0). Uses AbortController teardown & zero hot-loop allocations.
  *
- * Supported Controller Strategies (hot-swappable at runtime):
- *   1. 'arcade-deck'     — Corner/edge virtual thumbstick + 1–3 action buttons (180° knob inversion)
- *   2. 'finger-tow'      — Drag in territory/near craft with elastic tow-beam + deadzone + action button
- *   3. 'twin-stick'      — Independent Left Move Stick + Right Aim/Fire Stick + secondary button (+ PC mouse aim)
- *   4. 'tactical-direct' — Direct canvas tap/drag targeting with reticle/arc preview + Turn/Seat routing
+ * Touch Strategies (hot-swappable at runtime):
+ *   - 'arcade-deck'     — Corner/edge virtual thumbstick + action buttons (180° knob inversion)
+ *   - 'finger-tow'      — Drag in territory/near craft with elastic tow-beam + deadzone
+ *   - 'twin-stick'      — Independent Left Move Stick + Right Aim/Fire Stick + auxiliary buttons
+ *   - 'tactical-direct' — Direct canvas tap/drag targeting with reticle + Turn/Seat routing
  *
- * Also exports:
- *   - MDCCore.Controls.createTurns(opts)   Strict turn-gating vs simultaneous/frenzy pacing manager
- *   - MDCCore.Controls.STYLES              Canonical strategy IDs & display labels
+ * Desktop Mouse & Trackpad Modes (Controls.POINTER_MODES):
+ *   - 'auto'            — Resolves to 'cursor-follow' in finger-tow, 'mouse-aim' otherwise
+ *   - 'mouse-aim'       — Move mouse/trackpad to aim P1; L-Click=Act1, R-Click/2-Finger=Act2, Mid=Act3
+ *   - 'cursor-follow'   — Glide mouse/trackpad to steer P1 smoothly without holding click + click actions
+ *   - 'drag-steer'      — Click-and-drag on canvas to tow-steer P1 + R-Click/Mid-Click actions
+ *   - 'off'             — Keyboard & Gamepad only
+ *
+ * Configurable Keyboard Input Map:
+ *   - Persists custom 1–4P key bindings in localStorage (mdc_core_keybinds_v1)
+ *   - Interactive UI via controls.mountKeyBinder(hostOrList) showing game-specific button names
  */
 (function (global) {
   'use strict';
@@ -30,24 +37,108 @@
     TACTICAL_DIRECT: 'tactical-direct'
   });
 
+  const POINTER_MODES = Object.freeze({
+    AUTO:          'auto',
+    MOUSE_AIM:     'mouse-aim',
+    CURSOR_FOLLOW: 'cursor-follow',
+    DRAG_STEER:    'drag-steer',
+    OFF:           'off'
+  });
+
   const PREVENT_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
 
-  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
-
-  // Collision-free 1–4P Desktop Keyboard Bindings
-  const KEY_MAPS = Object.freeze([
-    { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], act1: ['Space', 'KeyE'], act2: ['ShiftLeft', 'KeyQ'], act3: ['KeyF'] },
+  // Canonical collision-free 1–4P Desktop Keyboard Bindings (no overlapping keys!)
+  const DEFAULT_KEY_MAPS = Object.freeze([
+    { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], act1: ['Space', 'KeyE'], act2: ['ShiftLeft'], act3: ['KeyQ'] },
     { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], act1: ['Enter', 'ShiftRight'], act2: ['Slash', 'Backslash'], act3: ['Period'] },
     { up: ['KeyI'], down: ['KeyK'], left: ['KeyJ'], right: ['KeyL'], act1: ['KeyU'], act2: ['KeyO'], act3: ['KeyP'] },
     { up: ['KeyT', 'Numpad8'], down: ['KeyG', 'Numpad5'], left: ['KeyF', 'Numpad4'], right: ['KeyH', 'Numpad6'], act1: ['KeyR', 'Numpad0'], act2: ['KeyY', 'NumpadAdd'], act3: ['KeyV'] }
   ]);
+
+  const BIND_SLOTS = Object.freeze(['up', 'down', 'left', 'right', 'act1', 'act2', 'act3']);
+
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+  function cloneKeyMaps(src) {
+    const out = [];
+    for (let p = 0; p < 4; p++) {
+      const m = (src && src[p]) || DEFAULT_KEY_MAPS[p];
+      const copy = {};
+      for (let i = 0; i < BIND_SLOTS.length; i++) {
+        const k = BIND_SLOTS[i];
+        copy[k] = Array.isArray(m[k]) ? m[k].slice() : DEFAULT_KEY_MAPS[p][k].slice();
+      }
+      out.push(copy);
+    }
+    return out;
+  }
+
+  function loadKeyMaps(storageKey = 'mdc_core_keybinds_v1') {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) return cloneKeyMaps(DEFAULT_KEY_MAPS);
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed) || parsed.length !== 4) return cloneKeyMaps(DEFAULT_KEY_MAPS);
+      return cloneKeyMaps(parsed);
+    } catch (_) {
+      return cloneKeyMaps(DEFAULT_KEY_MAPS);
+    }
+  }
+
+  function saveKeyMaps(maps, storageKey = 'mdc_core_keybinds_v1') {
+    try { localStorage.setItem(storageKey, JSON.stringify(maps)); } catch (_) {}
+  }
+
+  // Human-readable keycap labels for KeyboardEvent.code
+  const KEY_LABELS = Object.freeze({
+    Space: 'SPACE',
+    Enter: 'ENTER',
+    NumpadEnter: 'NUM ↵',
+    ShiftLeft: 'L-SHIFT',
+    ShiftRight: 'R-SHIFT',
+    ControlLeft: 'L-CTRL',
+    ControlRight: 'R-CTRL',
+    AltLeft: 'L-ALT',
+    AltRight: 'R-ALT',
+    ArrowUp: '↑',
+    ArrowDown: '↓',
+    ArrowLeft: '←',
+    ArrowRight: '→',
+    Slash: '/',
+    Backslash: '\\',
+    Period: '.',
+    Comma: ',',
+    Semicolon: ';',
+    Quote: "'",
+    BracketLeft: '[',
+    BracketRight: ']',
+    Minus: '-',
+    Equal: '=',
+    Backquote: '`',
+    Tab: 'TAB',
+    Backspace: 'BKSP',
+    NumpadAdd: 'NUM +',
+    NumpadSubtract: 'NUM -',
+    NumpadMultiply: 'NUM *',
+    NumpadDivide: 'NUM /',
+    NumpadDecimal: 'NUM .'
+  });
+
+  function formatKeyCode(code) {
+    if (!code) return '—';
+    if (KEY_LABELS[code]) return KEY_LABELS[code];
+    if (code.startsWith('Key')) return code.slice(3);
+    if (code.startsWith('Digit')) return code.slice(5);
+    if (code.startsWith('Numpad')) return 'NUM ' + code.slice(6);
+    return code.toUpperCase();
+  }
 
   /* --------------------------------------------------------------------------
      1. TURN & HYBRID PACING MANAGER (Turn-Based <-> Simultaneous / Frenzy)
      -------------------------------------------------------------------------- */
   function createTurns(opts = {}) {
     let players = clamp((opts.players | 0) || 2, 1, 4);
-    let mode = opts.mode || 'turn'; // 'turn' | 'simultaneous' | 'frenzy'
+    let mode = opts.mode || 'turn';
     let current = 0;
     let streak = 0;
     let turnAge = 0;
@@ -66,52 +157,38 @@
       setPlayers(n) {
         players = clamp((n | 0) || 1, 1, 4);
         if (current >= players) current = 0;
-        streak = 0;
-        turnAge = 0;
+        streak = 0; turnAge = 0;
         if (onTurnChange) onTurnChange(current, mode);
       },
-
       setMode(nextMode) {
         if (mode === nextMode) return;
-        mode = nextMode;
-        streak = 0;
-        turnAge = 0;
+        mode = nextMode; streak = 0; turnAge = 0;
         if (onTurnChange) onTurnChange(current, mode);
       },
-
       canAct(pIdx) {
         if (pIdx < 0 || pIdx >= players) return false;
         if (mode === 'simultaneous' || mode === 'frenzy') return true;
         return pIdx === current;
       },
-
       commitAction(pIdx, keepTurn = false) {
         if (!api.canAct(pIdx)) return false;
         turnAge = 0;
         if (mode !== 'turn') return true;
-        if (keepTurn && streak + 1 < streakCap) {
-          streak++;
-          return true;
-        }
+        if (keepTurn && streak + 1 < streakCap) { streak++; return true; }
         api.nextTurn();
         return true;
       },
-
       nextTurn() {
         current = (current + 1) % players;
-        streak = 0;
-        turnAge = 0;
+        streak = 0; turnAge = 0;
         if (onTurnChange) onTurnChange(current, mode);
         return current;
       },
-
       setCurrent(pIdx) {
         current = clamp(pIdx | 0, 0, players - 1);
-        streak = 0;
-        turnAge = 0;
+        streak = 0; turnAge = 0;
         if (onTurnChange) onTurnChange(current, mode);
       },
-
       update(dt) {
         if (mode !== 'turn' || watchdogSec <= 0) return;
         turnAge += dt;
@@ -120,15 +197,11 @@
           else api.nextTurn();
         }
       },
-
       reset() {
-        current = 0;
-        streak = 0;
-        turnAge = 0;
+        current = 0; streak = 0; turnAge = 0;
         if (onTurnChange) onTurnChange(current, mode);
       }
     };
-
     return api;
   }
 
@@ -149,14 +222,14 @@
     const isTop = screenY < viewH * 0.5;
     if (totalPlayers === 2) return isTop ? 1 : 0;
     const isLeft = screenX < viewW * 0.5;
-    if (!isTop && isLeft) return 0;   // P1 Bottom-Left
-    if (isTop && !isLeft) return 1;   // P2 Top-Right
-    if (isTop && isLeft) return 2;    // P3 Top-Left
-    return totalPlayers >= 4 ? 3 : 0; // P4 Bottom-Right (or P1 fallback in 3P)
+    if (!isTop && isLeft) return 0;
+    if (isTop && !isLeft) return 1;
+    if (isTop && isLeft) return 2;
+    return totalPlayers >= 4 ? 3 : 0;
   }
 
   /* --------------------------------------------------------------------------
-     3. VIRTUAL THUMBSTICK WIDGET (POINTER-CAPTURED, 180° INVERTED, 0 ALLOC)
+     3. VIRTUAL THUMBSTICK & ACTION BUTTON WIDGETS (180° INVERTED, 0 ALLOC)
      -------------------------------------------------------------------------- */
   function createStickWidget(label, colour, rot180, signal, outAxis) {
     const base = document.createElement('div');
@@ -181,28 +254,23 @@
 
     function resetKnob() {
       activePid = -1;
-      outAxis.x = 0;
-      outAxis.y = 0;
-      outAxis.active = false;
+      outAxis.x = 0; outAxis.y = 0; outAxis.active = false;
       base.classList.remove('active');
       knob.style.transform = 'translate3d(-50%, -50%, 0)';
     }
 
     function updateFromClient(clientX, clientY) {
-      const dx = clientX - cx;
-      const dy = clientY - cy;
+      const dx = clientX - cx, dy = clientY - cy;
       const dist = Math.hypot(dx, dy);
       const clamped = dist > maxR ? maxR : dist;
       const nx = dist > 0.001 ? dx / dist : 0;
       const ny = dist > 0.001 ? dy / dist : 0;
       const mag = clamped / maxR;
 
-      // World-space output matches true screen movement
       outAxis.x = mag > 0.1 ? nx * mag : 0;
       outAxis.y = mag > 0.1 ? ny * mag : 0;
       outAxis.active = mag > 0.14;
 
-      // Inside rotate(180deg) pods, negate visual offset so knob tracks thumb 1:1
       const vx = (rot180 ? -nx : nx) * clamped;
       const vy = (rot180 ? -ny : ny) * clamped;
       knob.style.transform = `translate3d(calc(-50% + ${vx.toFixed(1)}px), calc(-50% + ${vy.toFixed(1)}px), 0)`;
@@ -210,8 +278,7 @@
 
     base.addEventListener('pointerdown', (e) => {
       if (activePid !== -1) return;
-      e.preventDefault();
-      e.stopPropagation();
+      e.preventDefault(); e.stopPropagation();
       activePid = e.pointerId;
       try { base.setPointerCapture(e.pointerId); } catch (_) {}
       const rect = base.getBoundingClientRect();
@@ -228,11 +295,7 @@
       updateFromClient(e.clientX, e.clientY);
     }, lOpts);
 
-    const onEnd = (e) => {
-      if (e.pointerId !== activePid) return;
-      e.preventDefault();
-      resetKnob();
-    };
+    const onEnd = (e) => { if (e.pointerId !== activePid) return; e.preventDefault(); resetKnob(); };
     base.addEventListener('pointerup', onEnd, lOpts);
     base.addEventListener('pointercancel', onEnd, lOpts);
 
@@ -257,19 +320,14 @@
     }
 
     btn.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
+      e.preventDefault(); e.stopPropagation();
       activePid = e.pointerId;
       try { btn.setPointerCapture(e.pointerId); } catch (_) {}
       touchBitState.mask |= bit;
       btn.classList.add('pressed');
     }, lOpts);
 
-    const onEnd = (e) => {
-      if (e.pointerId !== activePid) return;
-      e.preventDefault();
-      release();
-    };
+    const onEnd = (e) => { if (e.pointerId !== activePid) return; e.preventDefault(); release(); };
     btn.addEventListener('pointerup', onEnd, lOpts);
     btn.addEventListener('pointercancel', onEnd, lOpts);
 
@@ -292,11 +350,14 @@
       { bit: 1, label: 'FIRE' },
       { bit: 2, label: 'DASH' }
     ];
+    const keyStorageKey = opts.keyStorageKey || 'mdc_core_keybinds_v1';
+    let keyMaps = loadKeyMaps(keyStorageKey);
 
     let players = clamp((opts.players | 0) || 1, 1, 4);
     let style = opts.style || STYLES.ARCADE_DECK;
-    let touchUI = opts.touchUI || 'auto'; // 'auto' | 'on' | 'off'
-    let spacing = opts.spacing || 'wide'; // 'compact' | 'wide' | 'extra-wide'
+    let pointerMode = opts.pointerMode || POINTER_MODES.AUTO;
+    let touchUI = opts.touchUI || 'auto';
+    let spacing = opts.spacing || 'wide';
     let fatFingers = !!opts.fatFingers;
     let active = opts.active !== false;
     let turns = opts.turns || null;
@@ -306,14 +367,14 @@
     const onDragRelease = opts.onDragRelease || null;
 
     let detectedTouch = typeof window !== 'undefined' && (
-      ('ontouchstart' in window) ||
-      (navigator.maxTouchPoints > 0) ||
-      (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
+      (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+      ((navigator.maxTouchPoints > 0) && !(window.matchMedia && window.matchMedia('(pointer: fine)').matches))
     );
 
     const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const sig = ac ? ac.signal : undefined;
     let podAc = null;
+    let binderAc = null;
 
     // Pre-allocated zero-GC per-player snapshots (0..3)
     const states = Array.from({ length: 4 }, (_, id) => ({
@@ -329,33 +390,41 @@
       _prevActions: 0
     }));
 
-    // Internal touch channels (pre-allocated, 0 GC)
     const touchMove = Array.from({ length: 4 }, () => ({ x: 0, y: 0, active: false }));
     const touchAim  = Array.from({ length: 4 }, () => ({ x: 0, y: 0, active: false }));
     const touchBtns = Array.from({ length: 4 }, () => ({ mask: 0 }));
 
-    // Canvas direct-pointer slots for finger-tow & tactical-direct (0..3)
     const directPtr = Array.from({ length: 4 }, () => ({
-      pid: -1,
-      startX: 0, startY: 0,
-      worldX: 0, worldY: 0,
-      screenX: 0, screenY: 0,
-      active: false
+      pid: -1, startX: 0, startY: 0, worldX: 0, worldY: 0, screenX: 0, screenY: 0, active: false
     }));
 
-    // Desktop mouse aim state for 1P twin-stick
-    const mouseState = { x: 0, y: 0, down: false, active: false };
+    // Unified Desktop Mouse & Trackpad State (supports multi-button clicks + hover glide!)
+    const mouseState = {
+      x: 0, y: 0,
+      buttons: 0,      // Bitmask from PointerEvent.buttons (1=Left, 2=Right, 4=Middle)
+      hovering: false, // True whenever mouse/trackpad cursor is over canvas
+      active: false,   // True once cursor has moved/clicked on canvas
+      dragStartX: 0, dragStartY: 0
+    };
     const ptScratch = { x: 0, y: 0 };
-
-    // Keyboard held codes
     const heldKeys = new Set();
 
-    // DOM Layer holding all generated touch pods
+    // Key-capture state for live remapping UI
+    let captureTarget = null; // { pIdx, slotKey, onDone }
+    const binderSyncFns = [];
+
     const layer = document.createElement('div');
     layer.className = 'mdc-core-ctrl-layer';
     hostEl.appendChild(layer);
 
     const resetters = [];
+
+    function getEffectivePointerMode() {
+      if (style === STYLES.TACTICAL_DIRECT) return POINTER_MODES.DRAG_STEER;
+      if (pointerMode !== POINTER_MODES.AUTO) return pointerMode;
+      if (style === STYLES.FINGER_TOW) return POINTER_MODES.CURSOR_FOLLOW;
+      return POINTER_MODES.MOUSE_AIM;
+    }
 
     function shouldShowTouchPods() {
       if (!active) return false;
@@ -375,7 +444,10 @@
         document.body.classList.toggle('quad-mode', isQuad);
         document.body.classList.toggle('mdc-quad-mode', isQuad);
         document.body.classList.toggle('mdc-fat-fingers', fatFingers);
+        document.body.classList.toggle('mdc-touch-visible', visible);
+        document.body.classList.toggle('mdc-touch-top-pods', visible && players >= 2);
       }
+      syncAllBinders();
     }
 
     function rebuildPods() {
@@ -411,10 +483,7 @@
             resetters.push(ab.reset);
             acts.appendChild(ab.el);
           }
-
-          pod.appendChild(stick.el);
-          pod.appendChild(tag);
-          pod.appendChild(acts);
+          pod.appendChild(stick.el); pod.appendChild(tag); pod.appendChild(acts);
         } else if (style === STYLES.TWIN_STICK) {
           const leftStick = createStickWidget('MOVE', pal.colour, rot180, pSig, touchMove[p]);
           const rightStick = createStickWidget('AIM', pal.colour, rot180, pSig, touchAim[p]);
@@ -422,9 +491,14 @@
 
           pod.appendChild(leftStick.el);
           if (buttonsDef.length > 1) {
-            const aux = createActionButton(buttonsDef[1], pal.colour, pSig, touchBtns[p]);
-            resetters.push(aux.reset);
-            pod.appendChild(aux.el);
+            const auxCluster = document.createElement('div');
+            auxCluster.className = 'mdc-core-act-cluster';
+            for (let b = 1; b < buttonsDef.length; b++) {
+              const aux = createActionButton(buttonsDef[b], pal.colour, pSig, touchBtns[p]);
+              resetters.push(aux.reset);
+              auxCluster.appendChild(aux.el);
+            }
+            pod.appendChild(auxCluster);
           } else {
             pod.appendChild(tag);
           }
@@ -433,11 +507,14 @@
           const hint = document.createElement('span');
           hint.className = 'mdc-core-pod-hint';
           hint.textContent = 'DRAG ARENA TO TOW';
-          const ab = createActionButton(buttonsDef[0], pal.colour, pSig, touchBtns[p]);
-          resetters.push(ab.reset);
-          pod.appendChild(tag);
-          pod.appendChild(hint);
-          pod.appendChild(ab.el);
+          const acts = document.createElement('div');
+          acts.className = 'mdc-core-act-cluster';
+          for (let b = 0; b < buttonsDef.length; b++) {
+            const ab = createActionButton(buttonsDef[b], pal.colour, pSig, touchBtns[p]);
+            resetters.push(ab.reset);
+            acts.appendChild(ab.el);
+          }
+          pod.appendChild(tag); pod.appendChild(hint); pod.appendChild(acts);
         } else if (style === STYLES.TACTICAL_DIRECT) {
           const hint = document.createElement('span');
           hint.className = 'mdc-core-pod-hint';
@@ -447,9 +524,7 @@
             : 'TAP OR DRAG TARGET';
           const ab = createActionButton(buttonsDef[0], pal.colour, pSig, touchBtns[p]);
           resetters.push(ab.reset);
-          pod.appendChild(tag);
-          pod.appendChild(hint);
-          pod.appendChild(ab.el);
+          pod.appendChild(tag); pod.appendChild(hint); pod.appendChild(ab.el);
         }
 
         frag.appendChild(pod);
@@ -479,10 +554,9 @@
         touchMove[p].x = 0; touchMove[p].y = 0; touchMove[p].active = false;
         touchAim[p].x = 0;  touchAim[p].y = 0;  touchAim[p].active = false;
         touchBtns[p].mask = 0;
-        directPtr[p].pid = -1;
-        directPtr[p].active = false;
+        directPtr[p].pid = -1; directPtr[p].active = false;
       }
-      mouseState.down = false;
+      mouseState.buttons = 0;
     }
 
     function resetAll() {
@@ -490,7 +564,6 @@
       resetAllTouch();
     }
 
-    // Coordinate projection helper
     function toWorld(clientX, clientY, outPt) {
       if (viewport && typeof viewport.clientToWorld === 'function') {
         outPt.x = clientX; outPt.y = clientY;
@@ -498,8 +571,7 @@
       }
       if (canvas) {
         const rect = canvas.getBoundingClientRect();
-        outPt.x = clientX - rect.left;
-        outPt.y = clientY - rect.top;
+        outPt.x = clientX - rect.left; outPt.y = clientY - rect.top;
         return outPt;
       }
       outPt.x = clientX; outPt.y = clientY;
@@ -510,8 +582,7 @@
       if (style === STYLES.TACTICAL_DIRECT && turns && turns.mode === 'turn') {
         return clamp(turns.currentPlayer, 0, players - 1);
       }
-      if (style === STYLES.FINGER_TOW && getEntityPos && players > 1) {
-        // Prefer unoccupied player whose craft is closest to finger (within generous radius)
+      if ((style === STYLES.FINGER_TOW || getEffectivePointerMode() === POINTER_MODES.DRAG_STEER) && getEntityPos && players > 1) {
         let bestP = -1, bestD2 = Infinity;
         for (let p = 0; p < players; p++) {
           if (directPtr[p].active) continue;
@@ -531,11 +602,62 @@
       return resolveQuadrantOwner(sx, sy, vw, vh, players);
     }
 
-    // Global Keyboard + Safety Listeners
+    /* ------------------------------------------------------------------------
+       5. KEYBOARD BINDING MUTATORS & SYNC
+       ------------------------------------------------------------------------ */
+    function setKeyBinding(pIdx, slotKey, code) {
+      const p = clamp(pIdx | 0, 0, 3);
+      if (BIND_SLOTS.indexOf(slotKey) === -1 || !code) return false;
+
+      // Remove code from any other slot to prevent accidental cross-player collisions
+      for (let pi = 0; pi < 4; pi++) {
+        for (let si = 0; si < BIND_SLOTS.length; si++) {
+          const sk = BIND_SLOTS[si];
+          if (pi === p && sk === slotKey) continue;
+          const arr = keyMaps[pi][sk];
+          const idx = arr.indexOf(code);
+          if (idx !== -1 && arr.length > 1) arr.splice(idx, 1);
+          else if (idx !== -1) arr[0] = '';
+        }
+      }
+      keyMaps[p][slotKey] = [code];
+      saveKeyMaps(keyMaps, keyStorageKey);
+      syncAllBinders();
+      return true;
+    }
+
+    function resetKeyMaps() {
+      keyMaps = cloneKeyMaps(DEFAULT_KEY_MAPS);
+      saveKeyMaps(keyMaps, keyStorageKey);
+      syncAllBinders();
+    }
+
+    function syncAllBinders() {
+      for (let i = 0; i < binderSyncFns.length; i++) binderSyncFns[i]();
+    }
+
+    /* ------------------------------------------------------------------------
+       6. GLOBAL KEYBOARD + MOUSE / TRACKPAD + TOUCH LISTENERS
+       ------------------------------------------------------------------------ */
     const keyOpts = sig ? { passive: false, signal: sig } : { passive: false };
     const stdOpts = sig ? { signal: sig } : undefined;
 
     window.addEventListener('keydown', (e) => {
+      // Capture mode for interactive key remapping UI
+      if (captureTarget) {
+        e.preventDefault();
+        e.stopPropagation();
+        const target = captureTarget;
+        captureTarget = null;
+        if (e.code !== 'Escape') {
+          setKeyBinding(target.pIdx, target.slotKey, e.code);
+        } else {
+          syncAllBinders();
+        }
+        if (target.onDone) target.onDone(e.code);
+        return;
+      }
+
       if (PREVENT_KEYS.has(e.code)) e.preventDefault();
       heldKeys.add(e.code);
     }, keyOpts);
@@ -549,7 +671,6 @@
       if (document.hidden) resetAll();
     }, stdOpts);
 
-    // Auto-reveal touch pods on first real touch contact
     window.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'touch' && !detectedTouch) {
         detectedTouch = true;
@@ -557,22 +678,37 @@
       }
     }, sig ? { capture: true, passive: true, signal: sig } : { capture: true, passive: true });
 
-    // Canvas Direct Pointer Handlers (for finger-tow, tactical-direct, and 1P mouse twin-stick)
     if (canvas) {
+      // Suppress browser right-click context menu on canvas so Right-Click / 2-Finger Tap fires Action 2!
+      canvas.addEventListener('contextmenu', (e) => {
+        if (active && getEffectivePointerMode() !== POINTER_MODES.OFF) {
+          e.preventDefault();
+        }
+      }, stdOpts);
+
       canvas.addEventListener('pointerdown', (e) => {
         if (!active) return;
         toWorld(e.clientX, e.clientY, ptScratch);
 
-        if (style === STYLES.TWIN_STICK && e.pointerType === 'mouse' && players === 1) {
+        const isDesktopPtr = e.pointerType === 'mouse' || e.pointerType === 'pen';
+        const pMode = getEffectivePointerMode();
+
+        if (isDesktopPtr && pMode !== POINTER_MODES.OFF && style !== STYLES.TACTICAL_DIRECT) {
           mouseState.x = ptScratch.x;
           mouseState.y = ptScratch.y;
-          mouseState.down = true;
+          mouseState.buttons = e.buttons || (e.button === 0 ? 1 : e.button === 2 ? 2 : e.button === 1 ? 4 : 0);
+          mouseState.hovering = true;
           mouseState.active = true;
-          return;
+          mouseState.dragStartX = ptScratch.x;
+          mouseState.dragStartY = ptScratch.y;
+          if (e.button === 1) e.preventDefault(); // Prevent middle-click autoscroll
+          if (pMode !== POINTER_MODES.DRAG_STEER) return;
         }
 
-        if (style !== STYLES.FINGER_TOW && style !== STYLES.TACTICAL_DIRECT) return;
-        const p = pickDirectOwner(e.clientX, e.clientY, ptScratch);
+        if (style !== STYLES.FINGER_TOW && style !== STYLES.TACTICAL_DIRECT && !(isDesktopPtr && pMode === POINTER_MODES.DRAG_STEER)) {
+          return;
+        }
+        const p = isDesktopPtr ? 0 : pickDirectOwner(e.clientX, e.clientY, ptScratch);
         if (p < 0 || p >= players) return;
         if (style === STYLES.TACTICAL_DIRECT && turns && !turns.canAct(p)) return;
 
@@ -580,45 +716,53 @@
         if (slot.active && slot.pid !== e.pointerId) return;
         slot.pid = e.pointerId;
         slot.active = true;
-        slot.startX = ptScratch.x;
-        slot.startY = ptScratch.y;
-        slot.worldX = ptScratch.x;
-        slot.worldY = ptScratch.y;
-        slot.screenX = e.clientX;
-        slot.screenY = e.clientY;
+        slot.startX = ptScratch.x; slot.startY = ptScratch.y;
+        slot.worldX = ptScratch.x; slot.worldY = ptScratch.y;
+        slot.screenX = e.clientX;  slot.screenY = e.clientY;
         try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
       }, stdOpts);
 
       canvas.addEventListener('pointermove', (e) => {
         if (!active) return;
-        if (style === STYLES.TWIN_STICK && e.pointerType === 'mouse' && players === 1) {
+        const isDesktopPtr = e.pointerType === 'mouse' || e.pointerType === 'pen';
+        const pMode = getEffectivePointerMode();
+
+        if (isDesktopPtr && pMode !== POINTER_MODES.OFF) {
           toWorld(e.clientX, e.clientY, ptScratch);
           mouseState.x = ptScratch.x;
           mouseState.y = ptScratch.y;
+          mouseState.buttons = e.buttons;
+          mouseState.hovering = true;
           mouseState.active = true;
-          return;
         }
+
         for (let p = 0; p < players; p++) {
           const slot = directPtr[p];
           if (slot.active && slot.pid === e.pointerId) {
             toWorld(e.clientX, e.clientY, ptScratch);
-            slot.worldX = ptScratch.x;
-            slot.worldY = ptScratch.y;
-            slot.screenX = e.clientX;
-            slot.screenY = e.clientY;
+            slot.worldX = ptScratch.x; slot.worldY = ptScratch.y;
+            slot.screenX = e.clientX;  slot.screenY = e.clientY;
             break;
           }
         }
       }, stdOpts);
 
+      canvas.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
+          mouseState.hovering = false;
+          mouseState.buttons = 0;
+        }
+      }, stdOpts);
+
       const endCanvasPtr = (e) => {
-        if (e.pointerType === 'mouse') mouseState.down = false;
+        if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
+          mouseState.buttons = e.buttons || 0;
+        }
         for (let p = 0; p < players; p++) {
           const slot = directPtr[p];
           if (slot.active && slot.pid === e.pointerId) {
             toWorld(e.clientX, e.clientY, ptScratch);
-            slot.worldX = ptScratch.x;
-            slot.worldY = ptScratch.y;
+            slot.worldX = ptScratch.x; slot.worldY = ptScratch.y;
             if (style === STYLES.TACTICAL_DIRECT && active) {
               const dist = Math.hypot(slot.worldX - slot.startX, slot.worldY - slot.startY);
               const tapThresh = 14 * (viewport ? viewport.worldScale : 1);
@@ -643,23 +787,25 @@
     }
 
     function anyKey(list) {
+      if (!list) return false;
       for (let i = 0; i < list.length; i++) {
-        if (heldKeys.has(list[i])) return true;
+        if (list[i] && heldKeys.has(list[i])) return true;
       }
       return false;
     }
 
     /* ------------------------------------------------------------------------
-       5. PER-TICK ZERO-ALLOCATION INPUT SAMPLER
+       7. PER-TICK ZERO-ALLOCATION INPUT SAMPLER
        ------------------------------------------------------------------------ */
     function sample() {
       const pads = typeof navigator !== 'undefined' && navigator.getGamepads
         ? navigator.getGamepads()
         : null;
+      const pMode = getEffectivePointerMode();
 
       for (let p = 0; p < players; p++) {
         const st = states[p];
-        const km = KEY_MAPS[p];
+        const km = keyMaps[p];
 
         let mx = touchMove[p].x;
         let my = touchMove[p].y;
@@ -668,12 +814,12 @@
         let aimAct = touchAim[p].active;
         let acts = touchBtns[p].mask;
 
-        // 1. Keyboard merge (P1 also accepts Arrows in 1P mode)
+        // 1. Configurable Keyboard Merge (P1 also accepts Arrows in 1P if Arrows not custom-bound)
         let kx = (anyKey(km.right) ? 1 : 0) - (anyKey(km.left) ? 1 : 0);
         let ky = (anyKey(km.down) ? 1 : 0)  - (anyKey(km.up) ? 1 : 0);
-        if (p === 0 && players === 1) {
-          kx += (heldKeys.has('ArrowRight') ? 1 : 0) - (heldKeys.has('ArrowLeft') ? 1 : 0);
-          ky += (heldKeys.has('ArrowDown') ? 1 : 0)  - (heldKeys.has('ArrowUp') ? 1 : 0);
+        if (p === 0 && players === 1 && kx === 0 && ky === 0) {
+          kx = (heldKeys.has('ArrowRight') ? 1 : 0) - (heldKeys.has('ArrowLeft') ? 1 : 0);
+          ky = (heldKeys.has('ArrowDown') ? 1 : 0)  - (heldKeys.has('ArrowUp') ? 1 : 0);
         }
         if (kx !== 0 || ky !== 0) {
           const kLen = Math.hypot(kx, ky);
@@ -684,7 +830,7 @@
         if (anyKey(km.act2)) acts |= 2;
         if (anyKey(km.act3)) acts |= 4;
 
-        // 2. Gamepad API merge (dual sticks + face buttons)
+        // 2. Gamepad API Merge (dual sticks + face buttons)
         const gp = pads && pads[p];
         if (gp && gp.connected) {
           const lx = Math.abs(gp.axes[0] || 0) > 0.16 ? gp.axes[0] : 0;
@@ -699,31 +845,58 @@
           if (gp.buttons[7] && gp.buttons[7].pressed) acts |= 1;
         }
 
-        // 3. Twin-Stick right stick auto-triggers primary fire bit + 1P PC mouse aim
-        if (style === STYLES.TWIN_STICK) {
-          if (aimAct) acts |= 1;
-          if (p === 0 && players === 1 && mouseState.active && !aimAct && getEntityPos) {
+        // 3. Twin-Stick right stick auto-fires Action 1
+        if (style === STYLES.TWIN_STICK && aimAct) acts |= 1;
+
+        // 4. Desktop Mouse & Trackpad Integration (P1)
+        st.hasTarget = false;
+        if (p === 0 && mouseState.active && pMode !== POINTER_MODES.OFF && style !== STYLES.TACTICAL_DIRECT) {
+          // Mouse buttons map consistently across all desktop pointer modes:
+          // Left-Click (1) -> Act1 (unless drag-steer is dragging), Right-Click/2-Finger (2) -> Act2, Mid-Click (4) -> Act3
+          if (pMode !== POINTER_MODES.DRAG_STEER && (mouseState.buttons & 1)) acts |= 1;
+          if (mouseState.buttons & 2) acts |= 2;
+          if (mouseState.buttons & 4) acts |= (buttonsDef.length >= 3 ? 4 : 2);
+
+          if (getEntityPos) {
             const ep = getEntityPos(0);
             if (ep) {
               const dx = mouseState.x - ep.x, dy = mouseState.y - ep.y;
-              const d = Math.hypot(dx, dy);
-              if (d > 4) { ax = dx / d; ay = dy / d; aimAct = mouseState.down; }
-              if (mouseState.down) acts |= 1;
+              const dist = Math.hypot(dx, dy);
+              const ws = viewport ? viewport.worldScale : 1;
+              const dz = deadzoneRadius * ws;
+
+              if (pMode === POINTER_MODES.MOUSE_AIM && !aimAct && dist > 4) {
+                ax = dx / dist;
+                ay = dy / dist;
+                aimAct = true;
+                st.hasTarget = true;
+                st.target.x = mouseState.x;
+                st.target.y = mouseState.y;
+              } else if (pMode === POINTER_MODES.CURSOR_FOLLOW && mouseState.hovering && kx === 0 && ky === 0) {
+                st.hasTarget = true;
+                st.target.x = mouseState.x;
+                st.target.y = mouseState.y;
+                if (dist > dz) {
+                  const throttle = clamp((dist - dz) / (95 * ws), 0.22, 1.0);
+                  mx = (dx / dist) * throttle;
+                  my = (dy / dist) * throttle;
+                  ax = dx / dist;
+                  ay = dy / dist;
+                  aimAct = true;
+                }
+              }
             }
           }
         }
 
-        // 4. Finger-Tow & Tactical-Direct canvas pointer state
+        // 5. Finger-Tow, Drag-Steer & Tactical-Direct active pointer slot
         const dp = directPtr[p];
-        st.hasTarget = false;
         if (dp.active) {
           st.hasTarget = true;
-          st.target.x = dp.worldX;
-          st.target.y = dp.worldY;
-          st.dragStart.x = dp.startX;
-          st.dragStart.y = dp.startY;
+          st.target.x = dp.worldX; st.target.y = dp.worldY;
+          st.dragStart.x = dp.startX; st.dragStart.y = dp.startY;
 
-          if (style === STYLES.FINGER_TOW && getEntityPos) {
+          if ((style === STYLES.FINGER_TOW || pMode === POINTER_MODES.DRAG_STEER) && getEntityPos) {
             const ep = getEntityPos(p);
             if (ep) {
               const dx = dp.worldX - ep.x, dy = dp.worldY - ep.y;
@@ -739,11 +912,9 @@
           }
         }
 
-        // 5. Commit flat state & edge-triggered pressed mask
-        st.move.x = mx;
-        st.move.y = my;
-        st.aim.x = ax;
-        st.aim.y = ay;
+        // 6. Commit zero-alloc snapshot & rising-edge pressed bitmask
+        st.move.x = mx; st.move.y = my;
+        st.aim.x = ax;  st.aim.y = ay;
         st.aimActive = aimAct;
         st.actions = acts;
         st.pressed = acts & ~st._prevActions;
@@ -754,43 +925,60 @@
     }
 
     /* ------------------------------------------------------------------------
-       6. OPTIONAL CANVAS OVERLAY RENDERER (TOW BEAMS & TACTICAL RETICLES)
+       8. CANVAS OVERLAY RENDERER (TOW BEAMS, TACTICAL RETICLES & DESKTOP CURSOR)
        ------------------------------------------------------------------------ */
     function renderOverlay(ctx) {
       if (!active) return;
       const ws = viewport ? viewport.worldScale : 1;
+      const pMode = getEffectivePointerMode();
 
-      if (style === STYLES.FINGER_TOW) {
+      // Desktop Mouse/Trackpad Aim Reticle or Cursor-Follow Guide
+      if (mouseState.active && mouseState.hovering && pMode !== POINTER_MODES.OFF && style !== STYLES.TACTICAL_DIRECT) {
+        const col = SEAT_PALETTE[0].colour;
+        const rx = mouseState.x, ry = mouseState.y;
+        ctx.save();
+        if (pMode === POINTER_MODES.CURSOR_FOLLOW && getEntityPos) {
+          const ep = getEntityPos(0);
+          if (ep) {
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1.8 * ws;
+            ctx.globalAlpha = 0.48;
+            ctx.setLineDash([6 * ws, 6 * ws]);
+            ctx.beginPath(); ctx.moveTo(ep.x, ep.y); ctx.lineTo(rx, ry); ctx.stroke();
+            ctx.setLineDash([]);
+          }
+        }
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.6 * ws;
+        ctx.globalAlpha = (mouseState.buttons & 1) ? 0.92 : 0.62;
+        const r = ((mouseState.buttons & 1) ? 10 : 13) * ws;
+        ctx.beginPath();
+        ctx.arc(rx, ry, r, 0, Math.PI * 2);
+        ctx.moveTo(rx - r * 1.45, ry); ctx.lineTo(rx - r * 0.65, ry);
+        ctx.moveTo(rx + r * 0.65, ry); ctx.lineTo(rx + r * 1.45, ry);
+        ctx.moveTo(rx, ry - r * 1.45); ctx.lineTo(rx, ry - r * 0.65);
+        ctx.moveTo(rx, ry + r * 0.65); ctx.lineTo(rx, ry + r * 1.45);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (style === STYLES.FINGER_TOW || pMode === POINTER_MODES.DRAG_STEER) {
         ctx.save();
         for (let p = 0; p < players; p++) {
           const dp = directPtr[p];
           if (!dp.active) continue;
           const col = SEAT_PALETTE[p].colour;
           const ep = getEntityPos ? getEntityPos(p) : null;
-
           if (ep) {
-            ctx.strokeStyle = col;
-            ctx.lineWidth = 2.5 * ws;
-            ctx.globalAlpha = 0.78;
+            ctx.strokeStyle = col; ctx.lineWidth = 2.5 * ws; ctx.globalAlpha = 0.78;
             ctx.setLineDash([7 * ws, 6 * ws]);
-            ctx.beginPath();
-            ctx.moveTo(ep.x, ep.y);
-            ctx.lineTo(dp.worldX, dp.worldY);
-            ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(ep.x, ep.y); ctx.lineTo(dp.worldX, dp.worldY); ctx.stroke();
             ctx.setLineDash([]);
           }
-
-          ctx.strokeStyle = col;
-          ctx.lineWidth = 2 * ws;
-          ctx.globalAlpha = 0.9;
-          ctx.beginPath();
-          ctx.arc(dp.worldX, dp.worldY, 16 * ws, 0, Math.PI * 2);
-          ctx.stroke();
-
+          ctx.strokeStyle = col; ctx.lineWidth = 2 * ws; ctx.globalAlpha = 0.9;
+          ctx.beginPath(); ctx.arc(dp.worldX, dp.worldY, 16 * ws, 0, Math.PI * 2); ctx.stroke();
           ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(dp.worldX, dp.worldY, 3.5 * ws, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(dp.worldX, dp.worldY, 3.5 * ws, 0, Math.PI * 2); ctx.fill();
         }
         ctx.restore();
       } else if (style === STYLES.TACTICAL_DIRECT) {
@@ -799,17 +987,10 @@
           const dp = directPtr[p];
           if (!dp.active) continue;
           const col = SEAT_PALETTE[p].colour;
-          ctx.strokeStyle = col;
-          ctx.lineWidth = 2 * ws;
-          ctx.globalAlpha = 0.85;
+          ctx.strokeStyle = col; ctx.lineWidth = 2 * ws; ctx.globalAlpha = 0.85;
           ctx.setLineDash([5 * ws, 5 * ws]);
-          ctx.beginPath();
-          ctx.moveTo(dp.startX, dp.startY);
-          ctx.lineTo(dp.worldX, dp.worldY);
-          ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(dp.startX, dp.startY); ctx.lineTo(dp.worldX, dp.worldY); ctx.stroke();
           ctx.setLineDash([]);
-
-          // Crosshair reticle at target (scaled cleanly to world space)
           const rx = dp.worldX, ry = dp.worldY;
           ctx.beginPath();
           ctx.arc(rx, ry, 18 * ws, 0, Math.PI * 2);
@@ -823,17 +1004,180 @@
       }
     }
 
+    /* ------------------------------------------------------------------------
+       9. INTERACTIVE KEYBOARD, MOUSE & TRACKPAD CONFIGURATOR UI
+          Mount into any container (or array of Settings slots for Start + Pause)
+       ------------------------------------------------------------------------ */
+    function mountKeyBinder(hostOrList) {
+      if (!hostOrList) return;
+      const hosts = Array.isArray(hostOrList)
+        ? hostOrList
+        : (typeof hostOrList === 'string' ? Array.from(document.querySelectorAll(hostOrList)) : [hostOrList]);
+
+      if (!binderAc && typeof AbortController !== 'undefined') binderAc = new AbortController();
+      const bSig = binderAc ? binderAc.signal : undefined;
+      const bOpts = bSig ? { signal: bSig } : undefined;
+
+      const actLabel = (idx, fallback) => (buttonsDef[idx] && buttonsDef[idx].label) ? buttonsDef[idx].label : fallback;
+
+      for (let hIdx = 0; hIdx < hosts.length; hIdx++) {
+        const host = hosts[hIdx];
+        if (!host) continue;
+        host.textContent = '';
+
+        let selP = 0;
+        const wrap = document.createElement('div');
+        wrap.className = 'mdc-kb-wrap';
+
+        // 1. Live Mouse & Trackpad Quick-Guide Box
+        const mouseBox = document.createElement('div');
+        mouseBox.className = 'mdc-kb-mouse-box';
+        wrap.appendChild(mouseBox);
+
+        // 2. Player Tabs (P1..P4) + Reset Keys Button
+        const topRow = document.createElement('div');
+        topRow.className = 'mdc-kb-top';
+
+        const tabs = document.createElement('div');
+        tabs.className = 'mdc-kb-tabs';
+        const tabBtns = [];
+        for (let p = 0; p < 4; p++) {
+          const tb = document.createElement('button');
+          tb.type = 'button';
+          tb.className = 'mdc-kb-tab';
+          tb.style.setProperty('--seat-col', SEAT_PALETTE[p].colour);
+          tb.textContent = SEAT_PALETTE[p].tag;
+          tb.addEventListener('click', () => {
+            captureTarget = null;
+            selP = p;
+            renderPanel();
+          }, bOpts);
+          tabBtns.push(tb);
+          tabs.appendChild(tb);
+        }
+
+        const resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.className = 'mdc-kb-reset';
+        resetBtn.textContent = '↺ DEFAULT KEYS';
+        resetBtn.addEventListener('click', () => {
+          captureTarget = null;
+          resetKeyMaps();
+        }, bOpts);
+
+        topRow.appendChild(tabs);
+        topRow.appendChild(resetBtn);
+        wrap.appendChild(topRow);
+
+        // 3. Rebindable Keycap Grid
+        const gridEl = document.createElement('div');
+        gridEl.className = 'mdc-kb-grid';
+        wrap.appendChild(gridEl);
+
+        const slotDefs = [
+          { key: 'up',    label: 'MOVE UP' },
+          { key: 'down',  label: 'MOVE DOWN' },
+          { key: 'left',  label: 'MOVE LEFT' },
+          { key: 'right', label: 'MOVE RIGHT' },
+          { key: 'act1',  label: actLabel(0, 'ACTION 1') }
+        ];
+        if (buttonsDef.length >= 2) slotDefs.push({ key: 'act2', label: actLabel(1, 'ACTION 2') });
+        if (buttonsDef.length >= 3) slotDefs.push({ key: 'act3', label: actLabel(2, 'ACTION 3') });
+
+        const capButtons = new Map();
+        for (let i = 0; i < slotDefs.length; i++) {
+          const sd = slotDefs[i];
+          const row = document.createElement('div');
+          row.className = 'mdc-kb-row';
+
+          const lbl = document.createElement('span');
+          lbl.className = 'mdc-kb-lbl';
+          lbl.textContent = sd.label;
+
+          const cap = document.createElement('button');
+          cap.type = 'button';
+          cap.className = 'mdc-kb-cap';
+          cap.addEventListener('click', () => {
+            captureTarget = { pIdx: selP, slotKey: sd.key };
+            syncAllBinders();
+          }, bOpts);
+
+          row.appendChild(lbl);
+          row.appendChild(cap);
+          gridEl.appendChild(row);
+          capButtons.set(sd.key, cap);
+        }
+
+        const hintFoot = document.createElement('div');
+        hintFoot.className = 'mdc-kb-foot';
+        hintFoot.textContent = 'Click any keycap and press a new key to rebind (ESC to cancel). In 1P mode, Arrow keys also move P1.';
+        wrap.appendChild(hintFoot);
+
+        function renderPanel() {
+          const effP = getEffectivePointerMode();
+          const a1 = actLabel(0, 'FIRE');
+          const a2 = buttonsDef.length >= 2 ? actLabel(1, 'ALT') : a1;
+          const a3 = buttonsDef.length >= 3 ? actLabel(2, 'BOOST') : a2;
+
+          let mouseSummary = '';
+          if (effP === POINTER_MODES.OFF) {
+            mouseSummary = 'MOUSE / TRACKPAD: OFF (Keyboard & Gamepad only)';
+          } else if (effP === POINTER_MODES.CURSOR_FOLLOW) {
+            mouseSummary = `TRACKPAD GLIDE: Move cursor to steer P1 · Left-Click/Tap: ${a1} · Right-Click/2-Finger: ${a2}` + (buttonsDef.length >= 3 ? ` · Mid-Click: ${a3}` : '');
+          } else if (effP === POINTER_MODES.DRAG_STEER) {
+            mouseSummary = `DRAG STEER: Hold & drag to steer/aim · Right-Click/2-Finger: ${a2}` + (buttonsDef.length >= 3 ? ` · Mid-Click: ${a3}` : '');
+          } else {
+            mouseSummary = `MOUSE / TRACKPAD AIM: Move cursor to aim P1 · Left-Click/Tap: ${a1} · Right-Click/2-Finger: ${a2}` + (buttonsDef.length >= 3 ? ` · Mid-Click: ${a3}` : '');
+          }
+          mouseBox.textContent = mouseSummary;
+
+          for (let p = 0; p < 4; p++) {
+            tabBtns[p].classList.toggle('active', p === selP);
+            tabBtns[p].classList.toggle('dim', p >= players);
+          }
+
+          const km = keyMaps[selP];
+          capButtons.forEach((capBtn, slotKey) => {
+            const listening = !!(captureTarget && captureTarget.pIdx === selP && captureTarget.slotKey === slotKey);
+            capBtn.classList.toggle('listening', listening);
+            if (listening) {
+              capBtn.textContent = 'PRESS KEY...';
+            } else {
+              const codes = km[slotKey] || [];
+              capBtn.textContent = codes.length > 0 && codes[0] ? formatKeyCode(codes[0]) : 'UNBOUND';
+            }
+          });
+        }
+
+        binderSyncFns.push(renderPanel);
+        host.appendChild(wrap);
+        renderPanel();
+      }
+    }
+
     rebuildPods();
 
     return {
       get players() { return players; },
       get style() { return style; },
+      get pointerMode() { return pointerMode; },
       get touchUI() { return touchUI; },
       get spacing() { return spacing; },
       get fatFingers() { return fatFingers; },
+      get isTouchDevice() { return detectedTouch; },
+      get isCapturing() { return captureTarget !== null; },
       get layer() { return layer; },
 
       get(pIdx) { return states[pIdx & 3]; },
+      getButtons: () => buttonsDef.slice(),
+      getKeyMap: (pIdx) => keyMaps[clamp(pIdx | 0, 0, 3)],
+      getKeyMaps: () => cloneKeyMaps(keyMaps),
+      getPointerMode: () => pointerMode,
+      getEffectivePointerMode,
+
+      setKeyBinding,
+      resetKeyMaps,
+      mountKeyBinder,
 
       setPlayers(n) {
         const next = clamp((n | 0) || 1, 1, 4);
@@ -849,43 +1193,35 @@
         rebuildPods();
       },
 
-      setTouchUI(mode) {
-        touchUI = mode || 'auto';
-        applyVisibility();
+      setPointerMode(nextMode) {
+        pointerMode = nextMode || POINTER_MODES.AUTO;
+        syncAllBinders();
       },
 
-      setSpacing(nextSpacing) {
-        spacing = nextSpacing || 'wide';
-        applyVisibility();
-      },
-
-      setFatFingers(on) {
-        fatFingers = !!on;
-        applyVisibility();
-      },
-
+      setTouchUI(mode) { touchUI = mode || 'auto'; applyVisibility(); },
+      setSpacing(nextSpacing) { spacing = nextSpacing || 'wide'; applyVisibility(); },
+      setFatFingers(on) { fatFingers = !!on; applyVisibility(); },
       setActive(on) {
         active = !!on;
         if (!active) resetAllTouch();
         applyVisibility();
       },
-
-      setTurns(turnMgr) {
-        turns = turnMgr || null;
-        syncTacticalHints();
-      },
+      setTurns(turnMgr) { turns = turnMgr || null; syncTacticalHints(); },
 
       sample,
       renderOverlay,
       resetAll,
 
       destroy() {
+        captureTarget = null;
+        binderSyncFns.length = 0;
         if (ac) ac.abort();
         if (podAc) podAc.abort();
+        if (binderAc) binderAc.abort();
         resetAll();
         if (layer.parentNode) layer.parentNode.removeChild(layer);
         if (typeof document !== 'undefined' && document.body) {
-          document.body.classList.remove('quad-mode', 'mdc-quad-mode', 'mdc-fat-fingers');
+          document.body.classList.remove('quad-mode', 'mdc-quad-mode', 'mdc-fat-fingers', 'mdc-touch-visible', 'mdc-touch-top-pods');
         }
       }
     };
@@ -893,7 +1229,12 @@
 
   NS.Controls = Object.freeze({
     STYLES,
+    POINTER_MODES,
     SEAT_PALETTE,
+    DEFAULT_KEY_MAPS,
+    formatKeyCode,
+    loadKeyMaps,
+    saveKeyMaps,
     create: createControls,
     createTurns
   });

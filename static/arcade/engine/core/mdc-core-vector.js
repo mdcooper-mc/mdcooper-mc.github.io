@@ -718,6 +718,133 @@
     }
   }
 
+
+  /* --------------------------------------------------------------------------
+     8. CONFIG-DRIVEN PROCEDURAL MONSTER RENDERER (ZERO shadowBlur, 5 ARCHETYPES)
+        Adapts colors, armor, limbs, horns & glowing cores from any Land monsterTheme!
+     -------------------------------------------------------------------------- */
+  const _mPt = { x: 0, y: 0 };
+
+  function drawProceduralMonster(ctx, spec, x, y, ang, time, scale = 1, state = null) {
+    const s = spec || { archetype: 'crawler', body: '#22c55e', trim: '#facc15', eye: '#ff2233' };
+    const arch = s.archetype || 'crawler';
+    const r = (s.radius || (arch === 'bossMech' ? 36 : arch === 'juggernaut' ? 18 : 14)) * scale;
+
+    _mPt.x = x + 3 * scale; _mPt.y = y + 4 * scale;
+    drawContactShadow(ctx, _mPt, r * 2.2, r * 1.8, 0.45);
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    if (arch === 'crawler') {
+      // Articulated multi-limbed alien/mutant crawler with animated legs, mandibles & glowing eyes
+      ctx.rotate(ang);
+      const limbs = s.limbs || 4;
+      ctx.strokeStyle = s.trim;
+      ctx.lineWidth = Math.max(1.5, 2.2 * scale);
+      ctx.lineCap = 'round';
+      for (let i = 0; i < limbs; i++) {
+        const side = (i & 1) === 0 ? -1 : 1;
+        const pair = (i >> 1) - (limbs * 0.25 - 0.5);
+        const swing = Math.sin(time * 12 + i * 1.7) * 0.36;
+        const bx = pair * r * 0.45, by = side * r * 0.55;
+        const kx = bx + Math.cos(swing) * r * 0.42, ky = by + side * r * 0.48;
+        const fx = kx + Math.sin(swing) * r * 0.36, fy = ky + side * r * 0.34;
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke();
+      }
+      // Segmented carapace body
+      ctx.fillStyle = s.body; ctx.strokeStyle = s.trim; ctx.lineWidth = 1.6 * scale;
+      ctx.beginPath(); ctx.ellipse(-r * 0.2, 0, r * 0.85, r * 0.62, 0, 0, TWO_PI); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = s.body;
+      ctx.beginPath(); ctx.arc(r * 0.42, 0, r * 0.48, 0, TWO_PI); ctx.fill(); ctx.stroke();
+      // Mandibles & glowing eyes
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6 * scale;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.72, -r * 0.24); ctx.lineTo(r * 1.15, -r * 0.08);
+      ctx.moveTo(r * 0.72,  r * 0.24); ctx.lineTo(r * 1.15,  r * 0.08);
+      ctx.stroke();
+      ctx.fillStyle = s.eye;
+      ctx.beginPath(); ctx.arc(r * 0.56, -r * 0.18, r * 0.14, 0, TWO_PI); ctx.arc(r * 0.56, r * 0.18, r * 0.14, 0, TWO_PI); ctx.fill();
+    } else if (arch === 'spikyOrb') {
+      // Rotating shrapnel/crystal core with pulsing glow
+      _mPt.x = 0; _mPt.y = 0;
+      drawGlow(ctx, _mPt, r * 1.55, s.trim, 0.48, true);
+      ctx.rotate(time * 2.4 + ang * 0.2);
+      const spikes = s.spikes || 10;
+      ctx.fillStyle = s.body; ctx.strokeStyle = s.trim; ctx.lineWidth = 1.8 * scale;
+      ctx.beginPath();
+      for (let k = 0; k < spikes * 2; k++) {
+        const a = (k * TWO_PI) / (spikes * 2);
+        const rr = (k & 1) ? r * 0.62 : r * 1.12;
+        if (k === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = s.eye;
+      ctx.beginPath(); ctx.arc(0, 0, r * (0.34 + Math.sin(time * 10) * 0.06), 0, TWO_PI); ctx.fill();
+    } else if (arch === 'wraith') {
+      // Hovering bomber/caster with undulating energy tendrils & glowing orb
+      _mPt.x = 0; _mPt.y = 0;
+      drawGlow(ctx, _mPt, r * 1.45, s.trim, 0.42, true);
+      ctx.rotate(ang);
+      const tendrils = s.limbs || 4;
+      ctx.strokeStyle = s.trim; ctx.lineWidth = 2.0 * scale;
+      for (let i = 0; i < tendrils; i++) {
+        const off = (i - (tendrils - 1) * 0.5) * r * 0.36;
+        const wv = Math.sin(time * 8 + i * 1.4) * r * 0.32;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.4, off);
+        ctx.quadraticCurveTo(-r * 0.9, off + wv, -r * 1.35, off - wv * 0.6);
+        ctx.stroke();
+      }
+      ctx.fillStyle = s.body; ctx.strokeStyle = s.trim; ctx.lineWidth = 1.8 * scale;
+      ctx.beginPath();
+      ctx.moveTo(r * 1.05, 0); ctx.lineTo(-r * 0.2, -r * 0.85); ctx.lineTo(-r * 0.7, 0); ctx.lineTo(-r * 0.2, r * 0.85);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = s.eye; ctx.beginPath(); ctx.arc(r * 0.25, 0, r * 0.26, 0, TWO_PI); ctx.fill();
+    } else if (arch === 'juggernaut') {
+      // Heavy armored tank/golem with treads/shoulders, visor & twin claws
+      ctx.rotate(ang);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-r * 0.95, -r * 0.95, r * 1.85, r * 0.36);
+      ctx.fillRect(-r * 0.95,  r * 0.59, r * 1.85, r * 0.36);
+      ctx.fillStyle = s.body; ctx.strokeStyle = s.trim; ctx.lineWidth = 2.2 * scale;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.95, -r * 0.45); ctx.lineTo(r * 0.95, r * 0.45);
+      ctx.lineTo(r * 0.35, r * 0.82); ctx.lineTo(-r * 0.85, r * 0.72);
+      ctx.lineTo(-r * 0.85, -r * 0.72); ctx.lineTo(r * 0.35, -r * 0.82);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = s.eye; ctx.fillRect(r * 0.3, -r * 0.35, r * 0.36, r * 0.70);
+      ctx.fillStyle = s.trim; ctx.fillRect(r * 0.75, -r * 0.14, r * 0.55, r * 0.28);
+    } else {
+      // bossMech: Multi-turret Mutoid / Biome Overlord Boss!
+      const leftOn  = !state || state.leftHp > 0;
+      const rightOn = !state || state.rightHp > 0;
+      _mPt.x = 0; _mPt.y = 0;
+      drawGlow(ctx, _mPt, r * 1.8, s.core || s.trim, 0.45, true);
+      // Armored tracks
+      ctx.fillStyle = '#0f172a'; ctx.strokeStyle = s.trim; ctx.lineWidth = 1.6 * scale;
+      ctx.fillRect(-r * 1.05, -r * 0.78, r * 0.34, r * 1.56); ctx.strokeRect(-r * 1.05, -r * 0.78, r * 0.34, r * 1.56);
+      ctx.fillRect( r * 0.71, -r * 0.78, r * 0.34, r * 1.56); ctx.strokeRect( r * 0.71, -r * 0.78, r * 0.34, r * 1.56);
+      // Octagonal reinforced torso
+      ctx.fillStyle = s.body; ctx.strokeStyle = s.trim; ctx.lineWidth = 2.8 * scale;
+      ctx.beginPath();
+      for (let k = 0; k < 8; k++) {
+        const a = (k * TWO_PI) / 8 + Math.PI / 8;
+        if (k === 0) ctx.moveTo(Math.cos(a) * r * 0.82, Math.sin(a) * r * 0.82);
+        else ctx.lineTo(Math.cos(a) * r * 0.82, Math.sin(a) * r * 0.82);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Glowing visor & pulsing reactor core
+      ctx.fillStyle = s.core || '#ff2233';
+      ctx.fillRect(-r * 0.42, -r * 0.30, r * 0.84, r * 0.22);
+      ctx.beginPath(); ctx.arc(0, r * 0.22, r * (0.20 + Math.sin(time * 9) * 0.04), 0, TWO_PI); ctx.fill();
+      // Destructible twin side turrets
+      if (leftOn)  { ctx.fillStyle = s.trim; ctx.fillRect(-r * 1.24, -r * 0.26, r * 0.46, r * 0.52); }
+      if (rightOn) { ctx.fillStyle = s.trim; ctx.fillRect( r * 0.78, -r * 0.26, r * 0.46, r * 0.52); }
+    }
+    ctx.restore();
+  }
+
   NS.Vector = Object.freeze({
     getColorLUT,
     rgbaLUT,
@@ -729,6 +856,7 @@
     strokeBloom,
     shouldDetail,
     solveTwoBoneIK,
+    drawProceduralMonster,
     SpineRig,
     RibbonTrail,
     BoltPool,

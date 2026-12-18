@@ -18,6 +18,7 @@
     const maxSteps         = opts.maxSteps || 4;
     const budgetMs         = opts.budgetMs || 16.67; // 16.67 for 60Hz, 8.33 for 120Hz ProMotion
     const renderWhenPaused = opts.renderWhenPaused !== false;
+    const maxShake         = opts.maxShake > 0 ? opts.maxShake : 9.0;
 
     const WINDOW = 30;
     const ring = new Float32Array(WINDOW);
@@ -34,13 +35,25 @@
       lastTs: 0, accum: 0, time: 0, tick: 0,
       fps: 60, avgFrameMs: budgetMs, quality: 1.0,
       hitStopT: 0, shakeMag: 0,
+      shakeEnabled: opts.shakeEnabled !== false,
       shakeOffset,
       _fpsFrames: 0, _fpsAccum: 0,
 
       hitStop(sec) { if (sec > state.hitStopT) state.hitStopT = sec; },
 
+      setShakeEnabled(on) {
+        state.shakeEnabled = !!on;
+        if (!state.shakeEnabled) {
+          state.shakeMag = 0;
+          shakeOffset.x = 0;
+          shakeOffset.y = 0;
+        }
+      },
+
       shake(magnitude, directionVec = null) {
-        if (magnitude > state.shakeMag) state.shakeMag = magnitude;
+        if (!state.shakeEnabled) return;
+        const capped = magnitude > maxShake ? maxShake : magnitude;
+        if (capped > state.shakeMag) state.shakeMag = capped;
         if (directionVec) {
           const len = Math.hypot(directionVec.x, directionVec.y);
           if (len > 0.01) {
@@ -85,13 +98,13 @@
     };
 
     function stepShake(dt) {
-      if (state.shakeMag <= 0.05) {
+      if (!state.shakeEnabled || state.shakeMag <= 0.05) {
         state.shakeMag = 0;
         shakeOffset.x = 0;
         shakeOffset.y = 0;
         return;
       }
-      state.shakeMag = Math.max(0, state.shakeMag * Math.pow(0.015, dt) - dt * 12);
+      state.shakeMag = Math.max(0, state.shakeMag * Math.pow(0.008, dt) - dt * 16);
       const o1 = Math.sin(state.time * 58), o2 = Math.cos(state.time * 47);
       const m = state.shakeMag;
       if (shakeDir.x !== 0 || shakeDir.y !== 0) {

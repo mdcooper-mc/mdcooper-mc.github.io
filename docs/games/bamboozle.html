@@ -3,2453 +3,808 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>BAMBOOZLE // DUEL</title>
+  <title>BAMBOOZLE // VAULT DUEL (MDC CORE 2.1)</title>
+  <script>
+    window.MDC_CORE_BOOT = {
+      modules: ['ns','types','math','particles','events','loop','viewport','audio','settings','ui','vector','beautify','lands'],
+      css: true,
+      localBase: '../arcade/engine/',
+      remoteBase: 'https://mdcooper-mc.github.io/arcade/engine/',
+      version: '2.1.1'
+    };
+  </script>
+  <script src="../arcade/engine/mdc-core-loader.js?v=2.1.1"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.1.1';document.head.appendChild(s);})()"></script>
   <style>
-    :root {
-      --bg-deep: #0a0d16;
-      --bg-panel: #101625;
-      --bg-panel-2: #161f33;
-      --border: rgba(148, 178, 224, 0.18);
-      --p1: #00f0ff;
-      --p1-glow: rgba(0, 240, 255, 0.48);
-      --p2: #ff2e93;
-      --p2-glow: rgba(255, 46, 147, 0.48);
-      --gold: #facc15;
-      --gold-glow: rgba(250, 204, 21, 0.6);
-      --ice: #7dd3fc;
-      --violet: #c084fc;
-      --danger: #ef4444;
-      --text: #eef4ff;
-      --muted: #8b9bb8;
-      --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      --mono: 'SF Mono', 'Fira Code', 'Consolas', 'Roboto Mono', monospace;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
-    html, body {
-      width: 100%;
-      height: 100dvh;
-      overflow: hidden;
-      background: radial-gradient(circle at 50% 50%, #141d33 0%, var(--bg-deep) 74%);
-      color: var(--text);
-      font-family: var(--sans);
-      touch-action: manipulation;
-    }
-
-    /* Fullscreen FX Canvas — strictly non-blocking */
-    #fx-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 40;
-    }
-
-    /* Main Responsive Shell */
-    .shell {
-      width: 100%;
-      max-width: 560px;
-      height: 100dvh;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      padding:
-        max(4px, env(safe-area-inset-top))
-        max(4px, env(safe-area-inset-right))
-        max(4px, env(safe-area-inset-bottom))
-        max(4px, env(safe-area-inset-left));
-      gap: 4px;
-      position: relative;
-      z-index: 5;
-    }
-
-    /* ============================================================
-       PLAYER CONTROL DOCKS (TOP = P2 180deg, BOTTOM = P1 UPRIGHT)
-    ============================================================ */
-    .dock {
-      flex-shrink: 0;
-      border-radius: 14px;
-      padding: 6px 8px;
-      background: linear-gradient(180deg, rgba(20, 28, 46, 0.96) 0%, rgba(11, 16, 28, 0.98) 100%);
-      border: 1.5px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      position: relative;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
-    }
-
-    .dock.p2-dock {
-      transform: rotate(180deg);
-      border-color: rgba(255, 46, 147, 0.45);
-      box-shadow: 0 4px 18px rgba(255, 46, 147, 0.14);
-    }
-
-    .dock.p1-dock {
-      border-color: rgba(0, 240, 255, 0.45);
-      box-shadow: 0 4px 18px rgba(0, 240, 255, 0.14);
-    }
-
-    .dock-top-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-
-    .player-meta {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .p-tag {
-      font-family: var(--mono);
-      font-size: 10px;
-      font-weight: 900;
-      letter-spacing: 0.9px;
-      padding: 2px 6px;
-      border-radius: 6px;
-      white-space: nowrap;
-    }
-
-    .p1-tag { color: var(--p1); background: rgba(0, 240, 255, 0.14); border: 1px solid var(--p1); }
-    .p2-tag { color: var(--p2); background: rgba(255, 46, 147, 0.14); border: 1px solid var(--p2); }
-
-    .score-pips {
-      display: flex;
-      align-items: center;
-      gap: 3px;
-    }
-
-    .score-pip {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-    }
-
-    .score-pip.p1-won { background: var(--p1); box-shadow: 0 0 8px var(--p1-glow); border-color: #fff; }
-    .score-pip.p2-won { background: var(--p2); box-shadow: 0 0 8px var(--p2-glow); border-color: #fff; }
-
-    .pts-tag {
-      font-family: var(--mono);
-      font-size: 10px;
-      font-weight: 800;
-      color: var(--muted);
-    }
-
-    .status-badges {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-wrap: nowrap;
-      overflow: hidden;
-    }
-
-    .badge {
-      font-family: var(--mono);
-      font-size: 9px;
-      font-weight: 900;
-      padding: 2px 5px;
-      border-radius: 6px;
-      display: none;
-      align-items: center;
-      gap: 2px;
-      white-space: nowrap;
-    }
-
-    .badge.show { display: inline-flex; }
-    .badge.shield { background: rgba(56, 189, 248, 0.2); border: 1px solid #38bdf8; color: #bae6fd; }
-    .badge.streak { background: rgba(250, 204, 21, 0.2); border: 1px solid var(--gold); color: var(--gold); }
-    .badge.timer { background: rgba(239, 68, 68, 0.25); border: 1px solid var(--danger); color: #fecaca; animation: pulseFast 0.7s infinite; }
-
-    @keyframes pulseFast {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.5; }
-    }
-
-    .dock-controls {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .palette-strip {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 3px;
-    }
-
-    .pal-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: 1.5px solid rgba(255, 255, 255, 0.16);
-      background: rgba(6, 10, 18, 0.8);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      position: relative;
-      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8);
-      transition: transform 0.08s ease, border-color 0.15s ease;
-      flex-shrink: 0;
-      touch-action: manipulation;
-    }
-
-    .palette-strip.eight .pal-btn {
-      width: 28px;
-      height: 28px;
-    }
-
-    .palette-strip.eight .pal-btn .ball {
-      width: 22px;
-      height: 22px;
-      font-size: 9px;
-    }
-
-    .pal-btn:active { transform: scale(0.88); }
-
-    .dock-btns {
-      display: flex;
-      gap: 4px;
-      flex-shrink: 0;
-    }
-
-    .btn-clear {
-      width: 40px;
-      height: 36px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: linear-gradient(180deg, #1d273c 0%, #111827 100%);
-      color: #cbd5e1;
-      font-family: var(--mono);
-      font-size: 11px;
-      font-weight: 900;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      touch-action: manipulation;
-    }
-
-    .btn-clear:active { transform: scale(0.92); }
-
-    .btn-check {
-      min-width: 60px;
-      height: 36px;
-      padding: 0 8px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background: rgba(30, 41, 59, 0.65);
-      color: rgba(148, 163, 184, 0.55);
-      font-family: var(--mono);
-      font-size: 11px;
-      font-weight: 900;
-      letter-spacing: 0.7px;
-      cursor: not-allowed;
-      transition: all 0.12s ease;
-      touch-action: manipulation;
-    }
-
-    .btn-check.ready.p1-ready {
-      cursor: pointer;
-      color: #04131c;
-      border-color: #a5f3fc;
-      background: linear-gradient(135deg, #00f0ff, #0ea5e9);
-      box-shadow: 0 0 14px var(--p1-glow);
-    }
-
-    .btn-check.ready.p2-ready {
-      cursor: pointer;
-      color: #1f0412;
-      border-color: #fbcfe8;
-      background: linear-gradient(135deg, #ff2e93, #e11d48);
-      box-shadow: 0 0 14px var(--p2-glow);
-    }
-
-    .btn-check.ready:active { transform: scale(0.93); }
-
-    /* Overheat Cooldown from Code Quake */
-    .btn-check.overheat {
-      cursor: not-allowed !important;
-      border-color: var(--danger) !important;
-      background: repeating-linear-gradient(
-        -45deg,
-        rgba(239, 68, 68, 0.28),
-        rgba(239, 68, 68, 0.28) 6px,
-        rgba(15, 23, 42, 0.92) 6px,
-        rgba(15, 23, 42, 0.92) 12px
-      ) !important;
-      color: #fca5a5 !important;
-    }
-
-    /* ============================================================
-       MIDDLE SPLIT LEFT / RIGHT BATTLE ARENA
-    ============================================================ */
-    .arena {
-      flex: 1;
-      min-height: 0;
-      display: grid;
-      grid-template-columns: 1fr 26px 1fr;
-      gap: 3px;
-      position: relative;
-    }
-
-    .board-col {
-      min-width: 0;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      border-radius: 14px;
-      padding: 5px;
-      background: linear-gradient(180deg, rgba(16, 22, 37, 0.94) 0%, rgba(10, 14, 24, 0.98) 100%);
-      border: 1px solid var(--border);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .board-col.p1-col { border-color: rgba(0, 240, 255, 0.26); }
-    .board-col.p2-col { transform: rotate(180deg); border-color: rgba(255, 46, 147, 0.26); }
-
-    .board-col.quake { animation: boardShake 0.42s ease; }
-    .board-col.p2-col.quake { animation: boardShakeP2 0.42s ease; }
-
-    @keyframes boardShake {
-      0%, 100% { transform: translate(0, 0); }
-      20% { transform: translate(-5px, 2px); }
-      40% { transform: translate(5px, -2px); }
-      60% { transform: translate(-4px, -1px); }
-      80% { transform: translate(4px, 1px); }
-    }
-
-    @keyframes boardShakeP2 {
-      0%, 100% { transform: rotate(180deg) translate(0, 0); }
-      20% { transform: rotate(180deg) translate(-5px, 2px); }
-      40% { transform: rotate(180deg) translate(5px, -2px); }
-      60% { transform: rotate(180deg) translate(-4px, -1px); }
-      80% { transform: rotate(180deg) translate(4px, 1px); }
-    }
-
-    /* Sliding Metallic Secret Vault */
-    .vault-bar {
-      flex-shrink: 0;
-      height: 30px;
-      border-radius: 9px;
-      background: rgba(5, 8, 16, 0.88);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .vault-slot {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      background: #0a101d;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      z-index: 1;
-    }
-
-    .vault-slot .ball { width: 19px; height: 19px; font-size: 8px; }
-    .vault-slot.peeked { z-index: 4; box-shadow: 0 0 12px var(--gold-glow); }
-
-    .vault-shield {
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-      background: repeating-linear-gradient(
-        -45deg,
-        rgba(24, 34, 54, 0.95),
-        rgba(24, 34, 54, 0.95) 6px,
-        rgba(15, 22, 36, 0.98) 6px,
-        rgba(15, 22, 36, 0.98) 12px
-      );
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: var(--mono);
-      font-size: 9px;
-      font-weight: 900;
-      letter-spacing: 2px;
-      color: var(--muted);
-      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
-    }
-
-    .vault-shield.open {
-      transform: translateX(105%);
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    /* Rows Stack: Active row closest to player's dock */
-    .rows-stack {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column-reverse;
-      gap: 3px;
-      scrollbar-width: none;
-    }
-
-    .rows-stack::-webkit-scrollbar { display: none; }
-
-    .guess-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 3px;
-      padding: 3px 4px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.02);
-      border: 1px solid rgba(255, 255, 255, 0.04);
-      flex-shrink: 0;
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-
-    .guess-row.future { opacity: 0.36; }
-    .guess-row.past { opacity: 0.92; }
-
-    .guess-row.active.p1-active {
-      opacity: 1;
-      background: rgba(0, 240, 255, 0.08);
-      border-color: rgba(0, 240, 255, 0.55);
-      box-shadow: 0 0 10px rgba(0, 240, 255, 0.15);
-    }
-
-    .guess-row.active.p2-active {
-      opacity: 1;
-      background: rgba(255, 46, 147, 0.08);
-      border-color: rgba(255, 46, 147, 0.55);
-      box-shadow: 0 0 10px rgba(255, 46, 147, 0.15);
-    }
-
-    .guess-row.flash-shift {
-      animation: rowFlash 0.38s ease;
-    }
-
-    @keyframes rowFlash {
-      0% { background: rgba(250, 204, 21, 0.45); }
-      100% { background: rgba(255, 255, 255, 0.05); }
-    }
-
-    .row-idx {
-      font-family: var(--mono);
-      font-size: 9px;
-      font-weight: 800;
-      width: 14px;
-      text-align: center;
-      color: var(--muted);
-      flex-shrink: 0;
-    }
-
-    .slots-wrap {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-    }
-
-    /* Recessed Dimple Slot */
-    .slot {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 50% 60%, #121a2a 0%, #070a12 80%);
-      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.08);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      flex-shrink: 0;
-      touch-action: manipulation;
-    }
-
-    .guess-row.active .slot { cursor: pointer; }
-    .guess-row.active.p1-active .slot.targeted { box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.9), 0 0 0 1.8px var(--p1); }
-    .guess-row.active.p2-active .slot.targeted { box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.9), 0 0 0 1.8px var(--p2); }
-
-    /* Frozen Crystal Ice Overlay on Active Slot (tap twice to shatter) */
-    .slot.frozen {
-      box-shadow: 0 0 12px rgba(125, 211, 252, 0.85), inset 0 0 8px rgba(186, 230, 253, 0.9) !important;
-    }
-
-    .ice-overlay {
-      position: absolute;
-      inset: -2px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 30% 30%, rgba(224, 242, 254, 0.88), rgba(56, 189, 248, 0.58) 65%, rgba(14, 165, 233, 0.82));
-      border: 1.5px solid #e0f2fe;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      font-family: var(--mono);
-      font-size: 10px;
-      font-weight: 900;
-      color: #082f49;
-      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
-      pointer-events: none;
-      z-index: 3;
-    }
-
-    .slot.frozen .ice-overlay { display: flex; }
-
-    /* 3D Glossy Enamel Sphere */
-    .ball {
-      width: 21px;
-      height: 21px;
-      border-radius: 50%;
-      position: relative;
-      background: radial-gradient(circle at 32% 28%, var(--c-hi) 0%, var(--c-mid) 46%, var(--c-lo) 100%);
-      box-shadow:
-        0 2px 5px rgba(0, 0, 0, 0.7),
-        0 0 7px var(--c-glow),
-        inset 0 -2px 4px rgba(0, 0, 0, 0.45),
-        inset 0 1.5px 2px rgba(255, 255, 255, 0.35);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: var(--mono);
-      font-size: 9px;
-      font-weight: 900;
-      color: rgba(255, 255, 255, 0.95);
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
-      pointer-events: none;
-    }
-
-    .ball.empty { display: none; }
-
-    .pal-btn .ball { width: 26px; height: 26px; font-size: 10px; }
-
-    .ball::after {
-      content: '';
-      position: absolute;
-      top: 2px;
-      left: 4px;
-      width: 7px;
-      height: 4px;
-      border-radius: 50%;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0));
-      transform: rotate(-28deg);
-    }
-
-    .ball.pop { animation: popIn 0.18s cubic-bezier(0.34, 1.56, 0.64, 1); }
-
-    @keyframes popIn {
-      0% { transform: scale(0.35); opacity: 0.4; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-
-    /* 2x2 Feedback Pin Grid */
-    .pins-box {
-      width: 24px;
-      height: 24px;
-      padding: 3px;
-      border-radius: 6px;
-      background: rgba(6, 9, 17, 0.88);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      grid-template-rows: repeat(2, 1fr);
-      gap: 2px;
-      place-items: center;
-      position: relative;
-      flex-shrink: 0;
-      touch-action: manipulation;
-    }
-
-    .pin {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #0c1220;
-    }
-
-    .pin.black {
-      background: radial-gradient(circle at 35% 30%, #475569, #090d16 65%);
-      border: 1px solid var(--gold);
-      box-shadow: 0 0 4px var(--gold-glow);
-    }
-
-    .pin.white {
-      background: radial-gradient(circle at 30% 30%, #ffffff, #cbd5e1 70%);
-      box-shadow: 0 0 5px rgba(255, 255, 255, 0.7);
-    }
-
-    /* Glitch Static Fog Overlay on Feedback Pins */
-    .fog-veil {
-      position: absolute;
-      inset: 0;
-      border-radius: 5px;
-      background: repeating-linear-gradient(
-        0deg,
-        rgba(192, 132, 252, 0.94),
-        rgba(192, 132, 252, 0.94) 2px,
-        rgba(15, 23, 42, 0.96) 2px,
-        rgba(15, 23, 42, 0.96) 4px
-      );
-      display: none;
-      align-items: center;
-      justify-content: center;
-      font-family: var(--mono);
-      font-size: 9px;
-      font-weight: 900;
-      color: #ffffff;
-      animation: fogFlicker 0.25s infinite;
-      pointer-events: none;
-    }
-
-    .pins-box.fogged {
-      cursor: pointer;
-      border-color: var(--violet);
-      box-shadow: 0 0 10px rgba(192, 132, 252, 0.65);
-    }
-
-    .pins-box.fogged .fog-veil { display: flex; }
-
-    @keyframes fogFlicker {
-      0%, 100% { opacity: 0.95; }
-      50% { opacity: 0.72; }
-    }
-
-    /* ============================================================
-       VERTICAL CENTRE DIVIDER (TUG-OF-WAR + SETTINGS)
-    ============================================================ */
-    .conduit {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      padding: 4px 0;
-      position: relative;
-    }
-
-    .tug-track {
-      flex: 1;
-      width: 9px;
-      border-radius: 99px;
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid var(--border);
-      position: relative;
-      overflow: hidden;
-      margin: 4px 0;
-    }
-
-    .tug-fill-p2 {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 50%;
-      background: linear-gradient(180deg, var(--p2), rgba(255, 46, 147, 0.35));
-      transition: height 0.28s ease;
-    }
-
-    .tug-fill-p1 {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      height: 50%;
-      background: linear-gradient(0deg, var(--p1), rgba(0, 240, 255, 0.35));
-      transition: height 0.28s ease;
-    }
-
-    .tug-knot {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      width: 13px;
-      height: 4px;
-      border-radius: 2px;
-      background: #ffffff;
-      box-shadow: 0 0 8px #ffffff;
-      transition: top 0.28s ease;
-    }
-
-    .gear-btn {
-      width: 26px;
-      height: 26px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.96);
-      color: #cbd5e1;
-      font-size: 13px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .gear-btn:active { transform: scale(0.9); }
-
-    /* ============================================================
-       GOLDEN CLASH ORB (PHYSICAL HAND-TOUCHING CENTRE RACE)
-    ============================================================ */
-    #clash-orb {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%) scale(0);
-      width: 82px;
-      height: 82px;
-      border-radius: 50%;
-      z-index: 25;
-      display: none;
-      pointer-events: none;
-      flex-direction: column;
-      overflow: hidden;
-      border: 2.5px solid var(--gold);
-      box-shadow: 0 0 28px var(--gold-glow), 0 0 50px rgba(250, 204, 21, 0.35);
-      background: #0b1120;
-    }
-
-    #clash-orb.active {
-      display: flex;
-      pointer-events: auto;
-      transform: translate(-50%, -50%) scale(1);
-      animation: orbPulse 0.75s infinite alternate;
-    }
-
-    @keyframes orbPulse {
-      from { box-shadow: 0 0 20px var(--gold-glow); transform: translate(-50%, -50%) scale(0.98); }
-      to { box-shadow: 0 0 38px rgba(250, 204, 21, 0.95); transform: translate(-50%, -50%) scale(1.06); }
-    }
-
-    .orb-half {
-      flex: 1;
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: var(--mono);
-      font-size: 9px;
-      font-weight: 900;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-
-    .orb-half.orb-p2 {
-      background: linear-gradient(180deg, rgba(255, 46, 147, 0.58), rgba(250, 204, 21, 0.25));
-      color: #ffffff;
-      transform: rotate(180deg);
-      border-bottom: 1px solid rgba(250, 204, 21, 0.7);
-    }
-
-    .orb-half.orb-p1 {
-      background: linear-gradient(0deg, rgba(0, 240, 255, 0.58), rgba(250, 204, 21, 0.25));
-      color: #ffffff;
-    }
-
-    /* Dual-Oriented Battle Callout Toasts */
-    .toast {
-      position: absolute;
-      left: 50%;
-      transform: translateX(-50%) scale(0.85);
-      z-index: 28;
-      padding: 5px 12px;
-      border-radius: 99px;
-      background: rgba(8, 13, 25, 0.95);
-      border: 1.5px solid var(--gold);
-      font-family: var(--mono);
-      font-size: 10px;
-      font-weight: 900;
-      letter-spacing: 0.8px;
-      color: #ffffff;
-      white-space: nowrap;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.16s ease, transform 0.16s ease;
-    }
-
-    #toast-p1 { bottom: 8px; }
-    #toast-p2 { top: 8px; transform: translateX(-50%) rotate(180deg) scale(0.85); }
-
-    #toast-p1.show { opacity: 1; transform: translateX(-50%) scale(1); }
-    #toast-p2.show { opacity: 1; transform: translateX(-50%) rotate(180deg) scale(1); }
-
-    /* ============================================================
-       OVERLAYS (STRICT display:none WHEN HIDDEN — NEVER BLOCKS CLICKS)
-    ============================================================ */
-    .overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      background: rgba(5, 8, 16, 0.92);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      align-items: center;
-      padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
-    }
-
-    .overlay.hidden {
-      display: none !important;
-      pointer-events: none !important;
-    }
-
-    .half-card {
-      width: 100%;
-      max-width: 460px;
-      padding: 11px 14px;
-      border-radius: 16px;
-      background: rgba(14, 20, 36, 0.95);
-      border: 1.5px solid var(--border);
-      text-align: center;
-    }
-
-    .half-card.p2-card { transform: rotate(180deg); border-color: var(--p2-glow); }
-    .half-card.p1-card { border-color: var(--p1-glow); }
-
-    .ov-kicker {
-      font-family: var(--mono);
-      font-size: 10px;
-      font-weight: 900;
-      letter-spacing: 2px;
-      margin-bottom: 3px;
-    }
-
-    .ov-title {
-      font-size: 19px;
-      font-weight: 900;
-      letter-spacing: 1.4px;
-      margin-bottom: 5px;
-    }
-
-    .ov-rules {
-      font-size: 11px;
-      line-height: 1.42;
-      color: #cbd5e1;
-    }
-
-    .start-centre {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-      max-width: 340px;
-    }
-
-    .mode-pill-group {
-      display: flex;
-      background: #070b14;
-      border-radius: 12px;
-      padding: 3px;
-      border: 1px solid var(--border);
-      width: 100%;
-    }
-
-    .mode-pill-group button {
-      flex: 1;
-      padding: 8px 10px;
-      border-radius: 9px;
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-family: var(--mono);
-      font-size: 11px;
-      font-weight: 900;
-      cursor: pointer;
-    }
-
-    .mode-pill-group button.active {
-      background: #2563eb;
-      color: #ffffff;
-      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.45);
-    }
-
-    .ready-flair {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-family: var(--mono);
-      font-size: 10px;
-      font-weight: 900;
-    }
-
-    .flair-chip {
-      padding: 4px 10px;
-      border-radius: 99px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.05);
-      cursor: pointer;
-    }
-
-    .flair-chip.p1.on { border-color: var(--p1); color: var(--p1); background: rgba(0, 240, 255, 0.14); }
-    .flair-chip.p2.on { border-color: var(--p2); color: var(--p2); background: rgba(255, 46, 147, 0.14); }
-
-    .primary-btn {
-      width: 100%;
-      padding: 14px 24px;
-      border-radius: 99px;
-      border: 1.5px solid rgba(255, 255, 255, 0.4);
-      background: linear-gradient(135deg, var(--p1), var(--p2));
-      color: #050914;
-      font-family: var(--mono);
-      font-size: 15px;
-      font-weight: 900;
-      letter-spacing: 2px;
-      cursor: pointer;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-    }
-
-    .primary-btn:active { transform: scale(0.96); }
-
-    /* Settings Modal */
-    .settings-card {
-      width: min(370px, 94vw);
-      margin: auto;
-      border-radius: 20px;
-      padding: 16px 18px;
-      background: rgba(14, 20, 36, 0.98);
-      border: 1.5px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .set-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .set-lbl {
-      font-size: 12px;
-      font-weight: 700;
-      color: #e2e8f0;
-    }
-
-    .seg {
-      display: flex;
-      background: #070b14;
-      border-radius: 9px;
-      padding: 2px;
-      border: 1px solid var(--border);
-    }
-
-    .seg button {
-      padding: 5px 8px;
-      border-radius: 7px;
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-family: var(--mono);
-      font-size: 10px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .seg button.active {
-      background: #2563eb;
-      color: #ffffff;
-    }
-
-    .switch {
-      width: 42px;
-      height: 24px;
-      border-radius: 99px;
-      background: #070b14;
-      border: 1px solid var(--border);
-      position: relative;
-      cursor: pointer;
-    }
-
-    .switch::after {
-      content: '';
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #94a3b8;
-      transition: transform 0.16s ease, background 0.16s ease;
-    }
-
-    .switch.on { background: rgba(0, 240, 255, 0.25); border-color: var(--p1); }
-    .switch.on::after { transform: translateX(18px); background: #ffffff; }
-
-    @media (min-width: 440px) {
-      .slot { width: 30px; height: 30px; }
-      .ball { width: 25px; height: 25px; font-size: 10px; }
-      .pins-box { width: 28px; height: 28px; }
-      .pin { width: 8.5px; height: 8.5px; }
-      .pal-btn { width: 38px; height: 38px; }
-      .pal-btn .ball { width: 30px; height: 30px; }
-    }
+    .bz-meta-pill { position:fixed; left:50%; top:max(8px, env(safe-area-inset-top)); transform:translateX(-50%); z-index:19; pointer-events:none; display:flex; align-items:center; gap:7px; padding:4px 11px; border-radius:99px; background:var(--mdc-core-panel); border:1.5px solid rgba(250,204,21,0.55); font-family:var(--mdc-core-mono); font-variant-numeric:tabular-nums; font-size:9.5px; font-weight:900; white-space:nowrap; }
+    .bz-badge { padding:1px 5px; border-radius:5px; font-size:8px; font-weight:900; background:rgba(255,255,255,0.08); color:var(--mdc-core-gold); }
+    .bz-badge.off { display:none; }
+    .bz-leg-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; text-align:left; }
+    .bz-leg-item { padding:7px 8px; border-radius:10px; background:rgba(15,22,42,0.74); border:1px solid rgba(148,184,232,0.18); font-size:9.5px; line-height:1.35; color:#cbd5e1; }
+    .bz-leg-item strong { color:#fff; }
   </style>
 </head>
 <body>
-  <canvas id="fx-canvas"></canvas>
+  <canvas id="gameCanvas" tabindex="0"></canvas>
+  <div id="crt-overlay" class="mdc-core-crt off"></div>
 
-  <div class="shell">
-    <!-- PLAYER 2 DOCK (TOP, ROTATED 180deg) -->
-    <section class="dock p2-dock" id="dock-p2">
-      <div class="dock-top-row">
-        <div class="player-meta">
-          <span class="p-tag p2-tag" id="tag-p2">P2 ROSE</span>
-          <div class="score-pips" id="pips-p2"></div>
-          <span class="pts-tag" id="pts-p2">0 PTS</span>
-        </div>
-        <div class="status-badges">
-          <span class="badge shield" id="badge-shield-p2">🛡️ 0</span>
-          <span class="badge streak" id="badge-streak-p2">🔥 x2</span>
-          <span class="badge timer" id="badge-timer-p2">12s</span>
-        </div>
-      </div>
-      <div class="dock-controls">
-        <div class="palette-strip" id="palette-p2"></div>
-        <div class="dock-btns">
-          <button type="button" class="btn-clear" id="clear-p2" aria-label="Clear P2">CLR</button>
-          <button type="button" class="btn-check" id="check-p2" disabled>CHECK</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- MIDDLE SPLIT LEFT / RIGHT BATTLE ARENA -->
-    <main class="arena" id="arena">
-      <!-- LEFT COLUMN: PLAYER 1 BOARD (UPRIGHT) -->
-      <div class="board-col p1-col" id="col-p1">
-        <div class="vault-bar" id="vault-p1">
-          <div class="vault-shield" id="shield-p1">VAULT</div>
-        </div>
-        <div class="rows-stack" id="rows-p1"></div>
-      </div>
-
-      <!-- VERTICAL CENTRE DIVIDER -->
-      <div class="conduit">
-        <button type="button" class="gear-btn" id="btn-settings" title="Settings" aria-label="Settings">⚙</button>
-        <div class="tug-track">
-          <div class="tug-fill-p2" id="tug-p2"></div>
-          <div class="tug-fill-p1" id="tug-p1"></div>
-          <div class="tug-knot" id="tug-knot"></div>
-        </div>
-        <button type="button" class="gear-btn" id="btn-restart-quick" title="New Round" aria-label="New Round">↻</button>
-      </div>
-
-      <!-- RIGHT COLUMN: PLAYER 2 BOARD (ROTATED 180deg) -->
-      <div class="board-col p2-col" id="col-p2">
-        <div class="vault-bar" id="vault-p2">
-          <div class="vault-shield" id="shield-p2">VAULT</div>
-        </div>
-        <div class="rows-stack" id="rows-p2"></div>
-      </div>
-
-      <!-- GOLDEN CLASH ORB (PHYSICAL HAND-TOUCHING CENTRE RACE) -->
-      <div id="clash-orb">
-        <div class="orb-half orb-p2" id="orb-p2">⚡ P2 TAP</div>
-        <div class="orb-half orb-p1" id="orb-p1">⚡ P1 TAP</div>
-      </div>
-
-      <!-- DUAL-ORIENTED TOASTS -->
-      <div id="toast-p2" class="toast">CONVEYOR SHIFT!</div>
-      <div id="toast-p1" class="toast">CONVEYOR SHIFT!</div>
-    </main>
-
-    <!-- PLAYER 1 DOCK (BOTTOM, UPRIGHT) -->
-    <section class="dock p1-dock" id="dock-p1">
-      <div class="dock-top-row">
-        <div class="player-meta">
-          <span class="p-tag p1-tag">P1 CYAN</span>
-          <div class="score-pips" id="pips-p1"></div>
-          <span class="pts-tag" id="pts-p1">0 PTS</span>
-        </div>
-        <div class="status-badges">
-          <span class="badge shield" id="badge-shield-p1">🛡️ 0</span>
-          <span class="badge streak" id="badge-streak-p1">🔥 x2</span>
-          <span class="badge timer" id="badge-timer-p1">12s</span>
-        </div>
-      </div>
-      <div class="dock-controls">
-        <div class="palette-strip" id="palette-p1"></div>
-        <div class="dock-btns">
-          <button type="button" class="btn-clear" id="clear-p1" aria-label="Clear P1">CLR</button>
-          <button type="button" class="btn-check" id="check-p1" disabled>CHECK</button>
-        </div>
-      </div>
-    </section>
+  <!-- Top-Centre Series & Dynamic Vault Spec Telemetry -->
+  <div class="bz-meta-pill">
+    <span class="mdc-core-badge" style="background:var(--mdc-core-gold)">VAULT</span>
+    <span id="hud-spec">4-PEG · 6 COL · 10T</span>
+    <span id="hud-series" style="color:var(--mdc-core-p1)">P1 0 — 0 P2</span>
   </div>
 
-  <!-- INSTANT START OVERLAY -->
-  <div id="start-overlay" class="overlay">
-    <div class="half-card p2-card">
-      <div class="ov-kicker" style="color:var(--p2)">PLAYER 2 • ROSE</div>
-      <div class="ov-title">BAMBOOZLE // DUEL</div>
-      <div class="ov-rules">
-        <strong>100% Real-Time Simultaneous Battle!</strong> No turns — play as fast as you can.<br>
-        <strong>Black Pins</strong> fire Shift, Frost &amp; Quake strikes • <strong>White Pins</strong> cast Glitch Fog &amp; Mirage Shuffle • Grab the centre <strong>Golden Clash Orb</strong>!
-      </div>
-    </div>
+  <!-- Corner-Locked P1 (Cyan) & P2 (Rose) HUDs -->
+  <div id="hud-seat-0" class="mdc-core-seat-hud mdc-hud-p1">
+    <span class="mdc-core-badge" style="background:var(--mdc-core-p1)">P1</span>
+    <span id="w-0" style="color:#fff">W:0</span>
+    <span id="pts-0" style="color:var(--mdc-core-gold)">0 PTS</span>
+    <span class="bz-badge off" id="sh-0">🛡️0</span>
+    <span class="bz-badge off" id="st-0">🔥×2</span>
+  </div>
+  <div id="hud-seat-1" class="mdc-core-seat-hud mdc-hud-p2">
+    <span class="mdc-core-badge" id="tag-1" style="background:var(--mdc-core-p2)">P2</span>
+    <span id="w-1" style="color:#fff">W:0</span>
+    <span id="pts-1" style="color:var(--mdc-core-gold)">0 PTS</span>
+    <span class="bz-badge off" id="sh-1">🛡️0</span>
+    <span class="bz-badge off" id="st-1">🔥×2</span>
+  </div>
 
-    <div class="start-centre">
-      <div class="mode-pill-group" id="start-mode-group">
-        <button type="button" data-ai="false" class="active">2P FACE-TO-FACE</button>
-        <button type="button" data-ai="true">1P vs AI RIVAL</button>
-      </div>
-      <div class="ready-flair">
-        <span id="flair-p1" class="flair-chip p1 on">P1 READY</span>
-        <span id="flair-p2" class="flair-chip p2 on">P2 READY</span>
-      </div>
-      <button type="button" id="btn-start-duel" class="primary-btn">START DUEL</button>
-    </div>
+  <!-- Right-Rim Utility Controls -->
+  <div class="mdc-core-rim">
+    <button type="button" class="mdc-core-rim-btn" id="btn-pause" title="Pause & Settings">☰</button>
+    <button type="button" class="mdc-core-rim-btn" id="btn-newround" title="New Round">↻</button>
+    <button type="button" class="mdc-core-rim-btn" id="btn-mute" title="Toggle Audio">🔊</button>
+    <button type="button" class="mdc-core-rim-btn" id="btn-shake" title="Toggle Screen Shake">〰</button>
+    <button type="button" class="mdc-core-rim-btn" id="btn-legend" title="Sabotage & Rules">?</button>
+  </div>
+  <div id="banner-p2" class="mdc-core-banner"></div>
+  <div id="banner-p1" class="mdc-core-banner"></div>
 
-    <div class="half-card p1-card">
-      <div class="ov-kicker" style="color:var(--p1)">PLAYER 1 • CYAN</div>
-      <div class="ov-title">BAMBOOZLE // DUEL</div>
-      <div class="ov-rules">
-        <strong>100% Real-Time Simultaneous Battle!</strong> No turns — play as fast as you can.<br>
-        <strong>Black Pins</strong> fire Shift, Frost &amp; Quake strikes • <strong>White Pins</strong> cast Glitch Fog &amp; Mirage Shuffle • Grab the centre <strong>Golden Clash Orb</strong>!
+  <!-- Start Overlay -->
+  <div id="start-overlay" class="mdc-core-overlay">
+    <div class="mdc-core-card">
+      <div class="mdc-core-card-head">
+        <div class="mdc-core-kicker">MDC CORE 2.1 · DYNAMIC 3–7 PEG VAULT DUEL · 5–10 COLOURS · 10 LANDS</div>
+        <div class="mdc-core-title">BAMBOOZLE // VAULT DUEL</div>
+        <div class="mdc-core-sub">Vault width, pegs, colours &amp; rows scale directly with Area Size (3-Peg Sprint up to <b>7-Peg / 10-Colour Grandmaster</b>)! Crack your vault in real-time while <b>Black Pins</b> fire Shift, Frost &amp; Quake strikes, <b>White Pins</b> cast Glitch Fog &amp; Mirage Shuffle, and the centre <b>Golden Clash Orb</b> sparks live grabs!</div>
+      </div>
+      <div id="start-settings" class="mdc-core-settings-scroll"></div>
+      <div class="mdc-core-card-actions">
+        <button type="button" id="btn-start" class="mdc-core-btn-primary">LAUNCH VAULT DUEL</button>
+        <button type="button" id="btn-start-legend" class="mdc-core-btn-sec">SABOTAGE &amp; CONTROLS GUIDE</button>
       </div>
     </div>
   </div>
 
-  <!-- DUAL-ORIENTED ROUND / MATCH RESULT OVERLAY -->
-  <div id="result-overlay" class="overlay hidden">
-    <div class="half-card p2-card">
-      <div class="ov-kicker" id="res-kicker-p2" style="color:var(--p2)">VAULT BREACHED</div>
-      <div class="ov-title" id="res-title-p2">OUTSMARTED!</div>
-      <div class="ov-rules" id="res-sub-p2">Player 1 cracked the code first.</div>
-    </div>
-
-    <div class="start-centre">
-      <div id="res-series-score" style="font-family:var(--mono);font-size:17px;font-weight:900;color:var(--gold)">P1 0 — 0 P2</div>
-      <button type="button" id="btn-rematch" class="primary-btn">NEXT ROUND</button>
-    </div>
-
-    <div class="half-card p1-card">
-      <div class="ov-kicker" id="res-kicker-p1" style="color:var(--p1)">VAULT BREACHED</div>
-      <div class="ov-title" id="res-title-p1">ICE COLD!</div>
-      <div class="ov-rules" id="res-sub-p1">You cracked the code in 5 tries!</div>
+  <!-- Pause Overlay -->
+  <div id="pause-overlay" class="mdc-core-overlay hidden">
+    <div class="mdc-core-card">
+      <div class="mdc-core-card-head"><div class="mdc-core-kicker">VAULT HOLD · LIVE TUNING</div><div class="mdc-core-title">DUEL PAUSED</div></div>
+      <div id="pause-settings" class="mdc-core-settings-scroll"></div>
+      <div class="mdc-core-card-actions">
+        <button type="button" id="btn-resume" class="mdc-core-btn-primary">RESUME DUEL</button>
+        <button type="button" id="btn-restart" class="mdc-core-btn-sec">NEW ROUND</button>
+        <button type="button" id="btn-pause-menu" class="mdc-core-btn-sec">MAIN MENU</button>
+      </div>
     </div>
   </div>
 
-  <!-- SETTINGS MODAL -->
-  <div id="settings-overlay" class="overlay hidden">
-    <div class="settings-card">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <span style="font-family:var(--mono);font-size:14px;font-weight:900;letter-spacing:1.5px">DUEL SETTINGS</span>
-        <button type="button" id="btn-close-set" class="gear-btn">✕</button>
+  <!-- Round / Series Victory Overlay -->
+  <div id="victory-overlay" class="mdc-core-overlay hidden">
+    <div class="mdc-core-card">
+      <div class="mdc-core-card-head">
+        <div class="mdc-core-kicker" id="vic-kicker">VAULT BREACHED</div>
+        <div class="mdc-core-title" id="vic-title">ICE COLD! 🏆</div>
+        <div class="mdc-core-sub" id="vic-sub">P1 1 — 0 P2</div>
       </div>
+      <div id="podium-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+      <div class="mdc-core-card-actions">
+        <button type="button" id="btn-rematch" class="mdc-core-btn-primary">NEXT ROUND</button>
+        <button type="button" id="btn-vic-menu" class="mdc-core-btn-sec">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
 
-      <div class="set-row">
-        <span class="set-lbl">Opponent</span>
-        <div class="seg" id="seg-ai">
-          <button type="button" data-v="false">2P LIVE</button>
-          <button type="button" data-v="true">AI RIVAL</button>
+  <!-- Sabotage & Controls Legend -->
+  <div id="legend-overlay" class="mdc-core-overlay hidden">
+    <div class="mdc-core-card">
+      <div class="mdc-core-card-head"><div class="mdc-core-kicker">VAULT DUEL BRIEFING</div><div class="mdc-core-title">SABOTAGE &amp; CLASH ORB</div></div>
+      <div class="mdc-core-settings-scroll">
+        <div class="bz-leg-grid">
+          <div class="bz-leg-item"><strong>⚡ BLACK PIN STRIKES</strong><br><b>1 Black:</b> Conveyor Shift • <b>2 Blacks:</b> Frost &amp; Swap (tap frozen ice <b>2×</b> to shatter) • <b>3+ Blacks:</b> Code Quake (scrambles rival + 2.5s CHECK overheat)!</div>
+          <div class="bz-leg-item"><strong>👾 WHITE PIN JINXES</strong><br><b>1–2 Whites:</b> Glitch Fog obscures rival's latest pins (tap <b>2×</b> to wipe) • <b>3+ Whites:</b> Mirage Shuffle scrambles rival's colour palette!</div>
+          <div class="bz-leg-item"><strong>🌟 GOLDEN CLASH ORB</strong><br>Spawns down the centre energy conduit! First tap claims <b>Peek Lens</b>, <b>Aegis Shield</b>, <b>Thaw &amp; Freeze</b>, or <b>+100 Pressure Surge</b>!</div>
+          <div class="bz-leg-item"><strong>⌨️ TOUCH &amp; KEYBOARD</strong><br>Tap colours, slots, CLR &amp; CHECK directly on your vault. Desktop: P1 <b>1–9, 0 / Backspace / Enter</b> • P2 <b>Q–P / Shift / Space</b>!</div>
         </div>
       </div>
-
-      <div class="set-row">
-        <span class="set-lbl">Colours</span>
-        <div class="seg" id="seg-colors">
-          <button type="button" data-v="6">6</button>
-          <button type="button" data-v="8">8</button>
-        </div>
-      </div>
-
-      <div class="set-row">
-        <span class="set-lbl">Attempts</span>
-        <div class="seg" id="seg-tries">
-          <button type="button" data-v="8">8</button>
-          <button type="button" data-v="10">10</button>
-          <button type="button" data-v="12">12</button>
-        </div>
-      </div>
-
-      <div class="set-row">
-        <span class="set-lbl">Battle Mode</span>
-        <div class="seg" id="seg-mode">
-          <button type="button" data-v="standard">STD</button>
-          <button type="button" data-v="chaos">CHAOS</button>
-          <button type="button" data-v="pure">PURE</button>
-        </div>
-      </div>
-
-      <div class="set-row">
-        <span class="set-lbl">Match Series</span>
-        <div class="seg" id="seg-series">
-          <button type="button" data-v="3">BO3</button>
-          <button type="button" data-v="5">BO5</button>
-          <button type="button" data-v="0">∞</button>
-        </div>
-      </div>
-
-      <div class="set-row">
-        <span class="set-lbl">Allow Duplicates</span>
-        <div id="sw-dups" class="switch on"></div>
-      </div>
-
-      <div class="set-row">
-        <span class="set-lbl">Colourblind Symbols</span>
-        <div id="sw-cb" class="switch"></div>
-      </div>
-
-      <div class="set-row">
-        <span class="set-lbl">Audio</span>
-        <div id="sw-sound" class="switch on"></div>
-      </div>
-
-      <div class="set-row">
-        <span class="set-lbl">Haptics</span>
-        <div id="sw-haptics" class="switch on"></div>
-      </div>
-
-      <button type="button" id="btn-apply-set" class="primary-btn" style="margin-top:4px">APPLY &amp; NEW ROUND</button>
+      <div class="mdc-core-card-actions"><button type="button" id="btn-legend-ok" class="mdc-core-btn-primary">GOT IT</button></div>
     </div>
   </div>
 
   <script>
-    (function () {
+    function bootBamboozle() {
       'use strict';
+      const { Types, Math: M, Particles, Events, Loop, Viewport, Audio, Settings, UI, Vector, Beautify, Lands } = window.MDCCore;
+      const TWO_PI = M.TWO_PI;
 
-      /* ============================================================
-         1. SINGLE SOURCE OF TRUTH: CONFIG & COLOURS
-      ============================================================ */
-      const CONFIG = {
-        CODE_LENGTH: 4,
-        STREAK_WINDOW_SEC: 6.0,
-        QUAKE_COOLDOWN_SEC: 2.5,
-        GLITCH_FOG_SEC: 4.0,
-        MIRAGE_SHUFFLE_SEC: 5.0,
-        ORB_MIN_SEC: 12,
-        ORB_MAX_SEC: 16,
-        SIMULTANEOUS_ORB_WINDOW: 1.5,
-        COLORS: [
-          { id: 0, sym: '●', hi: '#ff8a8a', mid: '#ef233c', lo: '#7a0715', glow: 'rgba(239, 35, 60, 0.5)' },
-          { id: 1, sym: '▲', hi: '#85c7ff', mid: '#2563eb', lo: '#0b2266', glow: 'rgba(37, 99, 235, 0.5)' },
-          { id: 2, sym: '■', hi: '#86efac', mid: '#16a34a', lo: '#064e24', glow: 'rgba(22, 163, 74, 0.5)' },
-          { id: 3, sym: '◆', hi: '#fef08a', mid: '#eab308', lo: '#713f12', glow: 'rgba(234, 179, 8, 0.5)' },
-          { id: 4, sym: '★', hi: '#fdba74', mid: '#f97316', lo: '#7c2d12', glow: 'rgba(249, 115, 22, 0.5)' },
-          { id: 5, sym: '✚', hi: '#d8b4fe', mid: '#9333ea', lo: '#3b0764', glow: 'rgba(147, 51, 234, 0.5)' },
-          { id: 6, sym: '✖', hi: '#a5f3fc', mid: '#06b6d4', lo: '#083344', glow: 'rgba(6, 182, 212, 0.5)' },
-          { id: 7, sym: '♥', hi: '#fbcfe8', mid: '#ec4899', lo: '#6b0f3e', glow: 'rgba(236, 72, 153, 0.5)' }
-        ],
-        WIN_BANTER: ['ICE COLD!', 'OUTSMARTED!', 'MIND READER!', 'UNTOUCHABLE!'],
-        LOSE_BANTER: ['TOO SLOW!', 'BRAIN MELTED!', 'BAMBOOZLED!', 'OUTPLAYED!']
-      };
+      // 10 Vivid Enamel Peg Colours + Unique Colourblind Symbols
+      const COLORS = [
+        { id: 0, sym: '●', hi: '#ff9b9b', mid: '#ef233c', lo: '#7a0715', col: '#ef233c' },
+        { id: 1, sym: '▲', hi: '#85c7ff', mid: '#2563eb', lo: '#0b2266', col: '#38bdf8' },
+        { id: 2, sym: '■', hi: '#86efac', mid: '#16a34a', lo: '#064e24', col: '#34d399' },
+        { id: 3, sym: '◆', hi: '#fef08a', mid: '#eab308', lo: '#713f12', col: '#facc15' },
+        { id: 4, sym: '★', hi: '#fdba74', mid: '#f97316', lo: '#7c2d12', col: '#fb923c' },
+        { id: 5, sym: '✚', hi: '#e9d5ff', mid: '#9333ea', lo: '#3b0764', col: '#c084fc' },
+        { id: 6, sym: '✖', hi: '#a5f3fc', mid: '#06b6d4', lo: '#083344', col: '#00f0ff' },
+        { id: 7, sym: '♥', hi: '#fbcfe8', mid: '#ec4899', lo: '#6b0f3e', col: '#ff2e93' },
+        { id: 8, sym: '⬟', hi: '#d9f99d', mid: '#84cc16', lo: '#365314', col: '#a3e635' },
+        { id: 9, sym: '◈', hi: '#ffffff', mid: '#cbd5e1', lo: '#475569', col: '#f8fafc' }
+      ];
+      const WIN_BANTER = ['ICE COLD!', 'OUTSMARTED!', 'MIND READER!', 'UNTOUCHABLE!'];
 
-      /* ============================================================
-         2. SAFE PROCEDURAL WEB AUDIO SYNTHESISER & HAPTICS
-      ============================================================ */
-      const Sound = {
-        ctx: null,
-        ensure() {
-          try {
-            if (!this.ctx) {
-              const AC = window.AudioContext || window.webkitAudioContext;
-              if (AC) this.ctx = new AC();
-            }
-            if (this.ctx && this.ctx.state === 'suspended') {
-              this.ctx.resume().catch(() => {});
-            }
-          } catch (e) {
-            this.ctx = null;
-          }
-        },
-        vibrate(pattern) {
-          if (!State.settings.haptics || !navigator.vibrate) return;
-          try { navigator.vibrate(pattern); } catch (e) {}
-        },
-        tone(f1, f2, dur, type, vol) {
-          if (!State.settings.sound) return;
-          this.ensure();
-          if (!this.ctx) return;
-          try {
-            const t = this.ctx.currentTime;
-            const o = this.ctx.createOscillator();
-            const g = this.ctx.createGain();
-            o.type = type || 'triangle';
-            o.frequency.setValueAtTime(f1, t);
-            o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
-            g.gain.setValueAtTime(vol || 0.15, t);
-            g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-            o.connect(g);
-            g.connect(this.ctx.destination);
-            o.start(t);
-            o.stop(t + dur + 0.01);
-          } catch (e) {}
-        },
-        peg(isP1) { this.tone(isP1 ? 560 : 480, 220, 0.05, 'triangle', 0.14); },
-        clear() { this.tone(190, 90, 0.06, 'sine', 0.12); },
-        pinChime(isBlack, idx) {
-          const base = isBlack ? 660 : 440;
-          setTimeout(() => this.tone(base + idx * 70, base + idx * 70 + 30, 0.09, isBlack ? 'triangle' : 'sine', 0.12), idx * 55);
-        },
-        bolt() { this.tone(860, 170, 0.16, 'sawtooth', 0.13); },
-        ice() { this.tone(1180, 1660, 0.12, 'sine', 0.12); },
-        shatter() { this.tone(1750, 320, 0.08, 'square', 0.11); },
-        glitch() { this.tone(140, 260, 0.13, 'sawtooth', 0.11); },
-        orbSpawn() {
-          this.tone(523.25, 783.99, 0.15, 'sine', 0.15);
-          setTimeout(() => this.tone(783.99, 1046.5, 0.2, 'triangle', 0.15), 85);
-        },
-        win() {
-          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-            setTimeout(() => this.tone(f, f * 1.02, 0.3, 'triangle', 0.15), i * 80);
-          });
+      // Distinct Vault Geometry & Screen Width Fill per Area Size!
+      const AREA_VAULT = Object.freeze({
+        large:      { label: 'SPRINT',      codeLen: 3, numColors: 5,  maxTries: 8,  widthFrac: 0.64 },
+        massive:    { label: 'CLASSIC',     codeLen: 4, numColors: 6,  maxTries: 10, widthFrac: 0.74 },
+        titan:      { label: 'TACTICAL',    codeLen: 5, numColors: 7,  maxTries: 10, widthFrac: 0.82 },
+        ridiculous: { label: 'HEAVY',       codeLen: 5, numColors: 8,  maxTries: 12, widthFrac: 0.88 },
+        ludicrous:  { label: 'ULTRA',       codeLen: 6, numColors: 8,  maxTries: 12, widthFrac: 0.93 },
+        omega:      { label: 'OMEGA',       codeLen: 6, numColors: 9,  maxTries: 14, widthFrac: 0.97 },
+        galactic:   { label: 'GRANDMASTER', codeLen: 7, numColors: 10, maxTries: 14, widthFrac: 1.00 }
+      });
+
+      // 1. Pre-Baked 64×64 HD 3D Faceted Enamel Peg Sprites
+      function bakePegSprite(c, withSym) {
+        const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+        const g = cv.getContext('2d');
+        const gr = g.createRadialGradient(22, 20, 3, 32, 32, 28);
+        gr.addColorStop(0.0, '#ffffff'); gr.addColorStop(0.24, c.hi);
+        gr.addColorStop(0.62, c.mid);    gr.addColorStop(1.0, c.lo);
+        g.fillStyle = gr; g.beginPath(); g.arc(32, 32, 27, 0, TWO_PI); g.fill();
+        const ca = g.createRadialGradient(38, 44, 1, 36, 42, 16);
+        ca.addColorStop(0, c.hi); ca.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = ca; g.globalAlpha = 0.45; g.beginPath(); g.arc(32, 32, 25, 0, TWO_PI); g.fill();
+        g.globalAlpha = 0.88; g.fillStyle = '#ffffff';
+        g.beginPath(); g.ellipse(22, 19, 8.5, 4.5, -0.6, 0, TWO_PI); g.fill();
+        g.globalAlpha = 0.58; g.strokeStyle = c.hi; g.lineWidth = 1.8;
+        g.beginPath(); g.arc(32, 32, 26.2, 0, TWO_PI); g.stroke();
+        g.globalAlpha = 1;
+        if (withSym) {
+          g.fillStyle = 'rgba(5,8,18,0.88)'; g.font = 'bold 26px ui-monospace, monospace';
+          g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(c.sym, 33, 35);
+          g.fillStyle = '#ffffff'; g.fillText(c.sym, 32, 34);
         }
-      };
+        return cv;
+      }
+      const PEG_PLAIN = COLORS.map((c) => bakePegSprite(c, false));
+      const PEG_SYM   = COLORS.map((c) => bakePegSprite(c, true));
 
-      /* ============================================================
-         3. CANVAS FX ENGINE (PLASMA BOLTS, SHATTER, CONFETTI)
-      ============================================================ */
-      const FX = {
-        canvas: document.getElementById('fx-canvas'),
-        ctx: null,
-        w: 0, h: 0, dpr: 1,
-        bolts: [],
-        particles: [],
+      // 2. Standard MDC Core Engine Subsystems
+      const view     = Viewport.create('#gameCanvas', { worldScale: 1.0 });
+      const sparks   = Particles.createSparks(1100);
+      const rings    = Particles.createRings(96);
+      const floats   = Particles.createFloats(28);
+      const bus      = Events.create(256, 32, new Types.GameEvent());
+      const sfx      = Audio.create();
+      const hud      = UI.createDirtyHUD();
+      const banner   = UI.createDualBanner('banner-p1', 'banner-p2');
+      const overlays = UI.createOverlays({ start: 'start-overlay', pause: 'pause-overlay', victory: 'victory-overlay', legend: 'legend-overlay' }, view.canvas);
 
-        init() {
-          if (!this.canvas) return;
-          this.ctx = this.canvas.getContext('2d');
-          this.resize();
-          window.addEventListener('resize', () => this.resize());
+      const settings = Settings.createStandard({
+        storageKey: 'bamboozle_mdc_v213',
+        defaultPreset: 'advanced',
+        players: { min: 1, max: 2, default: 2 },
+        controls: { options: [['auto', 'DIRECT TAP'], ['tactical-direct', 'DIRECT']], autoValue: 'tactical-direct' },
+        includeBots: false,
+        presetOverrides: {
+          basic:     { badge: '3-PEG · 5 COL · 8T',  values: { arenaSize: 'large',      land: 'obsidian-neon',  difficulty: 'rookie' } },
+          advanced:  { badge: '4-PEG · 6 COL · 10T', values: { arenaSize: 'massive',    land: 'retro-16bit',    difficulty: 'veteran' } },
+          hulk:      { badge: '5-PEG · 7 COL · 10T', values: { arenaSize: 'titan',      land: 'frozen-glacier', difficulty: 'veteran' } },
+          titan:     { badge: '5-PEG · 8 COL · 12T', values: { arenaSize: 'ridiculous', land: 'volcano-caldera',difficulty: 'apex' } },
+          universe:  { badge: '6-PEG · 9 COL · 14T', values: { arenaSize: 'omega',      land: 'mythic-ink',     difficulty: 'apex' } },
+          ludicrous: { badge: '7-PEG · 10 COL · 14T',values: { arenaSize: 'galactic',   land: 'storm-peaks',    difficulty: 'apex' } }
         },
+        matchFields: [
+          { key: 'battleMode', type: 'seg', label: 'SABOTAGE MODE', options: [['standard', 'STANDARD'], ['chaos', 'CHAOS'], ['pure', 'PURE']], default: 'standard', section: 'custom', group: 'Match & AI', scopes: ['start', 'pause'] },
+          { key: 'series', type: 'seg', label: 'MATCH SERIES', options: [[3, 'BO3'], [5, 'BO5'], [0, 'ENDLESS']], default: 3, section: 'custom', group: 'Match & AI', scopes: ['start', 'pause'] },
+          { key: 'allowDups', type: 'tog', label: 'ALLOW DUPLICATE COLOURS', default: true, section: 'custom', group: 'Match & AI', scopes: ['start', 'pause'] },
+          { key: 'colourblind', type: 'tog', label: 'COLOURBLIND SYMBOLS', default: false, section: 'custom', group: 'Match & AI', scopes: ['start', 'pause'] }
+        ]
+      });
 
-        resize() {
-          if (!this.canvas || !this.ctx) return;
-          this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-          this.w = window.innerWidth;
-          this.h = window.innerHeight;
-          this.canvas.width = Math.floor(this.w * this.dpr);
-          this.canvas.height = Math.floor(this.h * this.dpr);
-          this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-        },
+      const beautify = Beautify.create({ preset: settings.resolve('land'), intensity: settings.resolve('juice'), crt: settings.get('crt'), size: view.view });
+      const landSys  = Lands.create({ land: settings.resolve('land'), weatherMode: 'dry' });
 
-        fireBolt(fromIdx, color) {
-          const fromEl = document.getElementById(fromIdx === 0 ? 'col-p1' : 'col-p2');
-          const toEl = document.getElementById(fromIdx === 0 ? 'col-p2' : 'col-p1');
-          if (!fromEl || !toEl) return;
-          const r1 = fromEl.getBoundingClientRect();
-          const r2 = toEl.getBoundingClientRect();
-          this.bolts.push({
-            sx: r1.left + r1.width / 2,
-            sy: r1.top + r1.height * (0.35 + Math.random() * 0.3),
-            tx: r2.left + r2.width / 2,
-            ty: r2.top + r2.height * (0.35 + Math.random() * 0.3),
-            t: 0,
-            color
-          });
-        },
+      const ptA = new Types.Point(), rrScratch = new Types.Rect();
+      const sparkSpec = new Types.SparkSpec('#facc15', 3, 0.38, 160, 10), ringSpec = new Types.RingSpec('#facc15', 220, 0.42, 10);
 
-        burst(x, y, color, count) {
-          for (let i = 0; i < count; i++) {
-            const a = Math.random() * Math.PI * 2;
-            const spd = 65 + Math.random() * 195;
-            this.particles.push({
-              x, y,
-              vx: Math.cos(a) * spd,
-              vy: Math.sin(a) * spd,
-              r: 2 + Math.random() * 3.4,
-              color,
-              life: 0.45 + Math.random() * 0.35
-            });
-          }
-        },
-
-        burstEl(el, color, count) {
-          if (!el) return;
-          const r = el.getBoundingClientRect();
-          this.burst(r.left + r.width / 2, r.top + r.height / 2, color, count || 16);
-        },
-
-        step(dt) {
-          if (!this.ctx) return;
-          const c = this.ctx;
-          c.clearRect(0, 0, this.w, this.h);
-
-          for (let i = this.bolts.length - 1; i >= 0; i--) {
-            const b = this.bolts[i];
-            b.t += dt * 4.0;
-            const px = b.sx + (b.tx - b.sx) * Math.min(1, b.t);
-            const py = b.sy + (b.ty - b.sy) * Math.min(1, b.t);
-            c.strokeStyle = b.color;
-            c.shadowColor = b.color;
-            c.shadowBlur = 14;
-            c.lineWidth = 4;
-            c.beginPath();
-            c.moveTo(b.sx + (b.tx - b.sx) * Math.max(0, b.t - 0.35), b.sy + (b.ty - b.sy) * Math.max(0, b.t - 0.35));
-            c.lineTo(px, py);
-            c.stroke();
-            c.shadowBlur = 0;
-            if (b.t >= 1) {
-              this.burst(b.tx, b.ty, b.color, 15);
-              this.bolts.splice(i, 1);
-            }
-          }
-
-          for (let i = this.particles.length - 1; i >= 0; i--) {
-            const p = this.particles[i];
-            p.life -= dt;
-            p.x += p.vx * dt;
-            p.y += p.vy * dt;
-            p.vx *= 0.94;
-            p.vy *= 0.94;
-            c.fillStyle = p.color;
-            c.globalAlpha = Math.max(0, p.life * 2);
-            c.beginPath();
-            c.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-            c.fill();
-            if (p.life <= 0) this.particles.splice(i, 1);
-          }
-          c.globalAlpha = 1;
-        }
-      };
-
-      /* ============================================================
-         4. GAME STATE & PRE-BUILT DOM CACHE (IN-PLACE MUTATIONS)
-      ============================================================ */
+      // 3. Duel State & Responsive Area-Scaled Dual-Vault Layout
       const State = {
-        mode: 'start', // 'start' | 'playing' | 'result'
-        settings: {
-          aiRival: false,
-          numColors: 6,
-          maxTries: 10,
-          allowDuplicates: true,
-          battleMode: 'standard', // 'standard' | 'chaos' | 'pure'
-          series: 3,              // 3 (BO3), 5 (BO5), 0 (Endless)
-          colourblind: false,
-          sound: true,
-          haptics: true
-        },
-        wins: [0, 0],
-        pressure: 50,
-        orb: { active: false, timer: 14 },
-        players: [],
-        lastSubmitTime: [0, 0],
-        aiTimer: 0.9,
-        aiPlan: []
+        mode: 'menu', prevMode: 'playing',
+        codeLen: 4, numColors: 6, maxTries: 10, widthFrac: 0.74, specLabel: 'CLASSIC',
+        lastW: 0, lastH: 0,
+        wins: [0, 0], pressure: 50,
+        orb: { active: false, timer: 13, x: 320, y: 240, r: 34 },
+        players: [], bolts: [], lastSub: [0, 0], aiT: 0.9, aiPlan: [],
+        layout: { cols: [], midX: 320, topY: 44, botY: 440, colH: 396 }
       };
 
-      // Cached DOM node references for in-place state mutations
-      const DOM = {
-        boards: [[], []],     // boards[pIdx][rowIdx] = { rowEl, slotEls, ballEls, iceEls, pinsBox, pinEls }
-        palettes: [[], []],   // palettes[pIdx][posIdx] = { btnEl, ballEl }
-        vaults: [[], []]      // vaults[pIdx][slotIdx] = { slotEl, ballEl }
-      };
+      const weatherForLand = (id) => (id === 'storm-peaks' ? 'rain' : id === 'frozen-glacier' ? 'blizzard' : 'dry');
+      const isAI = () => settings.get('players') === 1;
+      const resolveSpec = () => AREA_VAULT[settings.resolve('arenaSize')] || AREA_VAULT.massive;
 
-      function generateSecret() {
-        const pool = [];
-        for (let i = 0; i < State.settings.numColors; i++) pool.push(i);
-        const out = [];
-        for (let i = 0; i < CONFIG.CODE_LENGTH; i++) {
-          const idx = Math.floor(Math.random() * pool.length);
+      function computeLayout() {
+        const W = view.view.width, H = view.view.height;
+        State.lastW = W; State.lastH = H;
+        const padL = 14, padR = 54, topY = 44, botY = H - 44;
+        const usableW = Math.max(240, W - padL - padR);
+        const targetSpan = usableW * (W < 620 ? 1.0 : State.widthFrac);
+        const conduitW = Math.max(24, Math.min(42, targetSpan * 0.045));
+        const colW = Math.max(110, (targetSpan - conduitW) * 0.5);
+        const colH = Math.max(260, botY - topY);
+        const midX = padL + usableW * 0.5;
+        State.layout = {
+          midX, topY, botY, conduitW, colH,
+          cols: [
+            { x: midX - conduitW * 0.5 - colW, y: topY, w: colW, h: colH, rot180: false },
+            { x: midX + conduitW * 0.5,        y: topY, w: colW, h: colH, rot180: !isAI() }
+          ]
+        };
+        State.orb.x = midX; State.orb.y = topY + colH * 0.5;
+        State.orb.r = M.clamp(Math.min(W, H) * 0.055, 26, 38);
+      }
+      view.onResize((vp) => { beautify.resize(vp.view); computeLayout(); });
+
+      function toColLocal(pIdx, sx, sy) {
+        const c = State.layout.cols[pIdx];
+        if (!c || sx < c.x || sx > c.x + c.w || sy < c.y || sy > c.y + c.h) return null;
+        const lx = sx - c.x, ly = sy - c.y;
+        return c.rot180 ? { x: c.w - lx, y: c.h - ly } : { x: lx, y: ly };
+      }
+
+      function colToScreen(pIdx, lx, ly) {
+        const c = State.layout.cols[pIdx];
+        return c.rot180 ? { x: c.x + (c.w - lx), y: c.y + (c.h - ly) } : { x: c.x + lx, y: c.y + ly };
+      }
+
+      function getColMetrics(c) {
+        const vaultH = 36, dockH = 78, pad = 7;
+        const rowsY = pad + vaultH + 5;
+        const rowsH = Math.max(120, c.h - rowsY - dockH - pad * 2);
+        const rowH = rowsH / State.maxTries;
+        const pinW = State.codeLen >= 6 ? 34 : 26;
+        const slotAreaW = Math.max(60, c.w - pad * 2 - 22 - pinW - 8);
+        const slotR = Math.min(rowH * 0.38, slotAreaW / (State.codeLen * 2.35));
+        const dockY = c.h - dockH - pad;
+        return { pad, vaultH, dockH, rowsY, rowsH, rowH, pinW, slotAreaW, slotR: Math.max(6, slotR), dockY };
+      }
+
+      function genSecret() {
+        const pool = Array.from({ length: State.numColors }, (_, i) => i), out = [];
+        for (let i = 0; i < State.codeLen; i++) {
+          const idx = (Math.random() * pool.length) | 0;
           out.push(pool[idx]);
-          if (!State.settings.allowDuplicates) pool.splice(idx, 1);
+          if (!settings.get('allowDups')) pool.splice(idx, 1);
         }
         return out;
       }
 
       function evaluateGuess(guess, secret) {
-        let blacks = 0, whites = 0;
-        const sLeft = {}, gLeft = {};
-        for (let i = 0; i < CONFIG.CODE_LENGTH; i++) {
-          if (guess[i] === secret[i]) {
-            blacks++;
-          } else {
-            sLeft[secret[i]] = (sLeft[secret[i]] || 0) + 1;
-            gLeft[guess[i]] = (gLeft[guess[i]] || 0) + 1;
-          }
+        let blacks = 0, whites = 0; const sL = {}, gL = {};
+        for (let i = 0; i < State.codeLen; i++) {
+          if (guess[i] === secret[i]) blacks++;
+          else { sL[secret[i]] = (sL[secret[i]] || 0) + 1; gL[guess[i]] = (gL[guess[i]] || 0) + 1; }
         }
-        for (const k in gLeft) {
-          if (sLeft[k]) whites += Math.min(gLeft[k], sLeft[k]);
-        }
+        for (const k in gL) if (sL[k]) whites += Math.min(gL[k], sL[k]);
         const pins = [];
         for (let i = 0; i < blacks; i++) pins.push('black');
         for (let i = 0; i < whites; i++) pins.push('white');
         return { blacks, whites, pins };
       }
 
-      function createPlayer(id) {
-        const order = [];
-        for (let i = 0; i < State.settings.numColors; i++) order.push(i);
-        const rows = [];
-        for (let r = 0; r < State.settings.maxTries; r++) {
-          rows.push({
-            guess: [null, null, null, null],
-            pins: [],
-            fogTimer: 0,
-            fogTaps: 0
-          });
-        }
+      function makePlayer(id) {
         return {
-          id,
-          secret: generateSecret(),
-          peekTimers: [0, 0, 0, 0],
-          rows,
-          activeRow: 0,
-          targetSlot: 0,
-          frozenSlots: [0, 0, 0, 0], // taps remaining to shatter crystal ice on active row slot (0 = not frozen)
-          paletteOrder: order,
-          shuffleTimer: 0,
-          checkCooldown: 0,
-          shield: 0,
-          streak: 0,
-          points: 0,
-          lastGuessAt: 0,
-          bestBlacks: 0,
-          bestTotal: 0,
-          lockedOut: false,
-          finalCountdown: 0
+          id, col: id === 0 ? '#00f0ff' : '#ff2e93',
+          secret: genSecret(), vaultOpen: 0, peekT: Array(State.codeLen).fill(0),
+          rows: Array.from({ length: State.maxTries }, () => ({ guess: Array(State.codeLen).fill(null), pop: Array(State.codeLen).fill(0), pins: [], fogT: 0, fogTaps: 0, shiftFlash: 0 })),
+          activeRow: 0, targetSlot: 0, frozen: Array(State.codeLen).fill(0),
+          palette: Array.from({ length: State.numColors }, (_, i) => i),
+          shuffleT: 0, checkCD: 0, shield: 0, streak: 0, points: 0, lastAt: 0,
+          bestB: 0, bestTot: 0, locked: false, finalT: 0, quakeT: 0
         };
       }
 
-      /* ============================================================
-         5. DOM CONSTRUCTION (ONCE PER ROUND) & IN-PLACE SYNC
-      ============================================================ */
-      function applyBallVisual(ballEl, colorId, pop) {
-        if (colorId === null || colorId === undefined) {
-          ballEl.classList.add('empty');
-          ballEl.textContent = '';
-          return;
-        }
-        const c = CONFIG.COLORS[colorId];
-        ballEl.classList.remove('empty');
-        ballEl.style.setProperty('--c-hi', c.hi);
-        ballEl.style.setProperty('--c-mid', c.mid);
-        ballEl.style.setProperty('--c-lo', c.lo);
-        ballEl.style.setProperty('--c-glow', c.glow);
-        ballEl.textContent = State.settings.colourblind ? c.sym : '';
-        if (pop) {
-          ballEl.classList.remove('pop');
-          void ballEl.offsetWidth;
-          ballEl.classList.add('pop');
-        }
+      function initRound(keepMenu) {
+        const landId = settings.resolve('land');
+        beautify.setPreset(landId, view.view); landSys.setLand(landId); landSys.setWeatherMode(weatherForLand(landId));
+        const sp = resolveSpec();
+        State.codeLen = sp.codeLen; State.numColors = sp.numColors; State.maxTries = sp.maxTries;
+        State.widthFrac = sp.widthFrac; State.specLabel = sp.label;
+        computeLayout();
+
+        State.players = [makePlayer(0), makePlayer(1)];
+        State.pressure = 50; State.orb.active = false; State.orb.timer = 12 + Math.random() * 4;
+        State.bolts.length = 0; State.lastSub = [0, 0]; State.aiT = 0.9; State.aiPlan = [];
+        sparks.clear(); rings.clear(); floats.clear();
+
+        document.getElementById('btn-start').textContent = `LAUNCH ${sp.codeLen}-PEG ${sp.label} DUEL (${sp.numColors} COL)`;
+        if (keepMenu) { State.mode = 'menu'; overlays.show('start'); }
+        else { overlays.hideAll(); State.mode = 'playing'; banner.show(`${sp.codeLen}-PEG ${sp.label} VAULT · NO TURNS — GO!`, '#00f0ff', 1600, !isAI()); }
+        syncHUD();
       }
 
-      function buildRoundDOM() {
-        for (let pIdx = 0; pIdx < 2; pIdx++) {
-          const p = State.players[pIdx];
-
-          // 1. Secret Vault DOM
-          const vaultBar = document.getElementById(pIdx === 0 ? 'vault-p1' : 'vault-p2');
-          vaultBar.querySelectorAll('.vault-slot').forEach((el) => el.remove());
-          DOM.vaults[pIdx] = [];
-          for (let i = 0; i < CONFIG.CODE_LENGTH; i++) {
-            const slotEl = document.createElement('div');
-            slotEl.className = 'vault-slot';
-            const ballEl = document.createElement('div');
-            ballEl.className = 'ball';
-            applyBallVisual(ballEl, p.secret[i], false);
-            slotEl.appendChild(ballEl);
-            vaultBar.appendChild(slotEl);
-            DOM.vaults[pIdx].push({ slotEl, ballEl });
-          }
-
-          // 2. Palette Dock DOM
-          const palStrip = document.getElementById(pIdx === 0 ? 'palette-p1' : 'palette-p2');
-          palStrip.classList.toggle('eight', State.settings.numColors === 8);
-          palStrip.innerHTML = '';
-          DOM.palettes[pIdx] = [];
-          for (let pos = 0; pos < State.settings.numColors; pos++) {
-            const btnEl = document.createElement('div');
-            btnEl.className = 'pal-btn';
-            const ballEl = document.createElement('div');
-            ballEl.className = 'ball';
-            btnEl.appendChild(ballEl);
-            btnEl.addEventListener('pointerdown', () => {
-              if (pIdx === 1 && State.settings.aiRival) return;
-              Sound.ensure();
-              const colorId = State.players[pIdx].paletteOrder[pos];
-              handlePaletteTap(pIdx, colorId);
-            });
-            palStrip.appendChild(btnEl);
-            DOM.palettes[pIdx].push({ btnEl, ballEl });
-          }
-
-          // 3. Guess Rows Board DOM
-          const stack = document.getElementById(pIdx === 0 ? 'rows-p1' : 'rows-p2');
-          stack.innerHTML = '';
-          DOM.boards[pIdx] = [];
-          for (let r = 0; r < State.settings.maxTries; r++) {
-            const rowEl = document.createElement('div');
-            rowEl.className = 'guess-row future';
-
-            const numEl = document.createElement('div');
-            numEl.className = 'row-idx';
-            numEl.textContent = String(r + 1);
-            rowEl.appendChild(numEl);
-
-            const slotsWrap = document.createElement('div');
-            slotsWrap.className = 'slots-wrap';
-            const slotEls = [], ballEls = [], iceEls = [];
-
-            for (let s = 0; s < CONFIG.CODE_LENGTH; s++) {
-              const slotEl = document.createElement('div');
-              slotEl.className = 'slot';
-              const ballEl = document.createElement('div');
-              ballEl.className = 'ball empty';
-              const iceEl = document.createElement('div');
-              iceEl.className = 'ice-overlay';
-              iceEl.textContent = '2';
-              slotEl.appendChild(ballEl);
-              slotEl.appendChild(iceEl);
-
-              slotEl.addEventListener('pointerdown', () => {
-                if (pIdx === 1 && State.settings.aiRival) return;
-                Sound.ensure();
-                handleSlotTap(pIdx, r, s);
-              });
-
-              slotsWrap.appendChild(slotEl);
-              slotEls.push(slotEl);
-              ballEls.push(ballEl);
-              iceEls.push(iceEl);
-            }
-            rowEl.appendChild(slotsWrap);
-
-            const pinsBox = document.createElement('div');
-            pinsBox.className = 'pins-box';
-            const pinEls = [];
-            for (let k = 0; k < CONFIG.CODE_LENGTH; k++) {
-              const pinEl = document.createElement('div');
-              pinEl.className = 'pin';
-              pinsBox.appendChild(pinEl);
-              pinEls.push(pinEl);
-            }
-            const fogVeil = document.createElement('div');
-            fogVeil.className = 'fog-veil';
-            fogVeil.textContent = '?';
-            pinsBox.appendChild(fogVeil);
-
-            pinsBox.addEventListener('pointerdown', () => {
-              if (pIdx === 1 && State.settings.aiRival) return;
-              Sound.ensure();
-              handleFogTap(pIdx, r, pinsBox);
-            });
-
-            rowEl.appendChild(pinsBox);
-            stack.appendChild(rowEl);
-            DOM.boards[pIdx].push({ rowEl, slotEls, ballEls, iceEls, pinsBox, pinEls });
-          }
-        }
+      // 4. Simultaneous Actions, Sabotage Bolts & Golden Clash Orb
+      function fireBolt(fromIdx, col) {
+        const a = State.layout.cols[fromIdx], b = State.layout.cols[1 - fromIdx];
+        State.bolts.push({ sx: a.x + a.w * 0.5, sy: a.y + a.h * (0.35 + Math.random() * 0.3), tx: b.x + b.w * 0.5, ty: b.y + b.h * (0.35 + Math.random() * 0.3), t: 0, col });
       }
 
-      function syncPaletteDOM(pIdx) {
-        const p = State.players[pIdx];
-        const nodes = DOM.palettes[pIdx];
-        for (let pos = 0; pos < nodes.length; pos++) {
-          applyBallVisual(nodes[pos].ballEl, p.paletteOrder[pos], false);
-        }
-      }
-
-      function syncVaultDOM(pIdx) {
-        const p = State.players[pIdx];
-        const shield = document.getElementById(pIdx === 0 ? 'shield-p1' : 'shield-p2');
-        shield.classList.toggle('open', State.mode === 'result');
-        for (let i = 0; i < CONFIG.CODE_LENGTH; i++) {
-          DOM.vaults[pIdx][i].slotEl.classList.toggle('peeked', p.peekTimers[i] > 0);
-        }
-      }
-
-      function syncRowDOM(pIdx, rIdx, popSlotIdx) {
-        const p = State.players[pIdx];
-        const row = p.rows[rIdx];
-        const node = DOM.boards[pIdx][rIdx];
-        if (!row || !node) return;
-
-        const isActive = State.mode === 'playing' && !p.lockedOut && rIdx === p.activeRow;
-        node.rowEl.className = 'guess-row ' + (
-          rIdx < p.activeRow ? 'past' :
-          (isActive ? ('active ' + (pIdx === 0 ? 'p1-active' : 'p2-active')) : 'future')
-        );
-
-        for (let s = 0; s < CONFIG.CODE_LENGTH; s++) {
-          const isFrozen = isActive && p.frozenSlots[s] > 0;
-          node.slotEls[s].classList.toggle('targeted', isActive && s === p.targetSlot);
-          node.slotEls[s].classList.toggle('frozen', isFrozen);
-          if (isFrozen) node.iceEls[s].textContent = String(p.frozenSlots[s]);
-          applyBallVisual(node.ballEls[s], row.guess[s], s === popSlotIdx);
-        }
-
-        node.pinsBox.classList.toggle('fogged', row.fogTimer > 0);
-        for (let k = 0; k < CONFIG.CODE_LENGTH; k++) {
-          node.pinEls[k].className = 'pin' + (row.pins[k] ? (' ' + row.pins[k]) : '');
-        }
-      }
-
-      function syncDockDOM(pIdx) {
-        const p = State.players[pIdx];
-        const tagP2 = document.getElementById('tag-p2');
-        if (pIdx === 1 && tagP2) tagP2.textContent = State.settings.aiRival ? 'P2 AI RIVAL' : 'P2 ROSE';
-
-        document.getElementById(pIdx === 0 ? 'pts-p1' : 'pts-p2').textContent = `${p.points} PTS`;
-
-        const chk = document.getElementById(pIdx === 0 ? 'check-p1' : 'check-p2');
-        const row = p.rows[p.activeRow];
-        const hasIce = p.frozenSlots.some((t) => t > 0);
-        const ready = State.mode === 'playing' && !p.lockedOut && row && !hasIce && row.guess.every((c) => c !== null);
-
-        chk.className = 'btn-check';
-        if (p.checkCooldown > 0) {
-          chk.disabled = true;
-          chk.classList.add('overheat');
-          chk.textContent = `${p.checkCooldown.toFixed(1)}s`;
-        } else {
-          chk.disabled = !ready;
-          chk.textContent = 'CHECK';
-          if (ready) chk.classList.add('ready', pIdx === 0 ? 'p1-ready' : 'p2-ready');
-        }
-
-        const bShield = document.getElementById(pIdx === 0 ? 'badge-shield-p1' : 'badge-shield-p2');
-        bShield.classList.toggle('show', p.shield > 0);
-        bShield.textContent = `🛡️ ${p.shield}`;
-
-        const bStreak = document.getElementById(pIdx === 0 ? 'badge-streak-p1' : 'badge-streak-p2');
-        bStreak.classList.toggle('show', p.streak >= 2);
-        bStreak.textContent = `🔥 x${Math.min(3, p.streak)}`;
-
-        const bTimer = document.getElementById(pIdx === 0 ? 'badge-timer-p1' : 'badge-timer-p2');
-        bTimer.classList.toggle('show', p.finalCountdown > 0);
-        if (p.finalCountdown > 0) bTimer.textContent = `${Math.ceil(p.finalCountdown)}s`;
-      }
-
-      function renderScorePips() {
-        const target = State.settings.series === 0 ? Math.max(3, State.wins[0], State.wins[1]) : Math.ceil(State.settings.series / 2);
-        [0, 1].forEach((idx) => {
-          const wrap = document.getElementById(idx === 0 ? 'pips-p1' : 'pips-p2');
-          wrap.innerHTML = '';
-          for (let i = 0; i < target; i++) {
-            const pip = document.createElement('div');
-            pip.className = 'score-pip' + (i < State.wins[idx] ? (idx === 0 ? ' p1-won' : ' p2-won') : '');
-            wrap.appendChild(pip);
-          }
-        });
-      }
-
-      function updateTugBar() {
-        const p1Pct = Math.max(8, Math.min(92, State.pressure));
-        const p2Pct = 100 - p1Pct;
-        document.getElementById('tug-p1').style.height = p1Pct + '%';
-        document.getElementById('tug-p2').style.height = p2Pct + '%';
-        document.getElementById('tug-knot').style.top = p2Pct + '%';
-      }
-
-      function showToast(pIdx, text, color) {
-        const el = document.getElementById(pIdx === 0 ? 'toast-p1' : 'toast-p2');
-        el.textContent = text;
-        el.style.borderColor = color || 'var(--gold)';
-        el.classList.add('show');
-        clearTimeout(el._t);
-        el._t = setTimeout(() => el.classList.remove('show'), 1800);
-      }
-
-      /* ============================================================
-         6. REAL-TIME SIMULTANEOUS INTERACTIONS & SABOTAGE ENGINE
-      ============================================================ */
-      function handlePaletteTap(pIdx, colorId) {
+      function tapPalette(pid, colorId) {
         if (State.mode !== 'playing') return;
-        const p = State.players[pIdx];
-        if (p.lockedOut) return;
-
-        // Find target slot (skip frozen slots if possible)
-        let sIdx = p.targetSlot;
-        if (p.frozenSlots[sIdx] > 0) {
-          const free = p.frozenSlots.findIndex((f) => f === 0);
-          if (free === -1) {
-            Sound.ice();
-            showToast(pIdx, '❄️ TAP FROZEN SLOT 2× TO SHATTER!', '#7dd3fc');
-            return;
-          }
-          sIdx = free;
+        const p = State.players[pid]; if (p.locked) return;
+        let s = p.targetSlot;
+        if (p.frozen[s] > 0) {
+          const free = p.frozen.findIndex((f) => f === 0);
+          if (free === -1) { sfx.tone(1180, 1660, 0.08, 'sine', 0.1); return; }
+          s = free;
         }
-
         const row = p.rows[p.activeRow];
-        row.guess[sIdx] = colorId;
-        Sound.peg(pIdx === 0);
-        Sound.vibrate(8);
-
-        // Advance targetSlot to next empty unfrozen slot
+        row.guess[s] = colorId; row.pop[s] = 1.0;
+        sfx.tone(pid === 0 ? 560 : 480, 220, 0.05, 'triangle', 0.12);
         let next = -1;
-        for (let i = 1; i <= CONFIG.CODE_LENGTH; i++) {
-          const cand = (sIdx + i) % CONFIG.CODE_LENGTH;
-          if (row.guess[cand] === null && p.frozenSlots[cand] === 0) {
-            next = cand;
-            break;
-          }
-        }
-        p.targetSlot = next !== -1 ? next : (sIdx + 1) % CONFIG.CODE_LENGTH;
-        syncRowDOM(pIdx, p.activeRow, sIdx);
-        syncDockDOM(pIdx);
+        for (let k = 1; k <= State.codeLen; k++) { const cand = (s + k) % State.codeLen; if (row.guess[cand] === null && p.frozen[cand] === 0) { next = cand; break; } }
+        p.targetSlot = next !== -1 ? next : (s + 1) % State.codeLen;
       }
 
-      function handleSlotTap(pIdx, rIdx, sIdx) {
+      function tapSlot(pid, rIdx, sIdx) {
         if (State.mode !== 'playing') return;
-        const p = State.players[pIdx];
-        if (p.lockedOut || rIdx !== p.activeRow) return;
-
-        // If slot is frozen in crystal ice, tap twice to shatter!
-        if (p.frozenSlots[sIdx] > 0) {
-          p.frozenSlots[sIdx]--;
-          Sound.shatter();
-          Sound.vibrate(12);
-          if (p.frozenSlots[sIdx] <= 0) {
-            FX.burstEl(DOM.boards[pIdx][rIdx].slotEls[sIdx], '#7dd3fc', 14);
-          }
-          syncRowDOM(pIdx, rIdx, -1);
-          syncDockDOM(pIdx);
+        const p = State.players[pid]; if (p.locked || rIdx !== p.activeRow) return;
+        if (p.frozen[sIdx] > 0) {
+          p.frozen[sIdx]--; sfx.tone(1650, 340, 0.07, 'square', 0.10);
+          if (p.frozen[sIdx] <= 0) { const c = State.layout.cols[pid], m = getColMetrics(c); const sp = colToScreen(pid, c.w * 0.5, m.rowsY + (State.maxTries - 1 - rIdx + 0.5) * m.rowH); sparkSpec.colour = '#7dd3fc'; sparkSpec.count = 14; sparks.burst(sp, sparkSpec); }
           return;
         }
-
         const row = p.rows[rIdx];
-        if (row.guess[sIdx] !== null) {
-          row.guess[sIdx] = null;
-          p.targetSlot = sIdx;
-          Sound.clear();
-        } else {
-          p.targetSlot = sIdx;
-        }
-        syncRowDOM(pIdx, rIdx, -1);
-        syncDockDOM(pIdx);
+        if (row.guess[sIdx] !== null) { row.guess[sIdx] = null; sfx.tone(190, 90, 0.05, 'sine', 0.1); }
+        p.targetSlot = sIdx;
       }
 
-      function handleFogTap(pIdx, rIdx, pinsBox) {
+      function tapClear(pid) {
         if (State.mode !== 'playing') return;
-        const row = State.players[pIdx].rows[rIdx];
-        if (!row || row.fogTimer <= 0) return;
-        row.fogTaps++;
-        Sound.shatter();
-        Sound.vibrate(10);
-        if (row.fogTaps >= 2) {
-          row.fogTimer = 0;
-          row.fogTaps = 0;
-          FX.burstEl(pinsBox, '#c084fc', 12);
-        }
-        syncRowDOM(pIdx, rIdx, -1);
-      }
-
-      function handleClear(pIdx) {
-        if (State.mode !== 'playing') return;
-        const p = State.players[pIdx];
-        if (p.lockedOut) return;
+        const p = State.players[pid]; if (p.locked) return;
         const row = p.rows[p.activeRow];
-        for (let s = 0; s < CONFIG.CODE_LENGTH; s++) {
-          if (p.frozenSlots[s] === 0) row.guess[s] = null;
-        }
-        p.targetSlot = 0;
-        Sound.clear();
-        syncRowDOM(pIdx, p.activeRow, -1);
-        syncDockDOM(pIdx);
+        for (let s = 0; s < State.codeLen; s++) if (p.frozen[s] === 0) row.guess[s] = null;
+        p.targetSlot = 0; sfx.tone(190, 90, 0.05, 'sine', 0.1);
       }
 
-      function handleCheck(pIdx) {
+      function tapCheck(pid) {
         if (State.mode !== 'playing') return;
-        const p = State.players[pIdx];
-        if (p.lockedOut || p.checkCooldown > 0) return;
-        if (p.frozenSlots.some((f) => f > 0)) {
-          Sound.ice();
-          showToast(pIdx, '❄️ SHATTER ICE FIRST!', '#7dd3fc');
-          return;
-        }
+        const p = State.players[pid]; if (p.locked || p.checkCD > 0) return;
+        if (p.frozen.some((f) => f > 0)) { sfx.tone(1180, 1660, 0.08, 'sine', 0.1); return; }
+        const row = p.rows[p.activeRow]; if (!row || row.guess.some((g) => g === null)) return;
 
-        const row = p.rows[p.activeRow];
-        if (!row || row.guess.some((c) => c === null)) return;
+        const now = loop.time, { blacks, whites, pins } = evaluateGuess(row.guess, p.secret);
+        row.pins = pins; sfx.playPop(Math.max(1, blacks + whites));
 
-        const now = performance.now() / 1000;
-        const { blacks, whites, pins } = evaluateGuess(row.guess, p.secret);
-        row.pins = pins;
+        if (blacks > p.bestB || (blacks === p.bestB && blacks + whites > p.bestTot)) { p.bestB = blacks; p.bestTot = blacks + whites; }
+        p.streak = (blacks + whites >= 1 && now - p.lastAt <= 6.0) ? Math.min(3, p.streak + 1) : 1;
+        p.lastAt = now;
+        const mult = p.streak >= 2 ? 1 + (p.streak - 1) * 0.35 : 1;
+        p.points += Math.round((blacks * 40 + whites * 15) * mult);
+        State.pressure = M.clamp(State.pressure + (pid === 0 ? 1 : -1) * (blacks * 6 + whites * 2.5) * mult, 6, 94);
 
-        // Cascading pin audio chimes
-        pins.forEach((t, idx) => Sound.pinChime(t === 'black', idx));
+        State.lastSub[pid] = now;
+        if (!State.orb.active && settings.get('battleMode') !== 'pure' && Math.abs(State.lastSub[0] - State.lastSub[1]) <= 1.5) spawnOrb();
 
-        if (blacks > p.bestBlacks || (blacks === p.bestBlacks && (blacks + whites) > p.bestTotal)) {
-          p.bestBlacks = blacks;
-          p.bestTotal = blacks + whites;
-        }
+        if (blacks === State.codeLen) { finishRound(pid, `Cracked ${State.codeLen}-peg vault in ${p.activeRow + 1} tries!`); return; }
 
-        // Speed Streak Bonus (within 6 seconds)
-        if (blacks + whites >= 1 && (now - p.lastGuessAt) <= CONFIG.STREAK_WINDOW_SEC) {
-          p.streak = Math.min(3, p.streak + 1);
-        } else {
-          p.streak = 1;
-        }
-        p.lastGuessAt = now;
-        const streakMult = p.streak >= 2 ? (1 + (p.streak - 1) * 0.35) : 1.0;
-
-        p.points += Math.round((blacks * 40 + whites * 15) * streakMult);
-
-        // Push Tug-of-War Pressure Bar
-        const push = (blacks * 6 + whites * 2.5) * streakMult;
-        State.pressure = Math.max(5, Math.min(95, State.pressure + (pIdx === 0 ? push : -push)));
-        updateTugBar();
-
-        // Simultaneous submission within 1.5s triggers Centre Golden Clash Orb!
-        State.lastSubmitTime[pIdx] = now;
-        if (!State.orb.active && State.settings.battleMode !== 'pure' && Math.abs(State.lastSubmitTime[0] - State.lastSubmitTime[1]) <= CONFIG.SIMULTANEOUS_ORB_WINDOW) {
-          spawnClashOrb();
-        }
-
-        // Update submitted row in place
-        syncRowDOM(pIdx, p.activeRow, -1);
-
-        // 4 Black Pins = VAULT BREACH!
-        if (blacks === CONFIG.CODE_LENGTH) {
-          finishRound(pIdx, `Vault breached in ${p.activeRow + 1} tries!`);
-          return;
-        }
-
-        // Fire Real-Time Competitive Sabotage
-        if (State.settings.battleMode !== 'pure') {
-          fireSabotage(pIdx, blacks, whites, streakMult);
-        }
-
-        // Advance ONLY this player's active row independently
-        p.activeRow++;
-        p.targetSlot = 0;
-        p.frozenSlots = [0, 0, 0, 0];
-
-        if (p.activeRow >= State.settings.maxTries) {
-          p.lockedOut = true;
-          const opp = State.players[1 - pIdx];
-          if (opp.lockedOut) {
-            resolveLockoutWinner();
-          } else if (opp.bestBlacks > p.bestBlacks) {
-            finishRound(1 - pIdx, 'Opponent ran out of attempts while behind!');
+        if (settings.get('battleMode') !== 'pure' && (blacks > 0 || whites > 0)) {
+          const vid = 1 - pid, v = State.players[vid], cm = (settings.get('battleMode') === 'chaos' ? 1.35 : 1) * (mult > 1 ? 1.15 : 1);
+          fireBolt(pid, p.col); sfx.playLaser(0, blacks >= 2);
+          const vCol = State.layout.cols[vid], fPt = { x: vCol.x + vCol.w * 0.5, y: State.layout.topY + 95 };
+          if (v.shield > 0) {
+            v.shield--; floats.add(fPt, '🛡️ BLOCKED!', '#38bdf8', vCol.rot180);
           } else {
-            opp.finalCountdown = 12.0;
-            showToast(1 - pIdx, '12s FINAL PRESSURE!', '#ef4444');
-            syncDockDOM(1 - pIdx);
+            const vr = v.rows[v.activeRow];
+            if (blacks === 1 && vr && !v.locked) {
+              if (vr.guess.some((x) => x !== null)) vr.guess.unshift(vr.guess.pop());
+              else vr.guess[0] = (Math.random() * State.numColors) | 0;
+              vr.shiftFlash = 0.45; floats.add(fPt, '⚡ CONVEYOR SHIFT!', p.col, vCol.rot180);
+            } else if (blacks === 2 && vr && !v.locked) {
+              const t0 = vr.guess[0], swapI = Math.min(2, State.codeLen - 1); vr.guess[0] = vr.guess[swapI]; vr.guess[swapI] = t0;
+              v.frozen[(Math.random() * State.codeLen) | 0] = 2; floats.add(fPt, '❄️ FROST & SWAP!', '#7dd3fc', vCol.rot180);
+            } else if (blacks >= 3 && vr && !v.locked) {
+              for (let i = State.codeLen - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0, tmp = vr.guess[i]; vr.guess[i] = vr.guess[j]; vr.guess[j] = tmp; }
+              v.checkCD = 2.5 * cm; v.quakeT = 0.42; loop.shake(6); floats.add(fPt, '💥 CODE QUAKE!', '#ef4444', vCol.rot180);
+            }
+            if (whites >= 3) {
+              v.shuffleT = 5.0 * cm;
+              for (let i = v.palette.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0, tmp = v.palette[i]; v.palette[i] = v.palette[j]; v.palette[j] = tmp; }
+              floats.add({ x: fPt.x, y: fPt.y + 26 }, '🌀 MIRAGE SHUFFLE!', '#c084fc', vCol.rot180);
+            } else if (whites >= 1 && v.activeRow > 0) {
+              v.rows[v.activeRow - 1].fogT = 4.2 * cm; v.rows[v.activeRow - 1].fogTaps = 0;
+            }
           }
-        } else {
-          syncRowDOM(pIdx, p.activeRow, -1);
         }
 
-        syncDockDOM(pIdx);
+        p.activeRow++; p.targetSlot = 0; p.frozen = Array(State.codeLen).fill(0);
+        if (p.activeRow >= State.maxTries) {
+          p.locked = true; const opp = State.players[1 - pid];
+          if (opp.locked) resolveLockout();
+          else if (opp.bestB > p.bestB) finishRound(1 - pid, 'Rival ran out of tries while behind!');
+          else { opp.finalT = 12; banner.show('⏱️ 12s FINAL PRESSURE!', '#ef4444', 1800, !isAI()); }
+        }
+        syncHUD();
       }
 
-      function fireSabotage(attackerIdx, blacks, whites, streakMult) {
-        if (blacks === 0 && whites === 0) return;
-        const victimIdx = 1 - attackerIdx;
-        const victim = State.players[victimIdx];
-        const atkCol = attackerIdx === 0 ? '#00f0ff' : '#ff2e93';
-        const chaosMult = (State.settings.battleMode === 'chaos' ? 1.35 : 1.0) * (streakMult > 1 ? 1.15 : 1.0);
+      function spawnOrb() { State.orb.active = true; sfx.playPickup(4); ringSpec.colour = '#facc15'; ringSpec.startRadius = 10; ringSpec.expandSpeed = 240; rings.spawn(State.orb, ringSpec); }
 
-        if (victim.shield > 0) {
-          victim.shield--;
-          FX.fireBolt(attackerIdx, atkCol);
-          Sound.ice();
-          showToast(victimIdx, '🛡️ AEGIS SHIELD BLOCKED!', '#38bdf8');
-          syncDockDOM(victimIdx);
-          return;
-        }
-
-        FX.fireBolt(attackerIdx, atkCol);
-        Sound.bolt();
-        Sound.vibrate(blacks >= 2 ? [16, 20, 16] : 12);
-
-        const vRow = victim.rows[victim.activeRow];
-        const vNode = DOM.boards[victimIdx][victim.activeRow];
-
-        // BLACK PIN STRIKES
-        if (blacks === 1 && vRow && !victim.lockedOut) {
-          // 1 Black: Conveyor Shift
-          if (vRow.guess.some((c) => c !== null)) {
-            const last = vRow.guess.pop();
-            vRow.guess.unshift(last);
-          } else {
-            vRow.guess[0] = Math.floor(Math.random() * State.settings.numColors);
-          }
-          if (vNode) {
-            vNode.rowEl.classList.remove('flash-shift');
-            void vNode.rowEl.offsetWidth;
-            vNode.rowEl.classList.add('flash-shift');
-          }
-          showToast(victimIdx, '⚡ CONVEYOR SHIFT!', atkCol);
-        } else if (blacks === 2 && vRow && !victim.lockedOut) {
-          // 2 Blacks: Frost & Swap
-          const tmp = vRow.guess[0];
-          vRow.guess[0] = vRow.guess[2];
-          vRow.guess[2] = tmp;
-          const freezeSlot = Math.floor(Math.random() * CONFIG.CODE_LENGTH);
-          victim.frozenSlots[freezeSlot] = 2; // Tap twice to shatter
-          Sound.ice();
-          showToast(victimIdx, '❄️ FROST & SWAP! TAP ICE 2×!', '#7dd3fc');
-        } else if (blacks >= 3 && vRow && !victim.lockedOut) {
-          // 3 Blacks: Code Quake
-          for (let i = CONFIG.CODE_LENGTH - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            const t = vRow.guess[i]; vRow.guess[i] = vRow.guess[j]; vRow.guess[j] = t;
-          }
-          victim.checkCooldown = CONFIG.QUAKE_COOLDOWN_SEC * chaosMult;
-          const colEl = document.getElementById(victimIdx === 0 ? 'col-p1' : 'col-p2');
-          colEl.classList.remove('quake');
-          void colEl.offsetWidth;
-          colEl.classList.add('quake');
-          showToast(victimIdx, '💥 CODE QUAKE! CHECK OVERHEATED!', '#ef4444');
-        }
-
-        // WHITE PIN JINXES
-        if (whites >= 3) {
-          // 3+ Whites: Mirage Shuffle
-          victim.shuffleTimer = CONFIG.MIRAGE_SHUFFLE_SEC * chaosMult;
-          for (let i = victim.paletteOrder.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            const t = victim.paletteOrder[i]; victim.paletteOrder[i] = victim.paletteOrder[j]; victim.paletteOrder[j] = t;
-          }
-          syncPaletteDOM(victimIdx);
-          showToast(victimIdx, '🌀 MIRAGE SHUFFLE!', '#c084fc');
-        } else if (whites >= 1 && victim.activeRow > 0) {
-          // 1–2 Whites: Glitch Fog on latest feedback pins
-          const latestR = victim.activeRow - 1;
-          victim.rows[latestR].fogTimer = CONFIG.GLITCH_FOG_SEC * chaosMult;
-          victim.rows[latestR].fogTaps = 0;
-          Sound.glitch();
-          syncRowDOM(victimIdx, latestR, -1);
-          if (blacks === 0) showToast(victimIdx, '👾 GLITCH FOG! TAP 2×!', '#c084fc');
-        }
-
-        if (!victim.lockedOut) syncRowDOM(victimIdx, victim.activeRow, -1);
-        syncDockDOM(victimIdx);
-      }
-
-      /* ============================================================
-         7. GOLDEN CLASH ORB (PHYSICAL HAND-TOUCHING CENTRE RACE)
-      ============================================================ */
-      function spawnClashOrb() {
-        if (State.mode !== 'playing' || State.orb.active) return;
-        State.orb.active = true;
-        document.getElementById('clash-orb').classList.add('active');
-        Sound.orbSpawn();
-        Sound.vibrate([15, 25, 15]);
-      }
-
-      function claimClashOrb(winnerIdx) {
+      function claimOrb(pid) {
         if (!State.orb.active || State.mode !== 'playing') return;
-        State.orb.active = false;
-        State.orb.timer = CONFIG.ORB_MIN_SEC + Math.random() * (CONFIG.ORB_MAX_SEC - CONFIG.ORB_MIN_SEC);
-
-        const orbEl = document.getElementById('clash-orb');
-        FX.burstEl(orbEl, '#facc15', 24);
-        orbEl.classList.remove('active');
-        Sound.win();
-        Sound.vibrate(25);
-
-        const winner = State.players[winnerIdx];
-        const opp = State.players[1 - winnerIdx];
-        const roll = Math.floor(Math.random() * 4);
-
-        if (roll === 0) {
-          // PEEK LENS
-          const pick = Math.floor(Math.random() * CONFIG.CODE_LENGTH);
-          winner.peekTimers[pick] = 4.5;
-          syncVaultDOM(winnerIdx);
-          showToast(winnerIdx, '🔍 PEEK LENS! 1 PEG REVEALED!', '#facc15');
-        } else if (roll === 1) {
-          // AEGIS SHIELD
-          winner.shield += 1;
-          showToast(winnerIdx, '🛡️ AEGIS SHIELD GAINED!', '#38bdf8');
-        } else if (roll === 2) {
-          // THAW & FREEZE
-          winner.frozenSlots = [0, 0, 0, 0];
-          winner.checkCooldown = 0;
-          if (!opp.lockedOut) {
-            opp.frozenSlots[Math.floor(Math.random() * CONFIG.CODE_LENGTH)] = 2;
-            syncRowDOM(1 - winnerIdx, opp.activeRow, -1);
-          }
-          syncRowDOM(winnerIdx, winner.activeRow, -1);
-          showToast(winnerIdx, '❄️ THAW & FREEZE!', '#7dd3fc');
-          showToast(1 - winnerIdx, '❄️ SLOT FROZEN!', '#7dd3fc');
-        } else {
-          // PRESSURE SURGE
-          winner.points += 100;
-          State.pressure = Math.max(5, Math.min(95, State.pressure + (winnerIdx === 0 ? 18 : -18)));
-          updateTugBar();
-          showToast(winnerIdx, '⚡ PRESSURE SURGE (+100)!', '#facc15');
-        }
-
-        syncDockDOM(0);
-        syncDockDOM(1);
+        State.orb.active = false; State.orb.timer = 12 + Math.random() * 4;
+        sfx.playVictory(); sparkSpec.colour = '#facc15'; sparkSpec.count = 22; sparks.burst(State.orb, sparkSpec);
+        const w = State.players[pid], opp = State.players[1 - pid], roll = (Math.random() * 4) | 0;
+        const cPos = { x: State.layout.cols[pid].x + State.layout.cols[pid].w * 0.5, y: State.layout.topY + 75 };
+        if (roll === 0) { w.peekT[(Math.random() * State.codeLen) | 0] = 4.5; floats.add(cPos, '🔍 PEEK LENS!', '#facc15', State.layout.cols[pid].rot180); }
+        else if (roll === 1) { w.shield++; floats.add(cPos, '🛡️ AEGIS SHIELD!', '#38bdf8', State.layout.cols[pid].rot180); }
+        else if (roll === 2) { w.frozen = Array(State.codeLen).fill(0); w.checkCD = 0; if (!opp.locked) opp.frozen[(Math.random() * State.codeLen) | 0] = 2; floats.add(cPos, '❄️ THAW & FREEZE!', '#7dd3fc', State.layout.cols[pid].rot180); }
+        else { w.points += 100; State.pressure = M.clamp(State.pressure + (pid === 0 ? 18 : -18), 6, 94); floats.add(cPos, '⚡ SURGE +100!', '#facc15', State.layout.cols[pid].rot180); }
+        syncHUD();
       }
 
-      /* ============================================================
-         8. OPTIONAL 1P vs AI RIVAL (REAL-TIME INDEPENDENT OPPONENT)
-      ============================================================ */
+      function resolveLockout() {
+        const [a, b] = State.players;
+        if (a.bestB !== b.bestB) finishRound(a.bestB > b.bestB ? 0 : 1, 'Closest vault deduction!');
+        else if (a.bestTot !== b.bestTot) finishRound(a.bestTot > b.bestTot ? 0 : 1, 'Most matching pins!');
+        else finishRound(State.pressure >= 50 ? 0 : 1, 'Won on Tug-of-War pressure!');
+      }
+
+      function finishRound(winIdx, reason) {
+        State.mode = 'victory'; State.orb.active = false; State.wins[winIdx]++;
+        sfx.playVictory(); sparkSpec.colour = winIdx === 0 ? '#00f0ff' : '#ff2e93'; sparkSpec.count = 36; sparks.burst({ x: view.view.width * 0.5, y: view.view.height * 0.5 }, sparkSpec);
+        const ser = settings.get('series'), need = ser === 0 ? 999 : Math.ceil(ser / 2), over = State.wins[winIdx] >= need;
+        document.getElementById('vic-kicker').textContent = over ? 'SERIES CHAMPION!' : 'VAULT BREACHED!';
+        document.getElementById('vic-title').textContent = `P${winIdx + 1} ${WIN_BANTER[(Math.random() * WIN_BANTER.length) | 0]} 🏆`;
+        document.getElementById('vic-sub').textContent = `${reason} · SERIES P1 ${State.wins[0]} — ${State.wins[1]} P2`;
+        document.getElementById('btn-rematch').textContent = over ? 'NEW SERIES' : 'NEXT ROUND';
+        UI.renderPodium('podium-list', State.players.slice().sort((a, b) => (b.id === winIdx ? 1 : 0) - (a.id === winIdx ? 1 : 0)).map((p) => ({
+          id: p.id, tag: p.id === 1 && isAI() ? 'AI' : `P${p.id + 1}`, colour: p.col,
+          stats: `WINS:${State.wins[p.id]} · ${p.points} PTS · BEST:${p.bestB}B`
+        })));
+        setTimeout(() => { if (State.mode === 'victory') overlays.show('victory'); }, 750);
+        syncHUD();
+      }
+
+      // 5. Real-Time Independent AI Rival & 60 Hz Update Loop
       function stepAI(dt) {
-        if (!State.settings.aiRival || State.mode !== 'playing') return;
-        const ai = State.players[1];
-        if (ai.lockedOut) return;
-
-        State.aiTimer -= dt;
-        if (State.aiTimer > 0) return;
-
-        // If Golden Clash Orb is active, AI reacts after a brief human-like delay
-        if (State.orb.active && Math.random() < 0.32) {
-          claimClashOrb(1);
-          State.aiTimer = 0.7;
-          return;
-        }
-
-        // Shatter any frozen slot first
-        const frozenIdx = ai.frozenSlots.findIndex((f) => f > 0);
-        if (frozenIdx !== -1) {
-          handleSlotTap(1, ai.activeRow, frozenIdx);
-          State.aiTimer = 0.45;
-          return;
-        }
-
-        const row = ai.rows[ai.activeRow];
-        const emptyIdx = row.guess.findIndex((c) => c === null);
-
-        if (emptyIdx !== -1) {
-          // Build a smart next guess plan if empty
-          if (State.aiPlan.length !== CONFIG.CODE_LENGTH) {
-            State.aiPlan = generateSmartAIGuess(ai);
+        if (!isAI() || State.mode !== 'playing') return;
+        const ai = State.players[1]; if (ai.locked) return;
+        if ((State.aiT -= dt) > 0) return;
+        const diff = settings.resolve('difficulty');
+        if (State.orb.active && Math.random() < (diff === 'apex' ? 0.52 : 0.30)) { claimOrb(1); State.aiT = 0.65; return; }
+        const fIdx = ai.frozen.findIndex((f) => f > 0);
+        if (fIdx !== -1) { tapSlot(1, ai.activeRow, fIdx); State.aiT = 0.42; return; }
+        const row = ai.rows[ai.activeRow], emp = row.guess.findIndex((c) => c === null);
+        if (emp !== -1) {
+          if (State.aiPlan.length !== State.codeLen) {
+            let picked = null;
+            for (let tr = 0; tr < (diff === 'rookie' ? 10 : 60); tr++) {
+              const cand = Array.from({ length: State.codeLen }, () => (Math.random() * State.numColors) | 0);
+              let ok = true;
+              for (let r = 0; r < ai.activeRow; r++) {
+                const pr = ai.rows[r], ev = evaluateGuess(cand, pr.guess);
+                const pb = pr.pins.filter((x) => x === 'black').length, pw = pr.pins.filter((x) => x === 'white').length;
+                if (ev.blacks !== pb || ev.whites !== pw) { ok = false; break; }
+              }
+              if (ok) { picked = cand; break; }
+            }
+            State.aiPlan = picked || Array.from({ length: State.codeLen }, () => (Math.random() * State.numColors) | 0);
           }
-          handlePaletteTap(1, State.aiPlan[emptyIdx]);
-          State.aiTimer = 0.48 + Math.random() * 0.45;
-        } else if (ai.checkCooldown <= 0) {
-          State.aiPlan = [];
-          handleCheck(1);
-          State.aiTimer = 1.1 + Math.random() * 0.8;
+          tapPalette(1, State.aiPlan[emp]);
+          State.aiT = diff === 'apex' ? 0.32 : (diff === 'rookie' ? 0.70 : 0.46);
+        } else if (ai.checkCD <= 0) {
+          State.aiPlan = []; tapCheck(1); State.aiT = diff === 'apex' ? 0.85 : 1.25;
         }
       }
 
-      function generateSmartAIGuess(ai) {
-        // Lightweight real-time solver: pick a candidate consistent with recent feedback when possible
-        for (let tries = 0; tries < 40; tries++) {
-          const cand = [];
-          for (let i = 0; i < CONFIG.CODE_LENGTH; i++) {
-            cand.push(Math.floor(Math.random() * State.settings.numColors));
-          }
-          let ok = true;
-          for (let r = 0; r < ai.activeRow; r++) {
-            const past = ai.rows[r];
-            const res = evaluateGuess(cand, past.guess);
-            const pastB = past.pins.filter((p) => p === 'black').length;
-            const pastW = past.pins.filter((p) => p === 'white').length;
-            if (res.blacks !== pastB || res.whites !== pastW) { ok = false; break; }
-          }
-          if (ok) return cand;
+      function update(rawDt) {
+        const dt = rawDt * Number(settings.resolve('speed'));
+        beautify.update(dt); landSys.update(rawDt, view.view);
+
+        for (let i = State.bolts.length - 1; i >= 0; i--) {
+          const b = State.bolts[i]; b.t += dt * 4.2;
+          if (b.t >= 1) { sparkSpec.colour = b.col; sparkSpec.count = 14; sparks.burst({ x: b.tx, y: b.ty }, sparkSpec); M.swapPop(State.bolts, i); }
         }
-        return [
-          Math.floor(Math.random() * State.settings.numColors),
-          Math.floor(Math.random() * State.settings.numColors),
-          Math.floor(Math.random() * State.settings.numColors),
-          Math.floor(Math.random() * State.settings.numColors)
-        ];
-      }
-
-      /* ============================================================
-         9. ROUND LIFECYCLE & MAIN ANIMATION LOOP
-      ============================================================ */
-      function startNewRound() {
-        State.players = [createPlayer(0), createPlayer(1)];
-        State.pressure = 50;
-        State.orb = { active: false, timer: CONFIG.ORB_MIN_SEC + Math.random() * (CONFIG.ORB_MAX_SEC - CONFIG.ORB_MIN_SEC) };
-        State.lastSubmitTime = [0, 0];
-        State.aiTimer = 1.0;
-        State.aiPlan = [];
-        State.mode = 'playing';
-
-        document.getElementById('clash-orb').classList.remove('active');
-        document.getElementById('start-overlay').classList.add('hidden');
-        document.getElementById('result-overlay').classList.add('hidden');
-        document.getElementById('settings-overlay').classList.add('hidden');
-
-        buildRoundDOM();
-        renderScorePips();
-        updateTugBar();
-
-        for (let i = 0; i < 2; i++) {
-          syncVaultDOM(i);
-          syncPaletteDOM(i);
-          for (let r = 0; r < State.settings.maxTries; r++) syncRowDOM(i, r, -1);
-          syncDockDOM(i);
-        }
-      }
-
-      function resolveLockoutWinner() {
-        const [p1, p2] = State.players;
-        if (p1.bestBlacks !== p2.bestBlacks) {
-          finishRound(p1.bestBlacks > p2.bestBlacks ? 0 : 1, 'Won on closest code deduction!');
-        } else if (p1.bestTotal !== p2.bestTotal) {
-          finishRound(p1.bestTotal > p2.bestTotal ? 0 : 1, 'Won on total matching pins!');
-        } else {
-          finishRound(State.pressure >= 50 ? 0 : 1, 'Won on Tug-of-War pressure!');
-        }
-      }
-
-      function finishRound(winnerIdx, reason) {
-        State.mode = 'result';
-        State.wins[winnerIdx]++;
-        document.getElementById('clash-orb').classList.remove('active');
-        syncVaultDOM(0);
-        syncVaultDOM(1);
-        renderScorePips();
-        Sound.win();
-        Sound.vibrate([30, 40, 60]);
-        FX.burst(FX.w / 2, FX.h / 2, winnerIdx === 0 ? '#00f0ff' : '#ff2e93', 44);
-
-        const winWord = CONFIG.WIN_BANTER[Math.floor(Math.random() * CONFIG.WIN_BANTER.length)];
-        const loseWord = CONFIG.LOSE_BANTER[Math.floor(Math.random() * CONFIG.LOSE_BANTER.length)];
-        const targetWins = State.settings.series === 0 ? 999 : Math.ceil(State.settings.series / 2);
-        const matchOver = State.wins[winnerIdx] >= targetWins;
-
-        [0, 1].forEach((idx) => {
-          const isWin = idx === winnerIdx;
-          const k = idx === 0 ? 'p1' : 'p2';
-          document.getElementById(`res-kicker-${k}`).textContent = matchOver
-            ? (isWin ? 'MATCH CHAMPION' : 'MATCH DEFEAT')
-            : (isWin ? 'VAULT BREACHED' : 'OUTPLAYED');
-          document.getElementById(`res-title-${k}`).textContent = isWin ? winWord : loseWord;
-          document.getElementById(`res-sub-${k}`).textContent = isWin ? reason : `Player ${winnerIdx + 1} took the round.`;
-        });
-
-        document.getElementById('res-series-score').textContent = `P1 ${State.wins[0]} — ${State.wins[1]} P2`;
-        document.getElementById('btn-rematch').textContent = matchOver ? 'NEW MATCH' : 'NEXT ROUND';
-
-        setTimeout(() => {
-          if (State.mode === 'result') {
-            document.getElementById('result-overlay').classList.remove('hidden');
-          }
-        }, 650);
-      }
-
-      let lastTs = 0;
-      function loop(ts) {
-        requestAnimationFrame(loop);
-        const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
-        lastTs = ts;
-
-        FX.step(dt);
-        if (State.mode !== 'playing') return;
-
-        // Clash Orb Timer
-        if (State.settings.battleMode !== 'pure' && !State.orb.active) {
-          State.orb.timer -= dt;
-          if (State.orb.timer <= 0) spawnClashOrb();
+        for (const p of State.players) {
+          p.vaultOpen += ((State.mode === 'victory' ? 1 : 0) - p.vaultOpen) * Math.min(1, rawDt * 6);
+          if (p.quakeT > 0) p.quakeT = Math.max(0, p.quakeT - rawDt);
+          for (const r of p.rows) for (let s = 0; s < State.codeLen; s++) if (r.pop[s] > 0) r.pop[s] = Math.max(0, r.pop[s] - rawDt * 5.5);
         }
 
-        // Per-Player Timers
-        for (let i = 0; i < 2; i++) {
-          const p = State.players[i];
-          let dockDirty = false;
-          let vaultDirty = false;
-
-          if (p.checkCooldown > 0) {
-            p.checkCooldown = Math.max(0, p.checkCooldown - dt);
-            dockDirty = true;
+        if (State.mode === 'playing') {
+          if (settings.get('battleMode') !== 'pure' && !State.orb.active && (State.orb.timer -= rawDt) <= 0) spawnOrb();
+          for (const p of State.players) {
+            if (p.checkCD > 0) p.checkCD = Math.max(0, p.checkCD - rawDt);
+            if (p.shuffleT > 0) { p.shuffleT -= rawDt; if (p.shuffleT <= 0) p.palette = Array.from({ length: State.numColors }, (_, i) => i); }
+            for (let s = 0; s < State.codeLen; s++) if (p.peekT[s] > 0) p.peekT[s] = Math.max(0, p.peekT[s] - rawDt);
+            for (const r of p.rows) { if (r.fogT > 0) r.fogT = Math.max(0, r.fogT - rawDt); if (r.shiftFlash > 0) r.shiftFlash = Math.max(0, r.shiftFlash - rawDt); }
+            if (p.finalT > 0) { p.finalT -= rawDt; if (p.finalT <= 0) { resolveLockout(); return; } }
           }
+          stepAI(dt);
+        }
+        sparks.update(dt, 0.08, null); rings.update(dt); floats.update(dt); bus.flush(); syncHUD();
+      }
 
-          if (p.shuffleTimer > 0) {
-            p.shuffleTimer -= dt;
-            if (p.shuffleTimer <= 0) {
-              p.paletteOrder = [];
-              for (let c = 0; c < State.settings.numColors; c++) p.paletteOrder.push(c);
-              syncPaletteDOM(i);
+      // 6. HIGH-CRAFT 3D VAULT DUEL CANVAS RENDERER (ZERO shadowBlur!)
+      function render(alpha, dt, lp) {
+        if (State.lastW !== view.view.width || State.lastH !== view.view.height) computeLayout();
+        const ctx = view.ctx, t = lp.time, pegSet = settings.get('colourblind') ? PEG_SYM : PEG_PLAIN;
+        const L = State.layout;
+        view.applyScreenTransform();
+        beautify.renderBackground(ctx, view.view, t, lp.quality);
+
+        ctx.save(); ctx.translate(lp.shakeOffset.x, lp.shakeOffset.y);
+
+        // 1. Electric Tug-of-War Plasma Conduit down the Centre
+        const knotY = L.topY + L.colH * (1 - State.pressure / 100);
+        ctx.fillStyle = 'rgba(7,11,22,0.88)'; ctx.strokeStyle = 'rgba(148,184,232,0.32)'; ctx.lineWidth = 1.4;
+        rrScratch.set(L.midX - 6, L.topY + 12, 12, L.colH - 24); Viewport.drawRoundRect(ctx, rrScratch, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ff2e93'; ctx.fillRect(L.midX - 4, L.topY + 14, 8, Math.max(0, knotY - (L.topY + 14)));
+        ctx.fillStyle = '#00f0ff'; ctx.fillRect(L.midX - 4, knotY, 8, Math.max(0, (L.botY - 14) - knotY));
+        ptA.set(L.midX, knotY); Vector.drawGlow(ctx, ptA, 22, '#ffffff', 0.65, true);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(L.midX - 9, knotY - 2.5, 18, 5);
+
+        // 2. Twin Area-Scaled Brushed-Titanium Vault Columns
+        for (let pid = 0; pid < 2; pid++) {
+          const c = L.cols[pid], p = State.players[pid], m = getColMetrics(c);
+          ctx.save();
+          ctx.translate(c.x + c.w * 0.5 + (p.quakeT > 0 ? M.fastSin(t * 70) * 5 : 0), c.y + c.h * 0.5);
+          if (c.rot180) ctx.rotate(Math.PI);
+          ctx.translate(-c.w * 0.5, -c.h * 0.5);
+
+          const bg = ctx.createLinearGradient(0, 0, 0, c.h);
+          bg.addColorStop(0, 'rgba(16,24,44,0.92)'); bg.addColorStop(1, 'rgba(7,11,22,0.96)');
+          ctx.fillStyle = bg; ctx.strokeStyle = p.col; ctx.lineWidth = 2.0;
+          rrScratch.set(0, 0, c.w, c.h); Viewport.drawRoundRect(ctx, rrScratch, 14); ctx.fill(); ctx.stroke();
+
+          // A. Sliding Secret Vault Header
+          ctx.fillStyle = 'rgba(4,7,14,0.92)'; ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1.2;
+          rrScratch.set(m.pad, m.pad, c.w - m.pad * 2, m.vaultH); Viewport.drawRoundRect(ctx, rrScratch, 8); ctx.fill(); ctx.stroke();
+          const vStep = Math.min(34, (c.w - 36) / State.codeLen), vStart = c.w * 0.5 - ((State.codeLen - 1) * vStep) * 0.5;
+          for (let s = 0; s < State.codeLen; s++) {
+            const vx = vStart + s * vStep, vy = m.pad + m.vaultH * 0.5, vr = Math.min(11, m.slotR);
+            if (p.vaultOpen > 0.1 || p.peekT[s] > 0) {
+              if (p.peekT[s] > 0) { ptA.set(vx, vy); Vector.drawGlow(ctx, ptA, vr * 2.2, '#facc15', 0.65, true); }
+              ctx.drawImage(pegSet[p.secret[s]], vx - vr, vy - vr, vr * 2, vr * 2);
             }
           }
-
-          for (let s = 0; s < CONFIG.CODE_LENGTH; s++) {
-            if (p.peekTimers[s] > 0) {
-              p.peekTimers[s] -= dt;
-              if (p.peekTimers[s] <= 0) { p.peekTimers[s] = 0; vaultDirty = true; }
+          if (p.vaultOpen < 0.96) {
+            ctx.save(); ctx.beginPath(); rrScratch.set(m.pad, m.pad, c.w - m.pad * 2, m.vaultH); Viewport.drawRoundRect(ctx, rrScratch, 8); ctx.clip();
+            const sx = m.pad + (c.w - m.pad * 2) * p.vaultOpen;
+            ctx.fillStyle = 'rgba(20,30,52,0.95)'; ctx.fillRect(sx, m.pad, c.w - m.pad * 2, m.vaultH);
+            ctx.fillStyle = p.col; ctx.fillRect(sx, m.pad, 3, m.vaultH);
+            ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 9.5px ui-monospace, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(p.finalT > 0 ? `FINAL ${Math.ceil(p.finalT)}s` : `${State.codeLen}-PEG VAULT`, sx + (c.w - m.pad * 2) * 0.5, m.pad + m.vaultH * 0.5);
+            for (let s = 0; s < State.codeLen; s++) if (p.peekT[s] > 0) {
+              const vx = vStart + s * vStep, vy = m.pad + m.vaultH * 0.5, vr = Math.min(11, m.slotR);
+              ctx.drawImage(pegSet[p.secret[s]], vx - vr, vy - vr, vr * 2, vr * 2);
             }
+            ctx.restore();
           }
 
-          for (let r = 0; r < p.rows.length; r++) {
-            if (p.rows[r].fogTimer > 0) {
-              p.rows[r].fogTimer -= dt;
-              if (p.rows[r].fogTimer <= 0) {
-                p.rows[r].fogTimer = 0;
-                syncRowDOM(i, r, -1);
+          // B. Guess Rows Stack
+          const sStep = m.slotAreaW / State.codeLen;
+          for (let r = 0; r < State.maxTries; r++) {
+            const row = p.rows[r], ry = m.rowsY + (State.maxTries - 1 - r) * m.rowH, cy = ry + m.rowH * 0.5;
+            const isAct = State.mode === 'playing' && !p.locked && r === p.activeRow;
+            ctx.fillStyle = row.shiftFlash > 0 ? 'rgba(250,204,21,0.34)' : (isAct ? (pid === 0 ? 'rgba(0,240,255,0.13)' : 'rgba(255,46,147,0.13)') : (r < p.activeRow ? 'rgba(255,255,255,0.035)' : 'rgba(255,255,255,0.015)'));
+            rrScratch.set(m.pad, ry + 1, c.w - m.pad * 2, m.rowH - 2); Viewport.drawRoundRect(ctx, rrScratch, 6); ctx.fill();
+            if (isAct) { ctx.strokeStyle = p.col; ctx.lineWidth = 1.6; ctx.stroke(); }
+
+            ctx.fillStyle = isAct ? p.col : '#64748b'; ctx.font = 'bold 8.5px ui-monospace, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(String(r + 1), m.pad + 10, cy);
+
+            for (let s = 0; s < State.codeLen; s++) {
+              const sx = m.pad + 22 + (s + 0.5) * sStep;
+              ctx.fillStyle = '#060a14'; ctx.beginPath(); ctx.arc(sx, cy, m.slotR, 0, TWO_PI); ctx.fill();
+              ctx.strokeStyle = (isAct && s === p.targetSlot) ? p.col : 'rgba(148,184,232,0.22)';
+              ctx.lineWidth = (isAct && s === p.targetSlot) ? 2.2 : 1.0; ctx.stroke();
+              if (row.guess[s] !== null) {
+                const sc = 1 + Math.sin(row.pop[s] * Math.PI) * 0.22;
+                const dr = m.slotR * 0.94 * sc;
+                ctx.drawImage(pegSet[row.guess[s]], sx - dr, cy - dr, dr * 2, dr * 2);
+              }
+              if (isAct && p.frozen[s] > 0) {
+                ctx.fillStyle = 'rgba(56,189,248,0.62)'; ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 1.8;
+                ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = (TWO_PI * k) / 6; if (k === 0) ctx.moveTo(sx + Math.cos(a) * (m.slotR + 2), cy + Math.sin(a) * (m.slotR + 2)); else ctx.lineTo(sx + Math.cos(a) * (m.slotR + 2), cy + Math.sin(a) * (m.slotR + 2)); } ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#fff'; ctx.font = 'bold 9px monospace'; ctx.fillText(String(p.frozen[s]), sx, cy + 0.5);
+              }
+            }
+
+            // Feedback Pin Pod (adapts cleanly for 3 to 7 pegs!)
+            const px = c.w - m.pad - m.pinW - 2, pw = m.pinW, ph = Math.min(24, m.rowH - 4), py = cy - ph * 0.5;
+            ctx.fillStyle = '#050812'; ctx.strokeStyle = row.fogT > 0 ? '#c084fc' : 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1.2;
+            rrScratch.set(px, py, pw, ph); Viewport.drawRoundRect(ctx, rrScratch, 5); ctx.fill(); ctx.stroke();
+            if (row.fogT > 0) {
+              ctx.fillStyle = Math.floor(t * 14) % 2 === 0 ? 'rgba(192,132,252,0.80)' : 'rgba(126,34,206,0.80)';
+              ctx.fillRect(px + 1, py + 1, pw - 2, ph - 2);
+              ctx.fillStyle = '#fff'; ctx.font = 'bold 10px monospace'; ctx.fillText('?', px + pw * 0.5, cy + 0.5);
+            } else {
+              const pCols = Math.ceil(State.codeLen / 2);
+              for (let k = 0; k < State.codeLen; k++) {
+                const kx = px + (pw / (pCols + 1)) * ((k % pCols) + 1);
+                const ky = py + (ph / 3) * (Math.floor(k / pCols) + 1);
+                const pk = row.pins[k];
+                ctx.fillStyle = pk === 'black' ? '#090d16' : (pk === 'white' ? '#ffffff' : 'rgba(255,255,255,0.10)');
+                ctx.beginPath(); ctx.arc(kx, ky, State.codeLen >= 6 ? 2.4 : 2.9, 0, TWO_PI); ctx.fill();
+                if (pk === 'black') { ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.2; ctx.stroke(); }
               }
             }
           }
 
-          if (p.finalCountdown > 0) {
-            p.finalCountdown -= dt;
-            dockDirty = true;
-            if (p.finalCountdown <= 0) {
-              p.finalCountdown = 0;
-              resolveLockoutWinner();
+          // C. Interactive Control Dock (5–10 3D Palette Balls + CLR & CHECK Buttons!)
+          ctx.fillStyle = 'rgba(5,9,18,0.88)'; ctx.strokeStyle = 'rgba(148,184,232,0.22)'; ctx.lineWidth = 1.2;
+          rrScratch.set(m.pad, m.dockY, c.w - m.pad * 2, m.dockH); Viewport.drawRoundRect(ctx, rrScratch, 10); ctx.fill(); ctx.stroke();
+          const pStep = (c.w - m.pad * 2 - 12) / State.numColors, pRad = Math.min(14.5, pStep * 0.44), py = m.dockY + 21;
+          for (let i = 0; i < State.numColors; i++) {
+            const cx = m.pad + 6 + (i + 0.5) * pStep;
+            ctx.drawImage(pegSet[p.palette[i]], cx - pRad, py - pRad, pRad * 2, pRad * 2);
+          }
+
+          const btnY = m.dockY + 42, btnH = 29, clrW = Math.min(62, c.w * 0.28), chkW = c.w - m.pad * 2 - clrW - 18;
+          ctx.fillStyle = '#162036'; ctx.strokeStyle = 'rgba(148,184,232,0.34)'; ctx.lineWidth = 1.2;
+          rrScratch.set(m.pad + 6, btnY, clrW, btnH); Viewport.drawRoundRect(ctx, rrScratch, 8); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 10px ui-monospace, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('CLR', m.pad + 6 + clrW * 0.5, btnY + btnH * 0.5);
+
+          const curRow = p.rows[p.activeRow], ready = State.mode === 'playing' && !p.locked && p.checkCD <= 0 && curRow && !p.frozen.some((f) => f > 0) && curRow.guess.every((g) => g !== null);
+          ctx.fillStyle = p.checkCD > 0 ? 'rgba(239,68,68,0.35)' : (ready ? p.col : 'rgba(30,41,59,0.72)');
+          ctx.strokeStyle = p.checkCD > 0 ? '#ef4444' : (ready ? '#ffffff' : 'rgba(255,255,255,0.14)'); ctx.lineWidth = 1.4;
+          rrScratch.set(m.pad + 12 + clrW, btnY, chkW, btnH); Viewport.drawRoundRect(ctx, rrScratch, 8); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = ready ? '#04101a' : (p.checkCD > 0 ? '#fecaca' : '#64748b');
+          ctx.fillText(p.checkCD > 0 ? `OVERHEAT ${p.checkCD.toFixed(1)}s` : 'CHECK CODE', m.pad + 12 + clrW + chkW * 0.5, btnY + btnH * 0.5);
+
+          ctx.restore();
+        }
+
+        // 3. Cross-Vault Plasma Sabotage Bolts & Centre Golden Clash Orb
+        for (const b of State.bolts) {
+          const px = b.sx + (b.tx - b.sx) * Math.min(1, b.t), py = b.sy + (b.ty - b.sy) * Math.min(1, b.t);
+          const qx = b.sx + (b.tx - b.sx) * Math.max(0, b.t - 0.35), qy = b.sy + (b.ty - b.sy) * Math.max(0, b.t - 0.35);
+          ctx.save(); ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = b.col; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(px, py); ctx.stroke();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.4; ctx.stroke(); ctx.restore();
+        }
+        if (State.orb.active) {
+          const o = State.orb, sc = 1 + M.fastSin(t * 10) * 0.08;
+          Vector.drawGlow(ctx, o, o.r * 2.2, '#facc15', 0.65, true);
+          ctx.save(); ctx.translate(o.x, o.y); ctx.scale(sc, sc);
+          ctx.fillStyle = '#090e1c'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(0, 0, o.r, 0, TWO_PI); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,46,147,0.45)'; ctx.beginPath(); ctx.arc(0, 0, o.r - 2, Math.PI, TWO_PI); ctx.fill();
+          ctx.fillStyle = 'rgba(0,240,255,0.45)'; ctx.beginPath(); ctx.arc(0, 0, o.r - 2, 0, Math.PI); ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 9.5px ui-monospace, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('⚡P1', 0, o.r * 0.42);
+          ctx.save(); ctx.rotate(Math.PI); ctx.fillText('⚡P2', 0, o.r * 0.42); ctx.restore();
+          ctx.restore();
+        }
+
+        sparks.render(ctx); rings.render(ctx, 1); floats.render(ctx, 11);
+        ctx.restore();
+        landSys.renderWeather(ctx, view.view, null, view);
+        beautify.renderForeground(ctx, view.view, 'contain');
+      }
+
+      // 7. HUD Sync, Multi-Touch Canvas Hit-Testing, Keyboard & Standard Settings
+      function syncHUD() {
+        hud.setText('hud-spec', `${State.codeLen}-PEG · ${State.numColors} COL · ${State.maxTries}T`);
+        hud.setText('hud-series', `P1 ${State.wins[0]} — ${State.wins[1]} ${isAI() ? 'AI' : 'P2'}`);
+        hud.setText('tag-1', isAI() ? 'AI' : 'P2');
+        for (let i = 0; i < 2; i++) {
+          const p = State.players[i]; if (!p) continue;
+          hud.setText(`w-${i}`, `W:${State.wins[i]}`); hud.setText(`pts-${i}`, `${p.points} PTS`);
+          hud.setClass(`sh-${i}`, 'off', p.shield <= 0); if (p.shield > 0) hud.setText(`sh-${i}`, `🛡️${p.shield}`);
+          hud.setClass(`st-${i}`, 'off', p.streak < 2); if (p.streak >= 2) hud.setText(`st-${i}`, `🔥×${p.streak}`);
+        }
+      }
+
+      view.canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); sfx.unlock();
+        if (State.mode !== 'playing') return;
+        const rect = view.canvas.getBoundingClientRect(), sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+
+        if (State.orb.active && Math.hypot(sx - State.orb.x, sy - State.orb.y) <= State.orb.r + 12) {
+          claimOrb(isAI() ? 0 : (sy < State.orb.y ? 1 : 0)); return;
+        }
+
+        for (let pid = 0; pid < 2; pid++) {
+          if (pid === 1 && isAI()) continue;
+          const loc = toColLocal(pid, sx, sy); if (!loc) continue;
+          const c = State.layout.cols[pid], m = getColMetrics(c), p = State.players[pid];
+
+          if (loc.y >= m.dockY && loc.y <= m.dockY + 40) {
+            const pStep = (c.w - m.pad * 2 - 12) / State.numColors;
+            const idx = Math.floor((loc.x - (m.pad + 6)) / pStep);
+            if (idx >= 0 && idx < State.numColors) tapPalette(pid, p.palette[idx]);
+            return;
+          }
+          if (loc.y >= m.dockY + 40 && loc.y <= m.dockY + m.dockH) {
+            const clrW = Math.min(62, c.w * 0.28);
+            if (loc.x < m.pad + 6 + clrW + 4) tapClear(pid); else tapCheck(pid);
+            return;
+          }
+          if (loc.y >= m.rowsY && loc.y <= m.rowsY + m.rowsH) {
+            const r = State.maxTries - 1 - Math.floor((loc.y - m.rowsY) / m.rowH);
+            if (r < 0 || r >= State.maxTries) return;
+            if (loc.x >= c.w - m.pad - m.pinW - 6) {
+              const row = p.rows[r];
+              if (row && row.fogT > 0) { if (++row.fogTaps >= 2) { row.fogT = 0; row.fogTaps = 0; sfx.playPop(4); } else sfx.tone(1500, 400, 0.06, 'square', 0.08); }
               return;
             }
+            const sStep = m.slotAreaW / State.codeLen;
+            const sIdx = Math.floor((loc.x - (m.pad + 22)) / sStep);
+            if (sIdx >= 0 && sIdx < State.codeLen) tapSlot(pid, r, sIdx);
+            return;
           }
-
-          if (dockDirty) syncDockDOM(i);
-          if (vaultDirty) syncVaultDOM(i);
         }
+      });
 
-        stepAI(dt);
-      }
+      const P2_KEYS = ['KeyQ','KeyW','KeyE','KeyR','KeyT','KeyY','KeyU','KeyI','KeyO','KeyP'];
+      window.addEventListener('keydown', (e) => {
+        if (State.mode !== 'playing') return;
+        const n = e.key === '0' ? 10 : parseInt(e.key, 10);
+        if (n >= 1 && n <= State.numColors) tapPalette(0, State.players[0].palette[n - 1]);
+        else if (e.code === 'Backspace') { e.preventDefault(); tapClear(0); }
+        else if (e.code === 'Enter') { e.preventDefault(); tapCheck(0); }
+        else if (!isAI()) {
+          const i2 = P2_KEYS.indexOf(e.code);
+          if (i2 !== -1 && i2 < State.numColors) tapPalette(1, State.players[1].palette[i2]);
+          else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') tapClear(1);
+          else if (e.code === 'Space') { e.preventDefault(); tapCheck(1); }
+        }
+      });
 
-      /* ============================================================
-         10. UI EVENT BINDINGS (100% RESPONSIVE MOUSE + MULTI-TOUCH)
-      ============================================================ */
-      function bindUI() {
-        // Instant single-click / single-tap START DUEL button
-        document.getElementById('btn-start-duel').addEventListener('click', () => {
-          Sound.ensure();
-          Sound.peg(true);
-          startNewRound();
-        });
+      const loop = Loop.create({ fixedHz: 60, onUpdate: update, onRender: render, onFlushHUD: () => hud.flush() });
+      beautify.attach({ bus, audio: sfx, loop, sparks, rings, floats, viewport: view, eventTypes: Events.Types });
 
-        // Start screen mode toggle (2P Face-to-Face vs 1P vs AI Rival)
-        document.querySelectorAll('#start-mode-group button').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            State.settings.aiRival = btn.dataset.ai === 'true';
-            document.querySelectorAll('#start-mode-group button').forEach((b) => {
-              b.classList.toggle('active', b === btn);
-            });
-            document.getElementById('flair-p2').textContent = State.settings.aiRival ? 'AI RIVAL READY' : 'P2 READY';
-          });
-        });
-
-        // Optional visual flair ready toggles
-        ['flair-p1', 'flair-p2'].forEach((id) => {
-          document.getElementById(id).addEventListener('click', (e) => {
-            e.currentTarget.classList.toggle('on');
-          });
-        });
-
-        // Dock action buttons (pointerdown for zero-latency simultaneous multi-touch)
-        document.getElementById('clear-p1').addEventListener('pointerdown', () => { Sound.ensure(); handleClear(0); });
-        document.getElementById('clear-p2').addEventListener('pointerdown', () => {
-          if (State.settings.aiRival) return;
-          Sound.ensure(); handleClear(1);
-        });
-        document.getElementById('check-p1').addEventListener('pointerdown', () => { Sound.ensure(); handleCheck(0); });
-        document.getElementById('check-p2').addEventListener('pointerdown', () => {
-          if (State.settings.aiRival) return;
-          Sound.ensure(); handleCheck(1);
-        });
-
-        // Golden Clash Orb halves
-        document.getElementById('orb-p1').addEventListener('pointerdown', () => { Sound.ensure(); claimClashOrb(0); });
-        document.getElementById('orb-p2').addEventListener('pointerdown', () => {
-          if (State.settings.aiRival) return;
-          Sound.ensure(); claimClashOrb(1);
-        });
-
-        // Result overlay & Quick Restart
-        document.getElementById('btn-rematch').addEventListener('click', () => {
-          Sound.ensure();
-          const targetWins = State.settings.series === 0 ? 999 : Math.ceil(State.settings.series / 2);
-          if (State.wins[0] >= targetWins || State.wins[1] >= targetWins) State.wins = [0, 0];
-          startNewRound();
-        });
-
-        document.getElementById('btn-restart-quick').addEventListener('click', () => {
-          Sound.ensure();
-          startNewRound();
-        });
-
-        // Settings Modal
-        const draft = {};
-        const syncSetUI = () => {
-          document.querySelectorAll('#seg-ai button').forEach((b) => b.classList.toggle('active', (b.dataset.v === 'true') === draft.aiRival));
-          document.querySelectorAll('#seg-colors button').forEach((b) => b.classList.toggle('active', Number(b.dataset.v) === draft.numColors));
-          document.querySelectorAll('#seg-tries button').forEach((b) => b.classList.toggle('active', Number(b.dataset.v) === draft.maxTries));
-          document.querySelectorAll('#seg-mode button').forEach((b) => b.classList.toggle('active', b.dataset.v === draft.battleMode));
-          document.querySelectorAll('#seg-series button').forEach((b) => b.classList.toggle('active', Number(b.dataset.v) === draft.series));
-          document.getElementById('sw-dups').classList.toggle('on', draft.allowDuplicates);
-          document.getElementById('sw-cb').classList.toggle('on', draft.colourblind);
-          document.getElementById('sw-sound').classList.toggle('on', draft.sound);
-          document.getElementById('sw-haptics').classList.toggle('on', draft.haptics);
-        };
-
-        document.getElementById('btn-settings').addEventListener('click', () => {
-          Object.assign(draft, State.settings);
-          syncSetUI();
-          document.getElementById('settings-overlay').classList.remove('hidden');
-        });
-
-        document.getElementById('btn-close-set').addEventListener('click', () => {
-          document.getElementById('settings-overlay').classList.add('hidden');
-        });
-
-        document.querySelectorAll('#seg-ai button').forEach((b) => b.addEventListener('click', () => { draft.aiRival = b.dataset.v === 'true'; syncSetUI(); }));
-        document.querySelectorAll('#seg-colors button').forEach((b) => b.addEventListener('click', () => { draft.numColors = Number(b.dataset.v); syncSetUI(); }));
-        document.querySelectorAll('#seg-tries button').forEach((b) => b.addEventListener('click', () => { draft.maxTries = Number(b.dataset.v); syncSetUI(); }));
-        document.querySelectorAll('#seg-mode button').forEach((b) => b.addEventListener('click', () => { draft.battleMode = b.dataset.v; syncSetUI(); }));
-        document.querySelectorAll('#seg-series button').forEach((b) => b.addEventListener('click', () => { draft.series = Number(b.dataset.v); syncSetUI(); }));
-        document.getElementById('sw-dups').addEventListener('click', () => { draft.allowDuplicates = !draft.allowDuplicates; syncSetUI(); });
-        document.getElementById('sw-cb').addEventListener('click', () => { draft.colourblind = !draft.colourblind; syncSetUI(); });
-        document.getElementById('sw-sound').addEventListener('click', () => { draft.sound = !draft.sound; syncSetUI(); });
-        document.getElementById('sw-haptics').addEventListener('click', () => { draft.haptics = !draft.haptics; syncSetUI(); });
-
-        document.getElementById('btn-apply-set').addEventListener('click', () => {
-          Sound.ensure();
-          Object.assign(State.settings, draft);
-          State.wins = [0, 0];
-          startNewRound();
-        });
-
-        // Desktop Keyboard Controls
-        const p2Keys = ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI'];
-        window.addEventListener('keydown', (e) => {
-          if (!document.getElementById('settings-overlay').classList.contains('hidden')) return;
-          if (State.mode !== 'playing') return;
-
-          const n = parseInt(e.key, 10);
-          if (n >= 1 && n <= State.settings.numColors) {
-            handlePaletteTap(0, State.players[0].paletteOrder[n - 1]);
-          } else if (e.code === 'Backspace') {
-            e.preventDefault(); handleClear(0);
-          } else if (e.code === 'Enter') {
-            e.preventDefault(); handleCheck(0);
-          } else if (!State.settings.aiRival) {
-            const p2Idx = p2Keys.indexOf(e.code);
-            if (p2Idx !== -1 && p2Idx < State.settings.numColors) {
-              handlePaletteTap(1, State.players[1].paletteOrder[p2Idx]);
-            } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
-              handleClear(1);
-            } else if (e.code === 'Space') {
-              e.preventDefault(); handleCheck(1);
-            }
+      Settings.bindStandard(settings, {
+        loop, audio: sfx, beautify, lands: landSys, view, banner,
+        onWorldChange: (nextArena, nextLand) => {
+          landSys.setWeatherMode(weatherForLand(nextLand));
+          const sp = resolveSpec();
+          const changed = sp.codeLen !== State.codeLen || sp.numColors !== State.numColors || sp.maxTries !== State.maxTries;
+          if (State.mode === 'menu' || changed) {
+            const wasPaused = State.mode === 'paused';
+            initRound(State.mode === 'menu');
+            if (wasPaused) { State.mode = 'paused'; overlays.show('pause'); }
           }
-        });
-      }
-
-      window.onload = function () {
-        FX.init();
-        bindUI();
-        State.players = [createPlayer(0), createPlayer(1)];
-        buildRoundDOM();
-        renderScorePips();
-        updateTugBar();
-        for (let i = 0; i < 2; i++) {
-          syncVaultDOM(i);
-          syncPaletteDOM(i);
-          for (let r = 0; r < State.settings.maxTries; r++) syncRowDOM(i, r, -1);
-          syncDockDOM(i);
         }
-        lastTs = performance.now();
-        requestAnimationFrame(loop);
-      };
-    })();
+      });
+      settings.subscribe('players', () => initRound(State.mode === 'menu'));
+      settings.subscribe('allowDups', () => { if (State.mode === 'menu') initRound(true); });
+
+      document.getElementById('btn-start').addEventListener('click', () => { sfx.unlock(); State.wins = [0, 0]; initRound(false); });
+      document.getElementById('btn-newround').addEventListener('click', () => { sfx.unlock(); initRound(false); });
+      document.getElementById('btn-rematch').addEventListener('click', () => { sfx.unlock(); const ser = settings.get('series'), need = ser === 0 ? 999 : Math.ceil(ser / 2); if (State.wins[0] >= need || State.wins[1] >= need) State.wins = [0, 0]; initRound(false); });
+      document.getElementById('btn-vic-menu').addEventListener('click', () => initRound(true));
+      document.getElementById('btn-restart').addEventListener('click', () => { loop.resume(); initRound(false); });
+      document.getElementById('btn-pause-menu').addEventListener('click', () => { loop.resume(); initRound(true); });
+      document.getElementById('btn-pause').addEventListener('click', () => { if (State.mode !== 'playing') return; State.prevMode = State.mode; State.mode = 'paused'; loop.pause(); overlays.show('pause'); });
+      document.getElementById('btn-resume').addEventListener('click', () => { overlays.hideAll(); State.mode = 'playing'; loop.resume(); });
+
+      let prevOv = null;
+      const openLeg = () => { prevOv = overlays.getActive(); if (State.mode === 'playing') { State.mode = 'paused'; loop.pause(); } overlays.show('legend'); };
+      document.getElementById('btn-start-legend').addEventListener('click', openLeg);
+      document.getElementById('btn-legend').addEventListener('click', openLeg);
+      document.getElementById('btn-legend-ok').addEventListener('click', () => { if (prevOv) overlays.show(prevOv); else { overlays.hideAll(); State.mode = 'playing'; loop.resume(); } });
+
+      initRound(true);
+      loop.start();
+    }
+    if (window.MDCCoreReady) bootBamboozle();
+    else window.addEventListener('mdc-core-ready', bootBamboozle, { once: true });
   </script>
 </body>
 </html>

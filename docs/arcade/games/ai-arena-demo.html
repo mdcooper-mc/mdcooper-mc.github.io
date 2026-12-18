@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>MDC CORE // AI TACTICS &amp; FLOCKING ARENA</title>
+  <script>
+    window.MDC_CORE_BOOT = {
+      modules: ['ns','types','math','spatial','particles','events','loop','viewport','audio','settings','ui','vector','beautify','controls','ai'],
+      css: true,
+      localBase: '../engine/',
+      remoteBase: 'https://mdcooper-mc.github.io/arcade/engine/',
+      version: '2.1.1'
+    };
+  </script>
+  <script src="../engine/mdc-core-loader.js?v=2.1.1"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.1.1';document.head.appendChild(s);})()"></script>
+</head>
+<body>
+  <canvas id="gameCanvas" tabindex="0"></canvas>
+  <div id="crt-overlay" class="mdc-core-crt off"></div>
+
+  <!-- Live AI Telemetry Pill -->
+  <div class="mdc-core-hud-pill" style="left:10px;top:10px;border-color:var(--mdc-core-emerald)">
+    <span class="mdc-core-badge" style="background:var(--mdc-core-emerald)">AI LAB</span>
+    <span id="hud-fps">60 FPS</span>
+    <span id="hud-ai" style="color:var(--mdc-core-gold)">8 BOTS · VETERAN</span>
+    <span id="hud-score" style="color:var(--mdc-core-p1)">P1: 0</span>
+  </div>
+
+  <div class="mdc-core-rim">
+    <button type="button" class="mdc-core-rim-btn" id="btn-pause" title="AI, Land & Controls">☰</button>
+    <button type="button" class="mdc-core-rim-btn" id="btn-mute" title="Toggle Audio">🔊</button>
+    <button type="button" class="mdc-core-rim-btn" id="btn-shake" title="Toggle Screen Shake">〰</button>
+  </div>
+
+  <div id="banner-p2" class="mdc-core-banner"></div>
+  <div id="banner-p1" class="mdc-core-banner"></div>
+
+  <!-- Start Menu -->
+  <div id="start-overlay" class="mdc-core-overlay">
+    <div class="mdc-core-card">
+      <div class="mdc-core-card-head">
+        <div class="mdc-core-kicker">REYNOLDS STEERING · LEAD-AIM · FSM · UP TO 12 BOTS</div>
+        <div class="mdc-core-title">MDC CORE // AI ARENA</div>
+        <div class="mdc-core-sub">Pick a Setup Preset or customise up to 12 autonomous AI bots (Hunters, Flockers, Skirmishers &amp; Scavengers) with live state badges across 10 animated lands.</div>
+      </div>
+      <div id="start-settings" class="mdc-core-settings-scroll"></div>
+      <div class="mdc-core-card-actions">
+        <button type="button" id="btn-play" class="mdc-core-btn-primary">LAUNCH AI ARENA</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause / Live AI & Land Tuning Menu -->
+  <div id="pause-overlay" class="mdc-core-overlay hidden">
+    <div class="mdc-core-card">
+      <div class="mdc-core-card-head">
+        <div class="mdc-core-kicker">LIVE SETUP PRESETS, CONTROLS &amp; CUSTOMISATIONS</div>
+        <div class="mdc-core-title">PAUSED</div>
+      </div>
+      <div id="pause-settings" class="mdc-core-settings-scroll"></div>
+      <div class="mdc-core-card-actions">
+        <button type="button" id="btn-resume" class="mdc-core-btn-primary">RESUME</button>
+        <button type="button" id="btn-menu" class="mdc-core-btn-sec">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function bootAIArena() {
+      'use strict';
+      const { PLAYERS, Types, Math: M, Spatial, Particles, Events, Loop, Viewport, Audio, Settings, UI, Vector, Beautify, Controls, AI } = window.MDCCore;
+
+      const view = Viewport.create('#gameCanvas', {
+        worldScale: 1.0,
+        view: new Types.Dimensions(),
+        world: new Types.Dimensions(),
+        offset: new Types.Point()
+      });
+
+      const rng      = M.mulberry32(0xA1B07C0D);
+      const grid     = Spatial.createGrid(view.world, 96, 64);
+      const sparks   = Particles.createSparks(1024);
+      const rings    = Particles.createRings(64);
+      const floats   = Particles.createFloats(28);
+      const bolts    = Vector.createBolts(240);
+      const bus      = Events.create(256, 32, new Types.GameEvent());
+      const sfx      = Audio.create();
+      const hud      = UI.createDirtyHUD();
+      const banner   = UI.createDualBanner('banner-p1', 'banner-p2');
+      const overlays = UI.createOverlays({ start: 'start-overlay', pause: 'pause-overlay' }, view.canvas);
+
+      const settings = Settings.create({
+        storageKey: 'ai_arena_v19',
+        presets: true,
+        defaultPreset: 'titan',
+        schema: [
+          // Controls & Players (always visible outside Customisations)
+          Settings.Presets.players({ min: 0, max: 4, default: 1 }),
+          Settings.Presets.controls({
+            options: [['auto', 'AUTO'], ['arcade-deck', 'STICK'], ['finger-tow', 'TOW'], ['twin-stick', 'TWIN']],
+            autoValue: 'arcade-deck'
+          }),
+          Settings.Presets.touchUI({ default: 'auto' }),
+          Settings.Presets.spacing({ default: 'auto' }),
+          Settings.Presets.pointerMode({ default: 'auto' }),
+          Settings.Presets.fatFingers({ default: false }),
+          Settings.Presets.keybinds(),
+          // Customisations (collapsed by default, logically grouped, AUTO defaults)
+          Settings.Presets.bots({ default: 'auto' }),
+          Settings.Presets.difficulty({ default: 'auto' }),
+          Settings.Presets.speed({ default: 'auto' }),
+          { key: 'aiDebug', type: 'tog', label: 'AI THINKING OVERLAY', default: true, section: 'custom', group: 'Match & AI', scopes: ['start', 'pause'] },
+          Settings.Presets.arenaSize({ default: 'auto' }),
+          Settings.Presets.edgeWrap({ default: 'auto' }),
+          Settings.Presets.land({ lands: Beautify.LAND_LIST, default: 'auto' }),
+          Settings.Presets.juice({ default: 'auto' }),
+          Settings.Presets.crt({ default: false }),
+          Settings.Presets.audio({ default: true }),
+          Settings.Presets.haptics({ default: true }),
+          Settings.Presets.screenShake({ default: true })
+        ]
+      });
+      settings.mountScope('#start-settings', 'start');
+      settings.mountScope('#pause-settings', 'pause');
+
+      const beautify = Beautify.create({
+        preset: settings.resolve('land'),
+        intensity: settings.resolve('juice'),
+        crt: settings.get('crt'),
+        size: view.view
+      });
+      let arena = Settings.getArenaMetrics(settings.resolve('arenaSize'), 96);
+      const screenScratch = new Types.Point();
+      view.setWorldScale(arena.scale);
+      grid.resize(view.world, arena.gridCellSize);
+      view.onResize((vp) => {
+        beautify.resize(vp.view);
+        grid.resize(vp.world, arena.gridCellSize);
+      });
+
+      /* ======================================================================
+         AI AGENT ROSTER (UP TO 2 HUMANS + 12 AUTONOMOUS AI BOTS = 14 AGENTS)
+         ====================================================================== */
+      const ROLES = [
+        { id: 'HUNTER',     col: '#ff2a55', prefDist: 170, maxSpeed: 235 },
+        { id: 'FLOCKER',    col: '#38bdf8', prefDist: 150, maxSpeed: 220 },
+        { id: 'SKIRMISHER', col: '#c084fc', prefDist: 210, maxSpeed: 255 },
+        { id: 'SCAVENGER',  col: '#34d399', prefDist: 140, maxSpeed: 245 }
+      ];
+
+      const MAX_AGENTS = 16;
+      const BOLT_SPEED = 430;
+
+      // Pre-allocated scratch vectors (zero hot-loop allocations!)
+      const fSeek   = new Types.Vec2();
+      const fSep    = new Types.Vec2();
+      const fEvade  = new Types.Vec2();
+      const fBounds = new Types.Vec2();
+      const fTotal  = new Types.Vec2();
+      const aimPt   = new Types.Point();
+      const boltVel = new Types.Vec2();
+      const scratchEvt = new Types.GameEvent();
+
+      function makeBotFSM(agent) {
+        return AI.createFSM({
+          initial: 'PATROL',
+          minStateTime: 0.45,
+          states: {
+            PATROL: {
+              update(dt, ctx) {
+                if (ctx.incomingThreat) return 'EVADE';
+                if (agent.role.id === 'SCAVENGER' && ctx.nearestOrb) return 'COLLECT';
+                if (ctx.nearestEnemy && ctx.enemyDist < 420) {
+                  return agent.role.id === 'SKIRMISHER' ? 'ORBIT' : 'PURSUE';
+                }
+              }
+            },
+            COLLECT: {
+              update(dt, ctx) {
+                if (ctx.incomingThreat) return 'EVADE';
+                if (!ctx.nearestOrb) return 'PATROL';
+                if (ctx.nearestEnemy && ctx.enemyDist < 180) return 'ORBIT';
+              }
+            },
+            PURSUE: {
+              update(dt, ctx) {
+                if (ctx.incomingThreat) return 'EVADE';
+                if (!ctx.nearestEnemy) return 'PATROL';
+                if (ctx.enemyDist < agent.role.prefDist) return 'ORBIT';
+              }
+            },
+            ORBIT: {
+              update(dt, ctx) {
+                if (ctx.incomingThreat) return 'EVADE';
+                if (!ctx.nearestEnemy || ctx.enemyDist > 360) return 'PATROL';
+                if (agent.hp <= 1 && ctx.enemyDist < 190) return 'EVADE';
+              }
+            },
+            EVADE: {
+              update(dt, ctx) {
+                if (!ctx.incomingThreat && agent.hp > 1) return 'ORBIT';
+                if (!ctx.incomingThreat && ctx.enemyDist > 260) return 'PATROL';
+              }
+            }
+          }
+        });
+      }
+
+      const agents = Array.from({ length: MAX_AGENTS }, (_, id) => {
+        const role = ROLES[id % ROLES.length];
+        const ag = {
+          id,
+          active: false,
+          isHuman: false,
+          team: id % 2, // Team 0 (Cyan/Emerald allies) vs Team 1 (Rose/Crimson rivals)
+          role,
+          colour: role.col,
+          body: new Types.Circle(200, 200, 14),
+          vel: new Types.Vec2(0, 0),
+          steerDebug: new Types.Vec2(0, 0),
+          leadDebug: new Types.Point(0, 0),
+          hasLeadDebug: false,
+          angle: 0,
+          hp: 4,
+          maxHp: 4,
+          score: 0,
+          fireCd: 0,
+          dashCd: 0,
+          hitFlash: 0,
+          orbitDir: (id & 1) ? 1 : -1,
+          wander: { angle: id * 1.1, distance: 70, radius: 34, jitter: 0.35 },
+          ribbon: Vector.createRibbon(18),
+          fsm: null
+        };
+        ag.fsm = makeBotFSM(ag);
+        return ag;
+      });
+
+      const orbs = Array.from({ length: 10 }, () => ({
+        body: new Types.Circle(rng() * view.world.width, rng() * view.world.height, 9)
+      }));
+
+      // Reusable FSM decision context (0 GC)
+      const brainCtx = { nearestEnemy: null, enemyDist: Infinity, nearestOrb: null, incomingThreat: null };
+
+      const controls = Controls.create({
+        viewport: view,
+        players: Math.max(1, settings.get('players')),
+        style: settings.resolve('controlStyle'),
+        touchUI: settings.get('players') > 0 ? settings.resolve('touchUI') : 'off',
+        spacing: settings.resolve('spacing'),
+        pointerMode: settings.resolve('pointerMode'),
+        fatFingers: settings.get('fatFingers'),
+        active: false,
+        deadzoneRadius: 16,
+        getEntityPos: (pIdx) => agents[pIdx].body,
+        buttons: [
+          { bit: 1, label: 'FIRE' },
+          { bit: 2, label: 'DASH' }
+        ]
+      });
+
+      let playing = false;
+
+      function spawnAgentPos(ag) {
+        const w = view.world.width, h = view.world.height;
+        const pad = 70 * arena.entityScale;
+        ag.body.set(pad + rng() * Math.max(80, w - pad * 2), pad + rng() * Math.max(80, h - pad * 2), 14 * arena.entityScale);
+        ag.vel.set(0, 0);
+        ag.hp = ag.maxHp;
+        ag.hitFlash = 0;
+        ag.ribbon.clear();
+      }
+
+      function setupMatch() {
+        const humans = settings.get('players');
+        const bots = settings.resolve('bots');
+        const total = Math.min(MAX_AGENTS, humans + bots);
+        bolts.clear();
+
+        for (let i = 0; i < MAX_AGENTS; i++) {
+          const ag = agents[i];
+          ag.active = i < total;
+          ag.isHuman = i < humans;
+          ag.team = ag.isHuman ? 0 : (humans === 0 ? (i & 1) : (i % 3 === 0 ? 0 : 1));
+          ag.role = ROLES[i % ROLES.length];
+          ag.colour = ag.isHuman ? PLAYERS[i].colour : (ag.team === 0 ? '#34d399' : ag.role.col);
+          ag.score = 0;
+          ag.fireCd = 0.25 + rng() * 0.4;
+          ag.fsm.reset('PATROL');
+          spawnAgentPos(ag);
+        }
+
+        controls.setPlayers(Math.max(1, humans));
+        controls.setTouchUI(humans > 0 ? settings.resolve('touchUI') : 'off');
+        controls.setActive(playing && humans > 0);
+        hud.setText('hud-ai', `${bots} BOTS · ${String(settings.resolve('difficulty')).toUpperCase()}`);
+        hud.setText('hud-score', humans > 0 ? 'P1: 0' : 'SPECTATOR');
+      }
+
+      function fireBolt(ag, aimAng) {
+        const bSpd = BOLT_SPEED * arena.speedScale;
+        boltVel.set(M.fastCos(aimAng) * bSpd, M.fastSin(aimAng) * bSpd);
+        bolts.spawn(ag.body, boltVel, {
+          size: 5.5 * arena.entityScale, life: 1.15 * Math.pow(arena.scale, 0.3), style: ag.isHuman ? 1 : 0, colour: ag.colour,
+          owner: ag.id, team: ag.team
+        });
+        if (ag.isHuman) bus.emit(scratchEvt.set(Events.Types.SHOOT, ag.body, boltVel, 1, ag.id));
+      }
+
+      // Live Settings Wiring
+      sfx.setEnabled(settings.get('audio'));
+      sfx.setHaptics(settings.get('haptics'));
+
+      function applyArenaSize() {
+        arena = Settings.getArenaMetrics(settings.resolve('arenaSize'), 96);
+        view.setWorldScale(arena.scale);
+        for (let i = 0; i < orbs.length; i++) {
+          orbs[i].body.set(rng() * view.world.width, rng() * view.world.height, 9 * arena.entityScale);
+        }
+        setupMatch();
+      }
+      settings.subscribe('arenaSize', () => applyArenaSize());
+      settings.subscribe('setupPreset', (pid) => {
+        if (playing) banner.show(`PRESET: ${pid.toUpperCase()}`, settings.getPreset().accent, 1400, settings.get('players') >= 2);
+      });
+      settings.subscribe('players', () => setupMatch());
+      settings.subscribe('bots', () => setupMatch());
+      settings.subscribe('difficulty', (d) => {
+        hud.setText('hud-ai', `${settings.resolve('bots')} BOTS · ${String(d).toUpperCase()}`);
+      });
+      settings.subscribe('land', (l) => beautify.setPreset(l, view.view));
+      settings.subscribe('juice', (v) => beautify.setIntensity(v));
+      settings.subscribe('controlStyle', (st) => controls.setStyle(st));
+      settings.subscribe('touchUI', (m) => controls.setTouchUI(settings.get('players') > 0 ? m : 'off'));
+      settings.subscribe('spacing', (sp) => controls.setSpacing(sp));
+      controls.mountKeyBinder(settings.getSlots('keybinds'));
+      settings.subscribe('pointerMode', (pm) => controls.setPointerMode(pm));
+      settings.subscribe('fatFingers', (on) => controls.setFatFingers(on));
+      settings.subscribe('crt', (on) => beautify.setCRT(on));
+      settings.subscribe('audio', (on) => {
+        sfx.setEnabled(on);
+        document.getElementById('btn-mute').textContent = on ? '🔊' : '🔇';
+      });
+      settings.subscribe('haptics', (on) => sfx.setHaptics(on));
+
+      const loop = Loop.create({
+        fixedHz: 60,
+        onFps(fps, q, avgMs) {
+          hud.setText('hud-fps', `${fps} FPS (${avgMs.toFixed(1)}ms) · Q${Math.round(q * 100)}%`);
+        },
+        onUpdate: update,
+        onRender: render,
+        onFlushHUD: () => hud.flush()
+      });
+
+      beautify.attach({ bus, audio: sfx, loop, sparks, rings, floats, viewport: view, eventTypes: Events.Types });
+
+      document.getElementById('btn-play').addEventListener('click', () => {
+        playing = true;
+        overlays.hideAll();
+        controls.setActive(settings.get('players') > 0);
+        loop.resume();
+        banner.show(`AI ARENA LIVE · ${beautify.profile.label}`, beautify.profile.accent, 1500, settings.get('players') >= 2);
+      });
+      document.getElementById('btn-pause').addEventListener('click', () => {
+        if (!playing) return;
+        loop.pause();
+        controls.setActive(false);
+        overlays.show('pause');
+      });
+      document.getElementById('btn-resume').addEventListener('click', () => {
+        overlays.hideAll();
+        controls.setActive(settings.get('players') > 0);
+        loop.resume();
+      });
+      document.getElementById('btn-menu').addEventListener('click', () => {
+        playing = false;
+        controls.setActive(false);
+        overlays.show('start');
+        loop.resume();
+      });
+      document.getElementById('btn-mute').addEventListener('click', () => settings.toggle('audio'));
+      const syncShakeBtn = (on) => {
+        loop.setShakeEnabled(on);
+        const sb = document.getElementById('btn-shake');
+        if (sb) { sb.classList.toggle('off', !on); sb.title = on ? 'Screen Shake: ON' : 'Screen Shake: OFF'; }
+      };
+      syncShakeBtn(settings.get('screenShake'));
+      settings.subscribe('screenShake', (on) => {
+        syncShakeBtn(on);
+        if (typeof banner !== 'undefined') banner.show(`SCREEN SHAKE: ${on ? 'ON' : 'OFF'}`, on ? '#00f0ff' : '#94a3b8', 1100, settings.get('players') >= 2);
+      });
+      document.getElementById('btn-shake').addEventListener('click', () => settings.toggle('screenShake'));
+
+      // Pre-hoisted CSRGrid neighbor separation callback (zero closure per frame!)
+      let _sepAgent = null;
+      let sepRadiusSq = 82 * 82;
+      const sepVisitor = (otherId) => {
+        if (otherId === _sepAgent.id) return;
+        const other = agents[otherId];
+        if (!other || !other.active) return;
+        AI.Steering.accumulateSeparation(_sepAgent.body, other.body, sepRadiusSq, fSep);
+      };
+
+      function update(rawDt) {
+        const dt = rawDt * Number(settings.resolve('speed'));
+        const humans = settings.get('players');
+        if (playing && humans > 0) controls.sample();
+        const diff = AI.DIFFICULTIES[settings.resolve('difficulty')] || AI.DIFFICULTIES.veteran;
+        const w = view.world.width, h = view.world.height;
+        const es = arena.entityScale, ss = arena.speedScale;
+        const edgeMode = settings.resolve('edgeWrap');
+        const wrapBounds = edgeMode === 'wrap' ? view.world : null;
+        sepRadiusSq = (82 * es) * (82 * es);
+
+        // 1. Rebuild CSRGrid with all active agents for O(1) flocking separation & hits
+        grid.clear();
+        for (let i = 0; i < MAX_AGENTS; i++) {
+          if (agents[i].active) grid.insert(i, agents[i].body);
+        }
+        grid.build();
+
+        // 2. Step all Humans & Autonomous AI Bots
+        for (let i = 0; i < MAX_AGENTS; i++) {
+          const ag = agents[i];
+          if (!ag.active) continue;
+          if (ag.fireCd > 0) ag.fireCd -= dt;
+          if (ag.dashCd > 0) ag.dashCd -= dt;
+          if (ag.hitFlash > 0) ag.hitFlash = Math.max(0, ag.hitFlash - dt);
+          ag.hasLeadDebug = false;
+
+          if (ag.isHuman && playing) {
+            const inp = controls.get(i);
+            const mx = inp.move.x, my = inp.move.y;
+            if (mx !== 0 || my !== 0) {
+              const ang = Math.atan2(my, mx);
+              ag.angle = M.lerpAngle(ag.angle, ang, Math.min(1, dt * 11));
+              const spd = Math.hypot(mx, my) * 265 * ss;
+              ag.vel.x += (M.fastCos(ag.angle) * spd - ag.vel.x) * Math.min(1, dt * 8);
+              ag.vel.y += (M.fastSin(ag.angle) * spd - ag.vel.y) * Math.min(1, dt * 8);
+            } else {
+              ag.vel.scale(Math.pow(0.06, dt));
+            }
+            const aimAng = (inp.aimActive && (inp.aim.x !== 0 || inp.aim.y !== 0))
+              ? Math.atan2(inp.aim.y, inp.aim.x) : ag.angle;
+            if (inp.aimActive && mx === 0 && my === 0) ag.angle = M.lerpAngle(ag.angle, aimAng, Math.min(1, dt * 14));
+            if ((inp.pressed & 2) && ag.dashCd <= 0) {
+              ag.dashCd = 0.8;
+              ag.vel.x += M.fastCos(ag.angle) * 380 * ss;
+              ag.vel.y += M.fastSin(ag.angle) * 380 * ss;
+              bus.emit(scratchEvt.set(Events.Types.DASH, ag.body, ag.vel, 1, i));
+            }
+            if ((inp.actions & 1) && ag.fireCd <= 0) {
+              ag.fireCd = 0.22;
+              fireBolt(ag, aimAng);
+            }
+          } else {
+            // AUTONOMOUS AI BRAIN: Perceive -> Decide (FSM) -> Steer (Reynolds) -> Lead-Aim Fire
+            let nearEnemy = null, nearEnemyD2 = Infinity;
+            for (let j = 0; j < MAX_AGENTS; j++) {
+              const o = agents[j];
+              if (!o.active || o.id === ag.id || o.team === ag.team) continue;
+              const d2 = M.distSq(ag.body, o.body);
+              if (d2 < nearEnemyD2) { nearEnemyD2 = d2; nearEnemy = o; }
+            }
+
+            let nearOrb = null, nearOrbD2 = Infinity;
+            for (let oIdx = 0; oIdx < orbs.length; oIdx++) {
+              const d2 = M.distSq(ag.body, orbs[oIdx].body);
+              if (d2 < nearOrbD2) { nearOrbD2 = d2; nearOrb = orbs[oIdx]; }
+            }
+
+            // Detect incoming hostile bolts within difficulty dodgeRadius
+            const dRad = diff.dodgeRadius * es;
+            let threatIdx = -1, threatD2 = dRad * dRad;
+            for (let b = 0; b < bolts.count; b++) {
+              if (bolts.team[b] === ag.team) continue;
+              const dx = ag.body.x - bolts.x[b], dy = ag.body.y - bolts.y[b];
+              const d2 = dx * dx + dy * dy;
+              if (d2 < threatD2) {
+                // Only dodge if bolt is actually moving toward us
+                if (dx * bolts.vx[b] + dy * bolts.vy[b] > 0) {
+                  threatD2 = d2;
+                  threatIdx = b;
+                }
+              }
+            }
+
+            brainCtx.nearestEnemy = nearEnemy;
+            brainCtx.enemyDist = Math.sqrt(nearEnemyD2) / es;
+            brainCtx.nearestOrb = nearOrb;
+            brainCtx.incomingThreat = threatIdx !== -1 ? threatIdx : null;
+
+            const stateName = ag.fsm.update(dt, brainCtx);
+            const maxSpd = ag.role.maxSpeed * diff.speedScale * ss;
+
+            // Blend Steering Forces
+            fTotal.set(0, 0);
+            if (stateName === 'EVADE') {
+              if (threatIdx !== -1) {
+                // Perpendicular dodge off the bolt's line of fire
+                const bvx = bolts.vx[threatIdx], bvy = bolts.vy[threatIdx];
+                const bl = Math.hypot(bvx, bvy) || 1;
+                const px = -bvy / bl, py = bvx / bl;
+                const side = ((ag.body.x - bolts.x[threatIdx]) * px + (ag.body.y - bolts.y[threatIdx]) * py) >= 0 ? 1 : -1;
+                fEvade.set(px * side * maxSpd * 1.4 - ag.vel.x, py * side * maxSpd * 1.4 - ag.vel.y);
+                AI.Steering.blendForce(fTotal, fEvade, 2.2);
+              } else if (nearEnemy) {
+                AI.Steering.evade(ag.body, ag.vel, nearEnemy.body, nearEnemy.vel, maxSpd, 280 * es, fEvade);
+                AI.Steering.blendForce(fTotal, fEvade, 1.8);
+              }
+            } else if (stateName === 'COLLECT' && nearOrb) {
+              AI.Steering.arrive(ag.body, ag.vel, nearOrb.body, maxSpd, 50 * es, fSeek);
+              AI.Steering.blendForce(fTotal, fSeek, 1.35);
+            } else if (stateName === 'PURSUE' && nearEnemy) {
+              AI.Steering.pursue(ag.body, ag.vel, nearEnemy.body, nearEnemy.vel, maxSpd, 0.75, fSeek);
+              AI.Steering.blendForce(fTotal, fSeek, 1.25);
+            } else if (stateName === 'ORBIT' && nearEnemy) {
+              AI.Steering.orbit(ag.body, ag.vel, nearEnemy.body, ag.role.prefDist * es, ag.orbitDir, maxSpd, fSeek);
+              AI.Steering.blendForce(fTotal, fSeek, 1.3);
+            } else {
+              AI.Steering.wander(ag.body, ag.vel, ag.wander, maxSpd * 0.85, fSeek, rng);
+              AI.Steering.blendForce(fTotal, fSeek, 1.0);
+            }
+
+            // Flocking Separation via CSRGrid broadphase
+            fSep.set(0, 0);
+            _sepAgent = ag;
+            grid.query(ag.body, sepVisitor);
+            AI.Steering.blendForce(fTotal, fSep, (ag.role.id === 'FLOCKER' ? 420 : 260) * ss);
+
+            // Soft Arena Wall Avoidance (only active in CONTAIN mode)
+            if (edgeMode === 'contain') {
+              AI.Steering.avoidBounds(ag.body, view.world, 72 * es, maxSpd, fBounds);
+              AI.Steering.blendForce(fTotal, fBounds, 2.1);
+            }
+
+            ag.steerDebug.copy(fTotal);
+            AI.Steering.integrateVelocity(ag.vel, fTotal, 560 * diff.speedScale * ss, maxSpd, dt);
+            if (ag.vel.lengthSq() > 16) {
+              ag.angle = M.lerpAngle(ag.angle, Math.atan2(ag.vel.y, ag.vel.x), Math.min(1, dt * 10));
+            }
+
+            // Predictive Quadratic Lead-Aim Firing
+            if (nearEnemy && brainCtx.enemyDist < 380) {
+              AI.Steering.leadIntercept(ag.body, BOLT_SPEED * ss, nearEnemy.body, nearEnemy.vel, aimPt, diff.leadAccuracy);
+              ag.leadDebug.copy(aimPt);
+              ag.hasLeadDebug = true;
+              if (ag.fireCd <= 0) {
+                ag.fireCd = diff.fireInterval * (0.85 + rng() * 0.35);
+                const leadAng = Math.atan2(aimPt.y - ag.body.y, aimPt.x - ag.body.x) + (rng() * 2 - 1) * diff.jitterRad;
+                fireBolt(ag, leadAng);
+              }
+            }
+          }
+
+          ag.body.x += ag.vel.x * dt;
+          ag.body.y += ag.vel.y * dt;
+          M.applyBounds(ag.body, ag.vel, view.world, edgeMode, 18 * es);
+          ag.ribbon.push(ag.body);
+
+          // Energy Orb Pickups (restores HP + points)
+          for (let oIdx = 0; oIdx < orbs.length; oIdx++) {
+            const o = orbs[oIdx];
+            if (M.intersectsCircle(ag.body, o.body)) {
+              ag.hp = Math.min(ag.maxHp, ag.hp + 1);
+              ag.score += 25;
+              if (ag.id === 0 && humans > 0) hud.setText('hud-score', `P1: ${ag.score}`);
+              bus.emit(scratchEvt.set(Events.Types.PICKUP, o.body, Types.Vec2.ZERO, 25, ag.id & 3));
+              const op = 50 * es;
+              o.body.set(op + rng() * Math.max(60, w - op * 2), op + rng() * Math.max(60, h - op * 2), 9 * es);
+            }
+          }
+        }
+
+        // 3. Bolt Collisions via CSRGrid broadphase
+        for (let b = bolts.count - 1; b >= 0; b--) {
+          const bx = bolts.x[b], by = bolts.y[b];
+          const bTeam = bolts.team[b];
+          const bOwn = bolts.owner[b];
+          aimPt.set(bx, by);
+          let hit = false;
+          grid.query(aimPt, (agId) => {
+            const target = agents[agId];
+            if (!target.active || target.team === bTeam) return;
+            const dx = bx - target.body.x, dy = by - target.body.y;
+            const hitR = 18 * es;
+            if (dx * dx + dy * dy <= hitR * hitR) {
+              hit = true;
+              target.hp--;
+              target.hitFlash = 0.18;
+              boltVel.set(bolts.vx[b], bolts.vy[b]);
+              if (target.hp <= 0) {
+                const killer = agents[bOwn];
+                if (killer) {
+                  killer.score += 100;
+                  if (killer.id === 0 && humans > 0) hud.setText('hud-score', `P1: ${killer.score}`);
+                }
+                bus.emit(scratchEvt.set(Events.Types.KILL, target.body, boltVel, 100, bOwn & 3));
+                spawnAgentPos(target);
+              } else {
+                bus.emit(scratchEvt.set(Events.Types.HIT, target.body, boltVel, 1, target.id & 3));
+              }
+              return false;
+            }
+          });
+          if (hit) {
+            // Mark bolt expired; BoltPool compacts cleanly on update
+            bolts.life[b] = 0;
+          }
+        }
+
+        beautify.update(dt);
+        bolts.update(dt, wrapBounds);
+        sparks.update(dt, 0.08, wrapBounds);
+        rings.update(dt);
+        floats.update(dt);
+        bus.flush();
+      }
+
+      function render(alpha, dt, lp) {
+        const ctx = view.ctx;
+        const showDebug = settings.get('aiDebug');
+        const es = arena.entityScale, ws = arena.scale;
+        const wrapSkip = Math.min(view.world.width, view.world.height) * 0.42;
+
+        view.applyScreenTransform();
+        beautify.renderBackground(ctx, view.view, lp.time, lp.quality);
+
+        // World-Space Pass (1x -> 34x Galactic scale)
+        view.applyWorldTransform();
+        ctx.save();
+        ctx.translate(lp.shakeOffset.x * ws, lp.shakeOffset.y * ws);
+
+        for (let i = 0; i < orbs.length; i++) {
+          const o = orbs[i];
+          Vector.drawGlow(ctx, o.body, 20 * es, '#facc15', 0.62, true);
+          ctx.fillStyle = '#facc15';
+          Viewport.drawCircle(ctx, o.body);
+          ctx.fill();
+        }
+
+        if (showDebug) {
+          ctx.lineWidth = 1.2 * es;
+          for (let i = 0; i < MAX_AGENTS; i++) {
+            const ag = agents[i];
+            if (!ag.active || ag.isHuman) continue;
+
+            if (ag.hasLeadDebug) {
+              ctx.strokeStyle = ag.colour;
+              ctx.globalAlpha = 0.28;
+              ctx.setLineDash([4 * es, 4 * es]);
+              ctx.beginPath();
+              ctx.moveTo(ag.body.x, ag.body.y);
+              ctx.lineTo(ag.leadDebug.x, ag.leadDebug.y);
+              ctx.stroke();
+              ctx.setLineDash([]);
+
+              ctx.globalAlpha = 0.55;
+              ctx.beginPath();
+              ctx.arc(ag.leadDebug.x, ag.leadDebug.y, 7 * es, 0, M.TWO_PI);
+              ctx.stroke();
+            }
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.globalAlpha = 0.35;
+            ctx.beginPath();
+            ctx.moveTo(ag.body.x, ag.body.y);
+            ctx.lineTo(ag.body.x + ag.vel.x * 0.22, ag.body.y + ag.vel.y * 0.22);
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        for (let i = 0; i < MAX_AGENTS; i++) {
+          const ag = agents[i];
+          if (!ag.active) continue;
+
+          ag.ribbon.render(ctx, ag.colour, '#ffffff', 2.0 * es, lp.quality, wrapSkip);
+
+          ctx.save();
+          ctx.translate(ag.body.x, ag.body.y);
+          ctx.rotate(ag.angle);
+          ctx.scale(es, es);
+          ctx.fillStyle = ag.hitFlash > 0 ? '#ffffff' : 'rgba(8, 13, 28, 0.92)';
+          ctx.strokeStyle = ag.colour;
+          ctx.lineWidth = ag.isHuman ? 2.6 : 2.0;
+          ctx.beginPath();
+          ctx.moveTo(16, 0);
+          ctx.lineTo(-11, -10);
+          ctx.lineTo(-7, 0);
+          ctx.lineTo(-11, 10);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        bolts.render(ctx, lp.quality);
+        sparks.render(ctx);
+        rings.render(ctx, es);
+        floats.render(ctx, 11 * es);
+        controls.renderOverlay(ctx);
+        ctx.restore();
+
+        // Screen-Space Pass: crisp FSM state badges, locator halos & vignette
+        view.applyScreenTransform();
+        ctx.font = 'bold 8.5px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        for (let i = 0; i < MAX_AGENTS; i++) {
+          const ag = agents[i];
+          if (!ag.active) continue;
+          view.worldToScreen(ag.body, screenScratch);
+          if (ag.isHuman && arena.showLocator) {
+            ctx.strokeStyle = ag.colour;
+            ctx.globalAlpha = 0.68;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(screenScratch.x, screenScratch.y, 16 + Math.sin(lp.time * 5 + i) * 2.5, 0, M.TWO_PI);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+          ctx.fillStyle = ag.colour;
+          if (ag.isHuman) {
+            ctx.fillText(PLAYERS[i].tag, screenScratch.x, screenScratch.y - (arena.showLocator ? 22 : 17));
+          } else if (showDebug) {
+            ctx.fillText(`${ag.role.id.slice(0, 4)}·${ag.fsm.current}`, screenScratch.x, screenScratch.y - 16);
+          }
+        }
+        beautify.renderForeground(ctx, view.view, settings.resolve('edgeWrap'));
+      }
+
+      applyArenaSize();
+      loop.start();
+    }
+    if (window.MDCCoreReady) bootAIArena();
+    else window.addEventListener('mdc-core-ready', bootAIArena, { once: true });
+  </script>
+</body>
+</html>
