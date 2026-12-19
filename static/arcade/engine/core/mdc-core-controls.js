@@ -45,6 +45,14 @@
     OFF:           'off'
   });
 
+  // W3C Standard Gamepad button mappings (0=South/A/Cross, 1=East/B/Circle, 2=West/X/Square, 3=North/Y/Tri, 4=LB, 5=RB, 6=LT, 7=RT)
+  const GAMEPAD_LAYOUTS = Object.freeze({
+    fighter:  Object.freeze({ act1: [2], act2: [0], act3: [1, 4, 6], act4: [3, 5, 7] }),
+    standard: Object.freeze({ act1: [0, 7], act2: [1, 5], act3: [2, 6], act4: [3, 4] }),
+    nintendo: Object.freeze({ act1: [1, 7], act2: [0, 5], act3: [3, 6], act4: [2, 4] }),
+    triggers: Object.freeze({ act1: [4, 2, 0], act2: [5, 1], act3: [6], act4: [7, 3] })
+  });
+
   const PREVENT_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
 
   // Canonical collision-free 1–4P Desktop Keyboard Bindings (no overlapping keys!)
@@ -302,11 +310,98 @@
     return { el: base, reset: resetKnob };
   }
 
+  // Tactile 8-Way Virtual D-Pad Widget (supports smooth finger-sliding across cardinal & diagonal directions!)
+  function createDPadWidget(colour, rot180, signal, outRef) {
+    const pad = document.createElement('div');
+    pad.className = 'mdc-core-dpad';
+    pad.style.setProperty('--seat-col', colour);
+
+    const arms = {};
+    const dirs = [['up', '▲'], ['down', '▼'], ['left', '◀'], ['right', '▶']];
+    for (let i = 0; i < dirs.length; i++) {
+      const [dName, sym] = dirs[i];
+      const el = document.createElement('span');
+      el.className = `mdc-dpad-arm mdc-dpad-${dName}`;
+      el.textContent = sym;
+      pad.appendChild(el);
+      arms[dName] = el;
+    }
+    const center = document.createElement('span');
+    center.className = 'mdc-dpad-center';
+    pad.appendChild(center);
+
+    let ptrId = null;
+    const lOpts = signal ? { signal } : undefined;
+
+    function syncVisual(x, y) {
+      arms.left.classList.toggle('lit', x < -0.25);
+      arms.right.classList.toggle('lit', x > 0.25);
+      arms.up.classList.toggle('lit', y < -0.25);
+      arms.down.classList.toggle('lit', y > 0.25);
+    }
+
+    function updateFromClient(cx, cy) {
+      const r = pad.getBoundingClientRect();
+      const ox = r.left + r.width * 0.5;
+      const oy = r.top + r.height * 0.5;
+      let dx = cx - ox, dy = cy - oy;
+      if (rot180) { dx = -dx; dy = -dy; }
+      const dist = Math.hypot(dx, dy);
+      if (dist < 10) {
+        outRef.x = 0; outRef.y = 0; outRef.active = true;
+        syncVisual(0, 0);
+        return;
+      }
+      const ang = Math.atan2(dy, dx);
+      const oct = Math.round(ang / (Math.PI / 4)) * (Math.PI / 4);
+      const sx = Math.abs(Math.cos(oct)) > 0.35 ? Math.sign(Math.cos(oct)) : 0;
+      const sy = Math.abs(Math.sin(oct)) > 0.35 ? Math.sign(Math.sin(oct)) : 0;
+      const len = Math.hypot(sx, sy) || 1;
+      outRef.x = sx / len;
+      outRef.y = sy / len;
+      outRef.active = true;
+      syncVisual(sx, sy);
+    }
+
+    function reset() {
+      ptrId = null;
+      outRef.x = 0; outRef.y = 0; outRef.active = false;
+      syncVisual(0, 0);
+      pad.classList.remove('active');
+    }
+
+    pad.addEventListener('pointerdown', (e) => {
+      if (ptrId !== null) return;
+      e.preventDefault(); e.stopPropagation();
+      ptrId = e.pointerId;
+      if (pad.setPointerCapture) { try { pad.setPointerCapture(ptrId); } catch (_) {} }
+      pad.classList.add('active');
+      updateFromClient(e.clientX, e.clientY);
+    }, lOpts);
+
+    pad.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== ptrId) return;
+      e.preventDefault();
+      updateFromClient(e.clientX, e.clientY);
+    }, lOpts);
+
+    const end = (e) => { if (e.pointerId === ptrId) reset(); };
+    pad.addEventListener('pointerup', end, lOpts);
+    pad.addEventListener('pointercancel', end, lOpts);
+    pad.addEventListener('lostpointercapture', end, lOpts);
+
+    return { el: pad, reset };
+  }
+
   function createActionButton(btnDef, colour, signal, touchBitState) {
+    const btnCol = btnDef.color || colour;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'mdc-core-act-btn';
-    btn.style.borderColor = colour;
+    btn.dataset.actBit = String(btnDef.bit || 1);
+    btn.style.setProperty('--seat-col', btnCol);
+    btn.style.borderColor = btnCol;
+    btn.style.color = btnCol;
     btn.textContent = btnDef.label || 'ACT';
 
     const bit = btnDef.bit || 1;
@@ -357,6 +452,14 @@
     let style = opts.style || STYLES.ARCADE_DECK;
     let pointerMode = opts.pointerMode || POINTER_MODES.AUTO;
     let touchUI = opts.touchUI || 'auto';
+    let padType = opts.padType || 'stick';
+    let gamepadLayout = opts.gamepadLayout || 'standard';
+    let gamepadDeadzone = opts.gamepadDeadzone != null ? opts.gamepadDeadzone : 0.18;
+    let gamepadSwap = !!opts.gamepadSwap;
+    let gamepadRumble = opts.gamepadRumble !== false;
+    const noRotateP2 = !!opts.noRotateP2;
+    const onPause = opts.onPause || null;
+    let prevStartPressed = false;
     let spacing = opts.spacing || 'wide';
     let fatFingers = !!opts.fatFingers;
     let active = opts.active !== false;
@@ -445,7 +548,7 @@
         document.body.classList.toggle('mdc-quad-mode', isQuad);
         document.body.classList.toggle('mdc-fat-fingers', fatFingers);
         document.body.classList.toggle('mdc-touch-visible', visible);
-        document.body.classList.toggle('mdc-touch-top-pods', visible && players >= 2);
+        document.body.classList.toggle('mdc-touch-top-pods', visible && players >= 2 && !noRotateP2);
       }
       syncAllBinders();
     }
@@ -462,9 +565,13 @@
 
       for (let p = 0; p < players; p++) {
         const pal = SEAT_PALETTE[p];
-        const rot180 = players >= 2 && pal.rot180;
+        const rot180 = !noRotateP2 && players >= 2 && pal.rot180;
         const pod = document.createElement('div');
-        pod.className = `mdc-core-pod ${seatClassFor(p, players)} mdc-style-${style}`;
+        const seatCls = (noRotateP2 && players === 2)
+          ? (p === 0 ? 'mdc-seat-bl' : 'mdc-seat-br')
+          : seatClassFor(p, players);
+        pod.className = `mdc-core-pod ${seatCls} mdc-style-${style}` + (noRotateP2 ? ' mdc-fighter-pod' : '');
+        pod.dataset.seatIdx = String(p);
         pod.style.setProperty('--seat-col', pal.colour);
 
         const tag = document.createElement('span');
@@ -473,7 +580,7 @@
         tag.textContent = pal.tag;
 
         if (style === STYLES.ARCADE_DECK) {
-          const stick = createStickWidget('MOVE', pal.colour, rot180, pSig, touchMove[p]);
+          const stick = padType === 'dpad' ? createDPadWidget(pal.colour, rot180, pSig, touchMove[p]) : createStickWidget('MOVE', pal.colour, rot180, pSig, touchMove[p]);
           resetters.push(stick.reset);
 
           const acts = document.createElement('div');
@@ -831,20 +938,51 @@
         if (anyKey(km.act3)) acts |= 4;
         if (anyKey(km.act4)) acts |= 8;
 
-        // 2. Gamepad API Merge (dual sticks + face buttons)
-        const gp = pads && pads[p];
+        // 2. Full W3C Gamepad API Merge (Analog Stick + D-Pad + Selectable Fight/Standard/Nintendo/Triggers Layouts!)
+        let gp = null;
+        if (pads) {
+          let found = 0;
+          const targetSlot = (gamepadSwap && players >= 2) ? (p === 0 ? 1 : (p === 1 ? 0 : p)) : p;
+          for (let gi = 0; gi < pads.length; gi++) {
+            if (pads[gi] && pads[gi].connected) {
+              if (found === targetSlot) { gp = pads[gi]; break; }
+              found++;
+            }
+          }
+        }
         if (gp && gp.connected) {
-          const lx = Math.abs(gp.axes[0] || 0) > 0.16 ? gp.axes[0] : 0;
-          const ly = Math.abs(gp.axes[1] || 0) > 0.16 ? gp.axes[1] : 0;
-          if (lx !== 0 || ly !== 0) { mx = lx; my = ly; }
-          const rx = Math.abs(gp.axes[2] || 0) > 0.18 ? gp.axes[2] : 0;
-          const ry = Math.abs(gp.axes[3] || 0) > 0.18 ? gp.axes[3] : 0;
+          const dz = gamepadDeadzone;
+          let gx = Math.abs(gp.axes[0] || 0) > dz ? gp.axes[0] : 0;
+          let gy = Math.abs(gp.axes[1] || 0) > dz ? gp.axes[1] : 0;
+          const btns = gp.buttons || [];
+          const dUp = btns[12] && btns[12].pressed;
+          const dDn = btns[13] && btns[13].pressed;
+          const dLt = btns[14] && btns[14].pressed;
+          const dRt = btns[15] && btns[15].pressed;
+          if (dUp || dDn || dLt || dRt) {
+            gx = (dRt ? 1 : 0) - (dLt ? 1 : 0);
+            gy = (dDn ? 1 : 0) - (dUp ? 1 : 0);
+            const dLen = Math.hypot(gx, gy) || 1;
+            gx /= dLen; gy /= dLen;
+          }
+          if (gx !== 0 || gy !== 0) { mx = gx; my = gy; }
+
+          const rx = Math.abs(gp.axes[2] || 0) > dz ? gp.axes[2] : 0;
+          const ry = Math.abs(gp.axes[3] || 0) > dz ? gp.axes[3] : 0;
           if (rx !== 0 || ry !== 0) { ax = rx; ay = ry; aimAct = true; }
-          if (gp.buttons[0] && gp.buttons[0].pressed) acts |= 1;
-          if (gp.buttons[1] && gp.buttons[1].pressed) acts |= 2;
-          if (gp.buttons[2] && gp.buttons[2].pressed) acts |= 4;
-          if ((gp.buttons[3] && gp.buttons[3].pressed) || (gp.buttons[4] && gp.buttons[4].pressed)) acts |= 8;
-          if (gp.buttons[7] && gp.buttons[7].pressed) acts |= 1;
+
+          const lay = GAMEPAD_LAYOUTS[gamepadLayout] || GAMEPAD_LAYOUTS.standard;
+          const btnDown = (idx) => !!(btns[idx] && (btns[idx].pressed || btns[idx].value > 0.35));
+          for (let bi = 0; bi < lay.act1.length; bi++) if (btnDown(lay.act1[bi])) acts |= 1;
+          for (let bi = 0; bi < lay.act2.length; bi++) if (btnDown(lay.act2[bi])) acts |= 2;
+          for (let bi = 0; bi < lay.act3.length; bi++) if (btnDown(lay.act3[bi])) acts |= 4;
+          for (let bi = 0; bi < lay.act4.length; bi++) if (btnDown(lay.act4[bi])) acts |= 8;
+
+          if (p === 0 && onPause) {
+            const stBtn = btnDown(9);
+            if (stBtn && !prevStartPressed) onPause();
+            prevStartPressed = stBtn;
+          }
         }
 
         // 3. Twin-Stick right stick auto-fires Action 1
@@ -1202,6 +1340,48 @@
       },
 
       setTouchUI(mode) { touchUI = mode || 'auto'; applyVisibility(); },
+      setPadType(nextType) {
+        const t = nextType === 'dpad' ? 'dpad' : 'stick';
+        if (t === padType) return;
+        padType = t;
+        rebuildPods();
+      },
+      setGamepadLayout(layout) { if (GAMEPAD_LAYOUTS[layout]) gamepadLayout = layout; },
+      setGamepadDeadzone(dz) { const n = Number(dz); if (Number.isFinite(n)) gamepadDeadzone = clamp(n, 0.05, 0.45); },
+      setGamepadSwap(on) { gamepadSwap = !!on; },
+      setGamepadRumble(on) { gamepadRumble = !!on; },
+      getConnectedPads() {
+        const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : null;
+        const out = [];
+        if (!pads) return out;
+        for (let i = 0; i < pads.length; i++) {
+          if (pads[i] && pads[i].connected) out.push({ index: pads[i].index, id: pads[i].id || 'GAMEPAD', mapping: pads[i].mapping || '' });
+        }
+        return out;
+      },
+      rumble(playerIdx, durationMs, strongMag, weakMag) {
+        if (!gamepadRumble || typeof navigator === 'undefined' || !navigator.getGamepads) return;
+        const pads = navigator.getGamepads();
+        if (!pads) return;
+        let found = 0, target = (gamepadSwap && players >= 2) ? (playerIdx === 0 ? 1 : (playerIdx === 1 ? 0 : playerIdx)) : playerIdx;
+        for (let i = 0; i < pads.length; i++) {
+          const gp = pads[i];
+          if (gp && gp.connected) {
+            if (found === target) {
+              const va = gp.vibrationActuator;
+              if (va && typeof va.playEffect === 'function') {
+                try { va.playEffect('dual-rumble', { startDelay: 0, duration: durationMs || 140, strongMagnitude: clamp(strongMag || 0.7, 0, 1), weakMagnitude: clamp(weakMag || 0.4, 0, 1) }); } catch (_) {}
+              }
+              return;
+            }
+            found++;
+          }
+        }
+      },
+      setButtonPulse(playerIdx, bit, on) {
+        const btn = layer.querySelector(`.mdc-core-pod[data-seat-idx="${playerIdx}"] .mdc-core-act-btn[data-act-bit="${bit}"]`);
+        if (btn) btn.classList.toggle('mdc-btn-pulse', !!on);
+      },
       setSpacing(nextSpacing) { spacing = nextSpacing || 'wide'; applyVisibility(); },
       setFatFingers(on) { fatFingers = !!on; applyVisibility(); },
       setActive(on) {

@@ -1274,4 +1274,76 @@
       -webkit-backdrop-filter: none;
     }
   }
+
+  /* 8-Way Tactile Virtual D-Pad & Arcade Fighter Pod Styling (v2.3.5) */
+  .mdc-core-dpad {
+    position: relative;
+    width: 118px;
+    height: 118px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(15, 23, 42, 0.80), rgba(4, 7, 16, 0.92));
+    border: 2px solid color-mix(in srgb, var(--seat-col, #00f0ff) 65%, transparent);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65), inset 0 0 18px rgba(0, 0, 0, 0.55);
+    touch-action: none;
+    pointer-events: auto;
+    user-select: none;
+  }
+  .mdc-core-dpad.active {
+    border-color: var(--seat-col, #00f0ff);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--seat-col, #00f0ff) 55%, transparent);
+  }
+  .mdc-dpad-arm {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 36px;
+    border-radius: 7px;
+    background: rgba(30, 41, 59, 0.92);
+    border: 1.5px solid rgba(148, 184, 232, 0.35);
+    color: rgba(226, 232, 240, 0.82);
+    font-size: 13px;
+    font-weight: 900;
+    pointer-events: none;
+  }
+  .mdc-dpad-up    { left: 50%; top: 7px;    transform: translateX(-50%); }
+  .mdc-dpad-down  { left: 50%; bottom: 7px; transform: translateX(-50%); }
+  .mdc-dpad-left  { top: 50%; left: 7px;    transform: translateY(-50%); }
+  .mdc-dpad-right { top: 50%; right: 7px;   transform: translateY(-50%); }
+  .mdc-dpad-arm.lit {
+    background: var(--seat-col, #00f0ff);
+    border-color: #ffffff;
+    color: #05070e;
+    box-shadow: 0 0 12px var(--seat-col, #00f0ff);
+  }
+  .mdc-dpad-center {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(15, 23, 42, 0.95);
+    border: 1.5px solid rgba(148, 184, 232, 0.3);
+    pointer-events: none;
+  }
+  .mdc-core-pod.mdc-fighter-pod {
+    gap: 14px;
+    padding: 8px 12px;
+    background: rgba(6, 10, 22, 0.56);
+    border-radius: 22px;
+    backdrop-filter: blur(4px);
+  }
+  .mdc-core-act-btn.mdc-btn-pulse {
+    animation: mdcBtnPulse 0.72s ease-in-out infinite alternate;
+    border-color: #ffffff !important;
+    color: #ffffff !important;
+  }
+  @keyframes mdcBtnPulse {
+    from { box-shadow: 0 0 8px var(--seat-col, #facc15), inset 0 0 8px var(--seat-col, #facc15); transform: scale(1.0); }
+    to   { box-shadow: 0 0 22px var(--seat-col, #facc15), inset 0 0 14px #ffffff; transform: scale(1.07); }
+  }
+
 }
