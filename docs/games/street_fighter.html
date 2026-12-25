@@ -3219,9 +3219,7 @@
       controls, loop, audio, banner,
       onWorldChange: () => { if (State.screen === 'START') startAttractMode(); }
     });
-    settings.subscribe('controlStyle', () => controls.setStyle(settings.resolve('controlStyle')));
-    settings.subscribe('pointerMode', () => controls.setPointerMode(settings.resolve('pointerMode')));
-    settings.subscribe('touchUI', () => { controls.setTouchUI(settings.resolve('touchUI')); syncRimButtons(); });
+    settings.subscribe('touchUI', syncRimButtons);
     settings.subscribe('padType', (v) => controls.setPadType(v));
     settings.subscribe('gamepadLayout', (v) => controls.setGamepadLayout(v));
     settings.subscribe('gamepadDeadzone', (v) => controls.setGamepadDeadzone(Number(v)));

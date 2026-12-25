@@ -1,5 +1,5 @@
 /*!
- * mdc-core-loader.js v2.3.4 — Parallel Async Local-First + Remote Fallback Loader for MDC Core.
+ * mdc-core-loader.js v2.3.5 — Parallel Async Local-First + Remote Fallback Loader for MDC Core.
  * Supports all 21 C_e=0 modular core scripts with parallel async loading, remote-origin short-circuit,
  * canonical URL deduplication, and WebKit-safe stylesheet replacement + timeout guard.
  */
@@ -32,7 +32,7 @@
 
   const ALL_ORDER = Object.freeze(Object.keys(MODULE_FILES));
   const DEFAULT_REMOTE = 'https://mdcooper-mc.github.io/arcade/engine/';
-  const DEFAULT_VERSION = '2.3.4';
+  const DEFAULT_VERSION = '2.3.5';
 
   const currentScript = typeof document !== 'undefined' ? document.currentScript : null;
   const loaderSrc = (currentScript && currentScript.src) ? currentScript.src : '';

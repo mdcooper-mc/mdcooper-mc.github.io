@@ -930,6 +930,14 @@
         : null;
       const pMode = getEffectivePointerMode();
 
+      let anyVirtualActive = false;
+      for (let q = 0; q < players; q++) {
+        if (touchMove[q].active || touchAim[q].active || touchBtns[q].mask !== 0 || touchBtns[q].latched !== 0) {
+          anyVirtualActive = true;
+          break;
+        }
+      }
+
       for (let p = 0; p < players; p++) {
         const st = states[p];
         const km = keyMaps[p];
@@ -1016,8 +1024,7 @@
 
         // 4. Desktop Mouse & Trackpad Integration (P1)
         st.hasTarget = false;
-        const usingVirtualP1 = (touchBtns[0].mask !== 0 || tLatched !== 0 || touchMove[0].active);
-        if (p === 0 && !usingVirtualP1 && mouseState.active && pMode !== POINTER_MODES.OFF && style !== STYLES.TACTICAL_DIRECT) {
+        if (p === 0 && !anyVirtualActive && mouseState.active && pMode !== POINTER_MODES.OFF && style !== STYLES.TACTICAL_DIRECT) {
           // Mouse buttons map consistently across all desktop pointer modes:
           // Left-Click (1) -> Act1 (unless drag-steer is dragging), Right-Click/2-Finger (2) -> Act2, Mid-Click (4) -> Act3
           if (pMode !== POINTER_MODES.DRAG_STEER && (mouseState.buttons & 1)) heldActs |= 1;
@@ -1365,11 +1372,11 @@
       },
 
       setPointerMode(nextMode) {
-        pointerMode = nextMode || POINTER_MODES.AUTO;
+        pointerMode = (nextMode && Object.values(POINTER_MODES).includes(nextMode)) ? nextMode : POINTER_MODES.AUTO;
         syncAllBinders();
       },
 
-      setTouchUI(mode) { touchUI = mode || 'auto'; applyVisibility(); },
+      setTouchUI(mode) { touchUI = (mode === 'on' || mode === 'off' || mode === 'auto') ? mode : 'auto'; applyVisibility(); },
       setPadType(nextType) {
         const t = nextType === 'dpad' ? 'dpad' : 'stick';
         if (t === padType) return;
@@ -1412,7 +1419,7 @@
         const btn = layer.querySelector(`.mdc-core-pod[data-seat-idx="${playerIdx}"] .mdc-core-act-btn[data-act-bit="${bit}"]`);
         if (btn) btn.classList.toggle('mdc-btn-pulse', !!on);
       },
-      setSpacing(nextSpacing) { spacing = nextSpacing || 'wide'; applyVisibility(); },
+      setSpacing(nextSpacing) { spacing = (nextSpacing === 'compact' || nextSpacing === 'wide' || nextSpacing === 'extra-wide') ? nextSpacing : 'wide'; applyVisibility(); },
       setFatFingers(on) { fatFingers = !!on; applyVisibility(); },
       setActive(on) {
         active = !!on;

@@ -810,9 +810,37 @@
           if (State.mode === 'menu') initShow(true);
         }
       });
+      function syncLiveRoster() {
+        if (State.mode === 'menu') { initShow(true); return; }
+        const humans = settings.get('players');
+        const bots = Number(settings.resolve('bots'));
+        const desired = Math.min(12, Math.max(1, humans + bots));
+        const es = arena.entityScale, W = view.world.width, H = view.world.height;
+        controls.setPlayers(humans);
+        for (let i = 0; i < State.players.length; i++) {
+          const p = State.players[i];
+          p.isAI = i >= humans;
+          if (i < humans && (p.eliminated || p.downed)) { p.eliminated = false; p.downed = false; p.dead = false; p.hp = 5; p.invuln = 2.0; p.shieldT = 2.0; }
+        }
+        while (State.players.length < desired) {
+          const i = State.players.length, pal = PLAYERS[i & 3], p0 = State.players[0];
+          const sx = M.clamp((p0 ? p0.x : W * 0.5) + (i % 2 ? 42 : -42) * es, 48 * es, W - 48 * es);
+          const sy = M.clamp((p0 ? p0.y : H * 0.5) + (i < 2 ? -36 : 36) * es, 48 * es, H - 48 * es);
+          State.players.push({
+            id: i, isAI: i >= humans, dead: false, locomotion: 'walk', r: 14 * es,
+            x: sx, y: sy, vx: 0, vy: 0, aimX: 1, aimY: 0, stride: 0, muzzleT: 0,
+            hp: 5, downed: false, eliminated: false, bleedout: 18, reviveProg: 0,
+            score: 0, kills: 0, prizes: 0, weapon: 'gun', levels: { gun: 1 },
+            orbsT: 0, speedT: 0, shieldT: 2.2, droneT: 0, fireCD: 0, invuln: 2.0,
+            col: i < 4 ? pal.colour : '#94a3b8', band: BANDS[i & 3], rot: i < 4 ? pal.rot180 : false
+          });
+        }
+        if (State.players.length > desired) State.players.length = desired;
+        syncHUD(); syncBossBar();
+      }
       settings.subscribe('hordeMult', (hm) => horde.setHordeMult(hm));
-      settings.subscribe('players', () => { if (State.mode === 'menu') initShow(true); });
-      settings.subscribe('bots', () => { if (State.mode === 'menu') initShow(true); });
+      settings.subscribe('players', syncLiveRoster);
+      settings.subscribe('bots', syncLiveRoster);
 
       document.getElementById('btn-start').addEventListener('click', () => { sfx.unlock(); initShow(false); });
       document.getElementById('btn-retry').addEventListener('click', () => { sfx.unlock(); initShow(false); });

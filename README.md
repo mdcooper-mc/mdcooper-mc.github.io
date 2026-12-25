@@ -1,4 +1,4 @@
-# MDC Core — Portable High-Performance Arcade Engine & Games Portfolio (v2.3.1)
+# MDC Core — Portable High-Performance Arcade Engine & Games Portfolio (v2.3.5)
 
 Zero-dependency (`C_e = 0`), Hugo-independent static HTML5 2D Canvas & Three.js 3D game engine designed to resolve seamlessly both **locally** (via `hugo server`, Python HTTP server, or standalone `file://`) and **online** at `https://mdcooper-mc.github.io/arcade/`.
 
@@ -51,13 +51,14 @@ All 21 modules in `static/arcade/engine/core/` attach cleanly to `window.MDCCore
 
 ## Games Portfolio (`static/games/`)
 
-### Main Tabletop & Desktop Neo-Arcade Games (16 Titles — All Powered by MDC Core)
+### Main Tabletop & Desktop Neo-Arcade Games (17 Titles — All Powered by MDC Core)
 - **Astro Clash** (`static/games/astro_clash.html`) — 1–4P Co-op & Duel space shooter with `MK1`–`MK7` evolving starfighters, 26 powerups (`TURBO`, `OVR`, `MAG`, `1UP`, `HYPER` tether), and 10 squad-scaling bosses.
 - **Mythos Flow 3D** (`static/games/mythos_flow.html`) — 1–4P sculpted 3D open-world Apex Beast Arena (`MDCCore.ThreeD` + `MDCCore.Collision`) with hills, valleys, lakes, forests, and ancient ruins across 8 toroidal 3D realms; hunt living prey to evolve `MK-I` → `MK-V` mid-battle, flank-bite rivals, and unleash 8 randomised attacks + 8 species-unique world powers (**Solar Panther**, **Plumed Raptor**, **Obsidian Dragon**, **Nine-Tailed Kitsune**, **Azure Long**, **Crowned Phoenix**, **Quetzalcoatl**, **Astral Kraken**).
 - **Dirt Drift** (`static/games/dirt_drift.html`) — 1–4P procedural combat racer across 10 animated lands with 5 vehicle classes, `1×`–`34×` circuits, dynamic weather, weapons, and up to 12 AI rivals.
 - **Dragon Duel (Wyrm Clash)** (`static/games/dragon_duel.html`) — 1–4P articulated dragon arena duel with custom fireball breath, hunger/frenzy mechanics, and biome hazards.
 - **Fleet Armada** (`static/games/fleet_armada.html`) — 1–4P blind fog-of-war naval artillery combat supporting both Turn-Based hot-streak play and real-time Fire-at-Will, plus Alien UFOs & Kraken bosses.
 - **Smash TV** (`static/games/smash_tv.html`) — 1–4P twin-stick arena carnage with biome-reactive procedural monsters & bosses, 10 upgradeable Lv.1–3 weapons, and `1×`–`4×` hordes.
+- **Street Brawl: IK** (`static/games/street_fighter.html`) — 1–2P 3D articulated fighting arena (`MDCCore.ThreeD` + `MDCCore.Controls`) with side-by-side 2P fighter pods (`noRotateP2`), 4-button arcade deck, and W3C gamepad support.
 - **Tank Clash** (`static/games/tank_clash.html`) — 1–4P armored tank warfare with ricochet ballistics, destructible cover, and biome surface physics.
 - **Hyperbump** (`static/games/hyper_bump.html`) — 1–4P high-impulse bumper physics arena with ring-out knockouts and hazard zones.
 - **Labyrinth Clash** (`static/games/labyrinth_clash.html`) — 1–4P 16-bit Gauntlet-inspired dungeon crawler with hero classes, monster spawners, keys, and treasure.
@@ -86,6 +87,11 @@ All 21 modules in `static/arcade/engine/core/` attach cleanly to `window.MDCCore
 ---
 
 ## Release Highlights
+
+### What's New in v2.3.5
+- **Centralized `👥 2P · NO AI` Quick Mode (`mdc-core-settings.js` + `mdc-core.css`):** One-click `applyTwoPlayerNoAI()` button automatically mounted in `CONTROLS & PLAYERS` for every 2P+ game (sets 2 human players and 0 AI bots in Start or Pause).
+- **2P & Button Reliability Overhaul (`mdc-core-controls.js`, `mdc-core-settings.js`, `mdc-core.css`):** Added zero-GC fast-tap latching, `lostpointercapture` cleanup, full-player `anyVirtualActive` mouse-suppression (fixing Twin-Stick right-stick & 2P pod clicks), `.mdc-seat-bl`/`.mdc-seat-br` side-by-side 2P fighter pods, resolved-value `bindStandard()` syncing, and live mid-match 1P↔2P / No-AI roster syncing across `street_fighter.html`, `tank_clash.html`, `smash_tv.html`, `mythos_flow.html`, and `static/arcade/games/*`.
+- **Core Hot-Path Performance (`v2.3.3`):** 39.8× faster `Lands.sampleSurface`, 4.37× faster zero-pool-churn `Weapons.Arsenal`, pooled zero-WebGL-churn `ThreeD.createFX`, zero-closure `Horde.computeSeparation`, and parallel `async` `mdc-core-loader.js`.
 
 ### What's New in v2.3.1
 - **Complete 21-Module `mdc-core-loader.js` (`?v=2.3.1`):** Registered all 21 modular core scripts (`collision`, `horde`, `lands`, `weapons`, `3d`, plus the original 16 modules), restored `CustomEvent('mdc-core-ready', { detail: status })`, and bumped loader cache-busters across all 25 active HTML entrypoints so new browser tabs never serve stale cached loaders.

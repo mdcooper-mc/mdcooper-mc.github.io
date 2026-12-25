@@ -451,6 +451,14 @@
     const presetBindings = [];    // Sync top 6-tile preset pickers across scopes
     const summaryBindings = [];   // Sync resolved preset summary strips across scopes
     const badgeBindings = [];     // Sync customisations override count badge
+    const twoPBindings = [];      // Sync centralized 2P · NO AI quick-mode button across scopes
+
+    function isTwoPlayerNoAI() {
+      if (!defs.has('players') || Number(values.players) !== 2) return false;
+      if (defs.has('bots') && Number(resolveKey('bots')) !== 0) return false;
+      if (defs.has('aiFill') && values.aiFill) return false;
+      return true;
+    }
     const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
 
     const saved = storage.load();
@@ -539,6 +547,9 @@
 
       const ovCount = countCustomOverrides();
       for (let i = 0; i < badgeBindings.length; i++) badgeBindings[i](ovCount);
+
+      const twoPActive = isTwoPlayerNoAI();
+      for (let i = 0; i < twoPBindings.length; i++) twoPBindings[i](twoPActive);
     }
 
     function notifyKey(key, resolvedVal) {
@@ -614,6 +625,14 @@
           if (nextRes !== prevResolved[k]) notifyKey(k, nextRes);
         }
       },
+
+      applyTwoPlayerNoAI(silent = false) {
+        if (defs.has('players')) api.set('players', 2, silent);
+        if (defs.has('bots')) api.set('bots', 0, silent);
+        if (defs.has('aiFill')) api.set('aiFill', false, silent);
+      },
+
+      isTwoPlayerNoAI,
 
       resetCustomisations(silent = false) {
         for (let i = 0; i < schema.length; i++) {
@@ -834,12 +853,29 @@
           head.className = 'mdc-core-sec-head';
           const hTitle = document.createElement('span');
           hTitle.textContent = 'CONTROLS & PLAYERS';
+          const hRight = document.createElement('span');
+          hRight.className = 'mdc-sec-head-right';
+
+          const pDef = defs.get('players');
+          const supports2P = pDef && Array.isArray(pDef.options) && pDef.options.some((o) => Number(Array.isArray(o) ? o[0] : o) >= 2);
+          if (supports2P) {
+            const btn2P = document.createElement('button');
+            btn2P.type = 'button';
+            btn2P.className = 'mdc-quick-2p-btn';
+            btn2P.textContent = '👥 2P · NO AI';
+            btn2P.title = 'Quick Mode: 2 Human Players, 0 AI Bots';
+            btn2P.addEventListener('click', () => api.applyTwoPlayerNoAI(), lOpts);
+            twoPBindings.push((on) => btn2P.classList.toggle('active', !!on));
+            hRight.appendChild(btn2P);
+          }
+
           const hDev = document.createElement('span');
           hDev.className = 'mdc-dev-pill';
           const isCoarse = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
           hDev.textContent = isCoarse ? 'TABLET / TOUCH' : 'DESKTOP · MOUSE & KEYS';
+          hRight.appendChild(hDev);
           head.appendChild(hTitle);
-          head.appendChild(hDev);
+          head.appendChild(hRight);
           ctrlSec.appendChild(head);
 
           api._mountFieldList(ctrlSec, controlDefs, sig);

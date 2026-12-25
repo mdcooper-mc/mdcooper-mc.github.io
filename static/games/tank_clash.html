@@ -713,8 +713,39 @@
         controls, loop, audio: sfx, beautify, lands: landSys, view, banner,
         onWorldChange: (nextArena, nextLand) => { arena = nextArena; landSys.setWeatherMode(weatherForLand(nextLand)); if (State.mode === 'menu') initMatch(true); }
       });
-      settings.subscribe('players', () => { if (State.mode === 'menu') initMatch(true); });
-      settings.subscribe('bots', () => { if (State.mode === 'menu') initMatch(true); });
+      function syncLiveRoster() {
+        if (State.mode === 'menu') { initMatch(true); return; }
+        const humans = settings.get('players');
+        const bots = Number(settings.resolve('bots'));
+        const desired = Math.min(16, Math.max(2, humans + bots));
+        controls.setPlayers(humans);
+        for (let i = 0; i < State.tanks.length; i++) {
+          const tk = State.tanks[i];
+          tk.isAI = i >= humans;
+          if (i < humans && !tk.alive) { tk.alive = true; tk.dead = false; tk.hp = 100; tk.invuln = 2.0; }
+        }
+        while (State.tanks.length < desired) {
+          const i = State.tanks.length, pal = PLAYERS[i & 3], ang = i === 0 || i === 3 ? -Math.PI * 0.5 : Math.PI * 0.5;
+          const p0 = State.tanks[0] || { x: State.ox + State.bw * 0.5, y: State.oy + State.bh * 0.5 };
+          const sx = M.clamp(p0.x + (i % 2 ? 48 : -48), State.ox + State.tile, State.ox + State.bw - State.tile);
+          const sy = M.clamp(p0.y + (i < 2 ? -48 : 48), State.oy + State.tile, State.oy + State.bh - State.tile);
+          State.tanks.push({
+            id: i, isAI: i >= humans, dead: false, locomotion: 'walk',
+            col: i < 4 ? pal.colour : BOT_COLS[(i - 4) % BOT_COLS.length], rot: i < 4 ? pal.rot180 : false,
+            x: sx, y: sy, vx: 0, vy: 0, homeX: sx, homeY: sy, r: State.tile * 0.37,
+            ang, turretAng: ang, alive: true, respawnT: 0, invuln: 2.2,
+            hp: 100, overArmour: 0, weapon: 'STD', wepT: 0, turboT: 0, cd: 0.25,
+            recoil: 0, flash: 0, trackPh: 0, trackT: 0, smokeT: 0, kills: 0, gasKills: 0, walls: 0
+          });
+        }
+        if (State.tanks.length > desired) {
+          State.tanks.length = desired;
+          for (let j = State.escorts.length - 1; j >= 0; j--) if (State.escorts[j].owner >= desired) M.swapPop(State.escorts, j);
+        }
+        syncHUD();
+      }
+      settings.subscribe('players', syncLiveRoster);
+      settings.subscribe('bots', syncLiveRoster);
       settings.subscribe('density', () => { if (State.mode === 'menu') initMatch(true); });
 
       document.getElementById('btn-start').addEventListener('click', () => { sfx.unlock(); initMatch(false); });

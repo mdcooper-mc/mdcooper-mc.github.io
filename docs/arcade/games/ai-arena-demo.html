@@ -333,11 +333,11 @@
       });
       settings.subscribe('land', (l) => beautify.setPreset(l, view.view));
       settings.subscribe('juice', (v) => beautify.setIntensity(v));
-      settings.subscribe('controlStyle', (st) => controls.setStyle(st));
+      settings.subscribe('controlStyle', () => controls.setStyle(settings.resolve('controlStyle')));
       settings.subscribe('touchUI', (m) => controls.setTouchUI(settings.get('players') > 0 ? m : 'off'));
       settings.subscribe('spacing', (sp) => controls.setSpacing(sp));
       controls.mountKeyBinder(settings.getSlots('keybinds'));
-      settings.subscribe('pointerMode', (pm) => controls.setPointerMode(pm));
+      settings.subscribe('pointerMode', () => controls.setPointerMode(settings.resolve('pointerMode')));
       settings.subscribe('fatFingers', (on) => controls.setFatFingers(on));
       settings.subscribe('crt', (on) => beautify.setCRT(on));
       settings.subscribe('audio', (on) => {

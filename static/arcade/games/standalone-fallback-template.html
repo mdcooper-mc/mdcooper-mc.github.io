@@ -298,7 +298,8 @@
       });
       settings.subscribe('players', () => setupRoster());
       settings.subscribe('bots', () => setupRoster());
-      settings.subscribe('controlStyle', (st) => {
+      settings.subscribe('controlStyle', () => {
+        const st = settings.resolve('controlStyle');
         controls.setStyle(st);
         syncSeatHUDs();
         if (playing) banner.show(`CONTROLS: ${st.toUpperCase()}`, '#00f0ff', 1400, settings.get('players') >= 2);
@@ -306,7 +307,7 @@
       settings.subscribe('touchUI', (m) => controls.setTouchUI(m));
       settings.subscribe('spacing', (sp) => controls.setSpacing(sp));
       controls.mountKeyBinder(settings.getSlots('keybinds'));
-      settings.subscribe('pointerMode', (pm) => controls.setPointerMode(pm));
+      settings.subscribe('pointerMode', () => controls.setPointerMode(settings.resolve('pointerMode')));
       settings.subscribe('fatFingers', (on) => {
         controls.setFatFingers(on);
         if (playing) banner.show(`FAT FINGERS: ${on ? 'ON (2× SPACING)' : 'OFF'}`, '#39ff14', 1300, settings.get('players') >= 2);
