@@ -53,7 +53,9 @@
     triggers: Object.freeze({ act1: [4, 2, 0], act2: [5, 1], act3: [6], act4: [7, 3] })
   });
 
-  const PREVENT_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
+  const PREVENT_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Slash']);
+  const VALID_STYLES = new Set(Object.values(STYLES));
+  function normalizeStyle(s) { return VALID_STYLES.has(s) ? s : STYLES.ARCADE_DECK; }
 
   // Canonical collision-free 1–4P Desktop Keyboard Bindings (no overlapping keys!)
   const DEFAULT_KEY_MAPS = Object.freeze([
@@ -306,6 +308,7 @@
     const onEnd = (e) => { if (e.pointerId !== activePid) return; e.preventDefault(); resetKnob(); };
     base.addEventListener('pointerup', onEnd, lOpts);
     base.addEventListener('pointercancel', onEnd, lOpts);
+    base.addEventListener('lostpointercapture', onEnd, lOpts);
 
     return { el: base, reset: resetKnob };
   }
@@ -419,12 +422,14 @@
       activePid = e.pointerId;
       try { btn.setPointerCapture(e.pointerId); } catch (_) {}
       touchBitState.mask |= bit;
+      touchBitState.latched |= bit;
       btn.classList.add('pressed');
     }, lOpts);
 
     const onEnd = (e) => { if (e.pointerId !== activePid) return; e.preventDefault(); release(); };
     btn.addEventListener('pointerup', onEnd, lOpts);
     btn.addEventListener('pointercancel', onEnd, lOpts);
+    btn.addEventListener('lostpointercapture', onEnd, lOpts);
 
     return { el: btn, reset: release };
   }
@@ -449,7 +454,7 @@
     let keyMaps = loadKeyMaps(keyStorageKey);
 
     let players = clamp((opts.players | 0) || 1, 1, 4);
-    let style = opts.style || STYLES.ARCADE_DECK;
+    let style = normalizeStyle(opts.style);
     let pointerMode = opts.pointerMode || POINTER_MODES.AUTO;
     let touchUI = opts.touchUI || 'auto';
     let padType = opts.padType || 'stick';
@@ -495,7 +500,7 @@
 
     const touchMove = Array.from({ length: 4 }, () => ({ x: 0, y: 0, active: false }));
     const touchAim  = Array.from({ length: 4 }, () => ({ x: 0, y: 0, active: false }));
-    const touchBtns = Array.from({ length: 4 }, () => ({ mask: 0 }));
+    const touchBtns = Array.from({ length: 4 }, () => ({ mask: 0, latched: 0 }));
 
     const directPtr = Array.from({ length: 4 }, () => ({
       pid: -1, startX: 0, startY: 0, worldX: 0, worldY: 0, screenX: 0, screenY: 0, active: false
@@ -511,6 +516,7 @@
     };
     const ptScratch = { x: 0, y: 0 };
     const heldKeys = new Set();
+    const latchedKeys = new Set();
 
     // Key-capture state for live remapping UI
     let captureTarget = null; // { pIdx, slotKey, onDone }
@@ -660,7 +666,7 @@
       for (let p = 0; p < 4; p++) {
         touchMove[p].x = 0; touchMove[p].y = 0; touchMove[p].active = false;
         touchAim[p].x = 0;  touchAim[p].y = 0;  touchAim[p].active = false;
-        touchBtns[p].mask = 0;
+        touchBtns[p].mask = 0; touchBtns[p].latched = 0;
         directPtr[p].pid = -1; directPtr[p].active = false;
       }
       mouseState.buttons = 0;
@@ -668,6 +674,7 @@
 
     function resetAll() {
       heldKeys.clear();
+      latchedKeys.clear();
       resetAllTouch();
     }
 
@@ -765,7 +772,9 @@
         return;
       }
 
-      if (PREVENT_KEYS.has(e.code)) e.preventDefault();
+      if (active && (PREVENT_KEYS.has(e.code) || e.code === 'Enter')) e.preventDefault();
+      else if (PREVENT_KEYS.has(e.code)) e.preventDefault();
+      if (!e.repeat) latchedKeys.add(e.code);
       heldKeys.add(e.code);
     }, keyOpts);
 
@@ -784,6 +793,9 @@
         applyVisibility();
       }
     }, sig ? { capture: true, passive: true, signal: sig } : { capture: true, passive: true });
+    const clearMouseBtns = (e) => { if (e.pointerType === 'mouse' || e.pointerType === 'pen') mouseState.buttons = e.buttons || 0; };
+    window.addEventListener('pointerup', clearMouseBtns, stdOpts);
+    window.addEventListener('pointercancel', clearMouseBtns, stdOpts);
 
     if (canvas) {
       // Suppress browser right-click context menu on canvas so Right-Click / 2-Finger Tap fires Action 2!
@@ -901,6 +913,14 @@
       return false;
     }
 
+    function anyLatchedKey(list) {
+      if (!list || latchedKeys.size === 0) return false;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i] && latchedKeys.has(list[i])) return true;
+      }
+      return false;
+    }
+
     /* ------------------------------------------------------------------------
        7. PER-TICK ZERO-ALLOCATION INPUT SAMPLER
        ------------------------------------------------------------------------ */
@@ -919,7 +939,9 @@
         let ax = touchAim[p].x;
         let ay = touchAim[p].y;
         let aimAct = touchAim[p].active;
-        let acts = touchBtns[p].mask;
+        const tLatched = touchBtns[p].latched; touchBtns[p].latched = 0;
+        let heldActs = touchBtns[p].mask;
+        let latchedEdge = tLatched;
 
         // 1. Configurable Keyboard Merge (P1 also accepts Arrows in 1P if Arrows not custom-bound)
         let kx = (anyKey(km.right) ? 1 : 0) - (anyKey(km.left) ? 1 : 0);
@@ -933,10 +955,14 @@
           mx = kx / kLen;
           my = ky / kLen;
         }
-        if (anyKey(km.act1)) acts |= 1;
-        if (anyKey(km.act2)) acts |= 2;
-        if (anyKey(km.act3)) acts |= 4;
-        if (anyKey(km.act4)) acts |= 8;
+        if (anyKey(km.act1)) heldActs |= 1;
+        if (anyKey(km.act2)) heldActs |= 2;
+        if (anyKey(km.act3)) heldActs |= 4;
+        if (anyKey(km.act4)) heldActs |= 8;
+        if (anyLatchedKey(km.act1)) latchedEdge |= 1;
+        if (anyLatchedKey(km.act2)) latchedEdge |= 2;
+        if (anyLatchedKey(km.act3)) latchedEdge |= 4;
+        if (anyLatchedKey(km.act4)) latchedEdge |= 8;
 
         // 2. Full W3C Gamepad API Merge (Analog Stick + D-Pad + Selectable Fight/Standard/Nintendo/Triggers Layouts!)
         let gp = null;
@@ -973,10 +999,10 @@
 
           const lay = GAMEPAD_LAYOUTS[gamepadLayout] || GAMEPAD_LAYOUTS.standard;
           const btnDown = (idx) => !!(btns[idx] && (btns[idx].pressed || btns[idx].value > 0.35));
-          for (let bi = 0; bi < lay.act1.length; bi++) if (btnDown(lay.act1[bi])) acts |= 1;
-          for (let bi = 0; bi < lay.act2.length; bi++) if (btnDown(lay.act2[bi])) acts |= 2;
-          for (let bi = 0; bi < lay.act3.length; bi++) if (btnDown(lay.act3[bi])) acts |= 4;
-          for (let bi = 0; bi < lay.act4.length; bi++) if (btnDown(lay.act4[bi])) acts |= 8;
+          for (let bi = 0; bi < lay.act1.length; bi++) if (btnDown(lay.act1[bi])) heldActs |= 1;
+          for (let bi = 0; bi < lay.act2.length; bi++) if (btnDown(lay.act2[bi])) heldActs |= 2;
+          for (let bi = 0; bi < lay.act3.length; bi++) if (btnDown(lay.act3[bi])) heldActs |= 4;
+          for (let bi = 0; bi < lay.act4.length; bi++) if (btnDown(lay.act4[bi])) heldActs |= 8;
 
           if (p === 0 && onPause) {
             const stBtn = btnDown(9);
@@ -986,16 +1012,17 @@
         }
 
         // 3. Twin-Stick right stick auto-fires Action 1
-        if (style === STYLES.TWIN_STICK && aimAct) acts |= 1;
+        if (style === STYLES.TWIN_STICK && aimAct) heldActs |= 1;
 
         // 4. Desktop Mouse & Trackpad Integration (P1)
         st.hasTarget = false;
-        if (p === 0 && mouseState.active && pMode !== POINTER_MODES.OFF && style !== STYLES.TACTICAL_DIRECT) {
+        const usingVirtualP1 = (touchBtns[0].mask !== 0 || tLatched !== 0 || touchMove[0].active);
+        if (p === 0 && !usingVirtualP1 && mouseState.active && pMode !== POINTER_MODES.OFF && style !== STYLES.TACTICAL_DIRECT) {
           // Mouse buttons map consistently across all desktop pointer modes:
           // Left-Click (1) -> Act1 (unless drag-steer is dragging), Right-Click/2-Finger (2) -> Act2, Mid-Click (4) -> Act3
-          if (pMode !== POINTER_MODES.DRAG_STEER && (mouseState.buttons & 1)) acts |= 1;
-          if (mouseState.buttons & 2) acts |= 2;
-          if (mouseState.buttons & 4) acts |= (buttonsDef.length >= 3 ? 4 : 2);
+          if (pMode !== POINTER_MODES.DRAG_STEER && (mouseState.buttons & 1)) heldActs |= 1;
+          if (mouseState.buttons & 2) heldActs |= 2;
+          if (mouseState.buttons & 4) heldActs |= (buttonsDef.length >= 3 ? 4 : 2);
 
           if (getEntityPos) {
             const ep = getEntityPos(0);
@@ -1056,10 +1083,12 @@
         st.move.x = mx; st.move.y = my;
         st.aim.x = ax;  st.aim.y = ay;
         st.aimActive = aimAct;
+        const acts = heldActs | latchedEdge;
         st.actions = acts;
-        st.pressed = acts & ~st._prevActions;
-        st._prevActions = acts;
+        st.pressed = (acts & ~st._prevActions) | latchedEdge;
+        st._prevActions = heldActs;
       }
+      latchedKeys.clear();
 
       if (style === STYLES.TACTICAL_DIRECT) syncTacticalHints();
     }
@@ -1329,8 +1358,9 @@
       },
 
       setStyle(nextStyle) {
-        if (!nextStyle || nextStyle === style) return;
-        style = nextStyle;
+        const norm = normalizeStyle(nextStyle);
+        if (norm === style) return;
+        style = norm;
         rebuildPods();
       },
 
@@ -1387,6 +1417,10 @@
       setActive(on) {
         active = !!on;
         if (!active) resetAllTouch();
+        else {
+          if (document.activeElement && document.activeElement !== canvas && document.activeElement.blur) document.activeElement.blur();
+          if (canvas && canvas.focus) try { canvas.focus({ preventScroll: true }); } catch (_) {}
+        }
         applyVisibility();
       },
       setTurns(turnMgr) { turns = turnMgr || null; syncTacticalHints(); },

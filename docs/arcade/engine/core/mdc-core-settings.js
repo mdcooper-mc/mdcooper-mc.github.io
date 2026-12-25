@@ -1005,11 +1005,22 @@
 
     if (controls) {
       if (controls.mountKeyBinder) controls.mountKeyBinder(store.getSlots('keybinds'));
-      unsubs.push(store.subscribe('controlStyle', (v) => controls.setStyle(v)));
-      unsubs.push(store.subscribe('pointerMode', (v) => controls.setPointerMode(v)));
-      unsubs.push(store.subscribe('touchUI', (v) => controls.setTouchUI(v)));
-      unsubs.push(store.subscribe('spacing', (v) => controls.setSpacing(v)));
+      const syncCtrl = () => {
+        if (controls.setPlayers && store.get('players') != null) controls.setPlayers(store.get('players'));
+        if (controls.setStyle) controls.setStyle(store.resolve('controlStyle'));
+        if (controls.setPointerMode) controls.setPointerMode(store.resolve('pointerMode'));
+        if (controls.setTouchUI) controls.setTouchUI(store.resolve('touchUI'));
+        if (controls.setSpacing) controls.setSpacing(store.resolve('spacing'));
+        if (controls.setFatFingers) controls.setFatFingers(store.get('fatFingers'));
+      };
+      syncCtrl();
+      unsubs.push(store.subscribe('players', (n) => controls.setPlayers && controls.setPlayers(n)));
+      unsubs.push(store.subscribe('controlStyle', () => controls.setStyle(store.resolve('controlStyle'))));
+      unsubs.push(store.subscribe('pointerMode', () => controls.setPointerMode(store.resolve('pointerMode'))));
+      unsubs.push(store.subscribe('touchUI', () => controls.setTouchUI(store.resolve('touchUI'))));
+      unsubs.push(store.subscribe('spacing', () => controls.setSpacing(store.resolve('spacing'))));
       unsubs.push(store.subscribe('fatFingers', (v) => controls.setFatFingers(v)));
+      unsubs.push(store.subscribe('setupPreset', syncCtrl));
     }
 
     if (audio) {

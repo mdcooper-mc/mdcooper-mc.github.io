@@ -1329,13 +1329,14 @@
     border: 1.5px solid rgba(148, 184, 232, 0.3);
     pointer-events: none;
   }
+  .mdc-seat-bl { left: max(10px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom)); }
+  .mdc-seat-br { right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); }
   .mdc-core-pod.mdc-fighter-pod {
-    gap: 14px;
-    padding: 8px 12px;
-    background: rgba(6, 10, 22, 0.56);
-    border-radius: 22px;
-    backdrop-filter: blur(4px);
+    gap: 12px; padding: 8px 12px; background: rgba(6, 10, 22, 0.62);
+    border-radius: 22px; backdrop-filter: blur(4px); max-width: calc(50vw - 16px);
   }
+  .mdc-core-pod.mdc-fighter-pod.mdc-seat-solo { max-width: none; background: transparent; backdrop-filter: none; padding: 0; }
+  .mdc-core-ctrl-layer.mdc-fat-fingers .mdc-core-act-cluster.mdc-cluster-4 .mdc-core-act-btn:nth-child(2) { transform: none; }
   .mdc-core-act-btn.mdc-btn-pulse {
     animation: mdcBtnPulse 0.72s ease-in-out infinite alternate;
     border-color: #ffffff !important;

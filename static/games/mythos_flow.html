@@ -4479,6 +4479,7 @@
     }, { passive: true });
     window.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' && State.screen === 'PLAYING') {
+        if (e.target && e.target.closest && (e.target.closest('.mdc-core-ctrl-layer') || e.target.closest('.mdc-core-rim'))) return;
         mouseScrX = e.clientX; mouseScrY = e.clientY;
         lastMouseClickAt = State.time;
       }
@@ -5918,7 +5919,7 @@
     });
     settings.subscribe('controlStyle', () => controls.setStyle(settings.resolve('controlStyle')));
     settings.subscribe('pointerMode', () => controls.setPointerMode(settings.resolve('pointerMode')));
-    settings.subscribe('players', (n) => { controls.setPlayers(n); syncRosterUI(); if (State.screen === 'START') startAttractMode(); });
+    settings.subscribe('players', (n) => { const nH = clamp(n | 0, 1, 4); controls.setPlayers(nH); for (let i = 0; i < beasts.length; i++) { beasts[i].mode = beasts[i].slot < nH ? 'human' : 'ai'; if (beasts[i].slot < 4) beasts[i].rot180 = beasts[i].mode === 'human' && seatConfigs[beasts[i].slot].rot180; } syncRosterUI(); if (State.screen === 'START') startAttractMode(); });
     settings.subscribe('bots', () => { syncRosterUI(); if (State.screen === 'START') startAttractMode(); });
     settings.subscribe('music', (on) => { audio.setMusicEnabled(on); syncRimButtons(); });
     settings.subscribe('minimap', syncRimButtons);
