@@ -13,8 +13,8 @@
       version: '2.3.3'
     };
   </script>
-  <script src="../arcade/engine/mdc-core-loader.js?v=2.3.3"
-          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.3';document.head.appendChild(s);})()"></script>
+  <script src="../arcade/engine/mdc-core-loader.js?v=2.3.5"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.5';document.head.appendChild(s);})()"></script>
   <style>
     .cc-meta-pill { position:fixed; left:50%; top:max(8px, env(safe-area-inset-top)); transform:translateX(-50%); z-index:19; pointer-events:none; display:flex; align-items:center; gap:6px; padding:4px 10px; border-radius:99px; background:var(--mdc-core-panel); border:1.5px solid rgba(250,204,21,0.55); font-family:var(--mdc-core-mono); font-variant-numeric:tabular-nums; font-size:9.5px; font-weight:900; white-space:nowrap; }
     .cc-meta-pill.frenzy { border-color:var(--mdc-core-crimson); color:#fef08a; background:rgba(120,16,38,0.92); }
@@ -570,9 +570,14 @@
           const trace = (poly, ox, oy) => { ctx.beginPath(); for (let i = 0; i < 12; i++) { const p = poly[i]; if (i === 0) ctx.moveTo(p.x + ox, p.y + oy); else ctx.lineTo(p.x + ox, p.y + oy); } ctx.closePath(); };
           trace(Board.starPoly, 0, 7); ctx.fillStyle = 'rgba(0,0,0,0.60)'; ctx.fill();
           trace(Board.starPoly, 0, 0);
-          const bGrad = ctx.createRadialGradient(Board.cx, Board.cy, Board.spacing, Board.cx, Board.cy, Board.spacing * (Board.R * 2.1));
-          bGrad.addColorStop(0, 'rgba(18, 28, 54, 0.94)'); bGrad.addColorStop(0.65, 'rgba(9, 14, 30, 0.96)'); bGrad.addColorStop(1, 'rgba(5, 8, 18, 0.98)');
-          ctx.fillStyle = bGrad; ctx.fill();
+          const bgKey = `${Board.cx}|${Board.cy}|${Board.spacing}|${Board.R}`;
+          if (Board._bGradKey !== bgKey) {
+            Board._bGradKey = bgKey;
+            const bGrad = ctx.createRadialGradient(Board.cx, Board.cy, Board.spacing, Board.cx, Board.cy, Board.spacing * (Board.R * 2.1));
+            bGrad.addColorStop(0, 'rgba(18, 28, 54, 0.94)'); bGrad.addColorStop(0.65, 'rgba(9, 14, 30, 0.96)'); bGrad.addColorStop(1, 'rgba(5, 8, 18, 0.98)');
+            Board._bGrad = bGrad;
+          }
+          ctx.fillStyle = Board._bGrad; ctx.fill();
           ctx.strokeStyle = State.mode === 'frenzy' ? '#facc15' : landSys.config.accent; ctx.lineWidth = State.mode === 'frenzy' ? 3.5 : 2.4; ctx.stroke();
           if (Board.bevelPoly.length === 12) {
             trace(Board.bevelPoly, 0, 0); ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.2; ctx.stroke();
@@ -702,9 +707,10 @@
         }
       }
 
+      let _cRect = view.canvas.getBoundingClientRect();
+      view.onResize(() => { _cRect = view.canvas.getBoundingClientRect(); });
       function getCanvasPt(e) {
-        const rect = view.canvas.getBoundingClientRect();
-        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        return { x: e.clientX - _cRect.left, y: e.clientY - _cRect.top };
       }
 
       function findHumanMarbleAt(px, py) {

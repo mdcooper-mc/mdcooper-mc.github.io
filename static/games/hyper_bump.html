@@ -13,8 +13,8 @@
       version: '2.3.3'
     };
   </script>
-  <script src="../arcade/engine/mdc-core-loader.js?v=2.3.3"
-          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.3';document.head.appendChild(s);})()"></script>
+  <script src="../arcade/engine/mdc-core-loader.js?v=2.3.5"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.5';document.head.appendChild(s);})()"></script>
   <style>
     .hb-meta-pill { position:fixed; left:50%; top:max(8px, env(safe-area-inset-top)); transform:translateX(-50%); z-index:19; pointer-events:none; display:flex; align-items:center; gap:7px; padding:4px 10px; border-radius:99px; background:var(--mdc-core-panel); border:1.5px solid rgba(250,204,21,0.55); font-family:var(--mdc-core-mono); font-variant-numeric:tabular-nums; font-size:9.5px; font-weight:900; white-space:nowrap; }
     .hb-fv-trk { width:62px; height:5.5px; border-radius:99px; background:rgba(255,255,255,0.14); overflow:hidden; }
@@ -851,9 +851,13 @@
           ctx.beginPath(); for (let i = 0; i < Arena.verts.length; i++) { const v = Arena.verts[i]; if (i === 0) ctx.moveTo(v.x, v.y); else ctx.lineTo(v.x, v.y); } ctx.closePath();
           ctx.fillStyle = 'rgba(7, 11, 24, 0.86)'; ctx.fill(); ctx.clip();
           for (const p of G.players) if (p.alive) {
-            const s = p.side, g = ctx.createLinearGradient(s.mx, s.my, s.mx + s.nx * s.reach, s.my + s.ny * s.reach);
-            g.addColorStop(0, p.pal.colour); g.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.globalAlpha = 0.16; ctx.fillStyle = g;
+            const s = p.side;
+            if (!s._zoneGrad || s._zoneCol !== p.pal.colour) {
+              const g = ctx.createLinearGradient(s.mx, s.my, s.mx + s.nx * s.reach, s.my + s.ny * s.reach);
+              g.addColorStop(0, p.pal.colour); g.addColorStop(1, 'rgba(0,0,0,0)');
+              s._zoneGrad = g; s._zoneCol = p.pal.colour;
+            }
+            ctx.globalAlpha = 0.16; ctx.fillStyle = s._zoneGrad;
             ctx.beginPath(); ctx.moveTo(s.ax, s.ay); ctx.lineTo(s.bx, s.by); ctx.lineTo(s.bx + s.nx * s.reach, s.by + s.ny * s.reach); ctx.lineTo(s.ax + s.nx * s.reach, s.ay + s.ny * s.reach); ctx.closePath(); ctx.fill();
             ctx.globalAlpha = 1;
           }
@@ -948,9 +952,10 @@
         return { x, y };
       }
 
+      let _cRect = view.canvas.getBoundingClientRect();
       view.canvas.addEventListener('pointerdown', (e) => {
         e.preventDefault(); sfx.unlock(); if (G.mode !== 'playing') return;
-        const rect = view.canvas.getBoundingClientRect(), x = e.clientX - rect.left, y = e.clientY - rect.top;
+        const x = e.clientX - _cRect.left, y = e.clientY - _cRect.top;
         if (G.bonus && Math.hypot(G.bonus.x - x, G.bonus.y - y) <= G.bonus.r + 24) {
           let bp = 0, bd = 1e9; for (const p of G.players) if (p.alive && !p.isAI) { const d = Math.hypot(p.side.mx - x, p.side.my - y); if (d < bd) { bd = d; bp = p.id; } }
           triggerSlapBonus(bp); return;
@@ -969,13 +974,13 @@
           G.ptrs.set(e.pointerId, { pid: pickP.id, x, y, bx: cl.x, by: cl.y, vx: 0, vy: 0, prev: false });
         }
       });
-      window.addEventListener('pointermove', (e) => { const p = G.ptrs.get(e.pointerId); if (!p) return; const r = view.canvas.getBoundingClientRect(); p.x = e.clientX - r.left; p.y = e.clientY - r.top; });
+      window.addEventListener('pointermove', (e) => { const p = G.ptrs.get(e.pointerId); if (!p) return; p.x = e.clientX - _cRect.left; p.y = e.clientY - _cRect.top; });
       const endP = (e) => G.ptrs.delete(e.pointerId);
       window.addEventListener('pointerup', endP); window.addEventListener('pointercancel', endP);
       window.addEventListener('keydown', (e) => { if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault(); G.keys[e.code] = true; });
       window.addEventListener('keyup', (e) => { G.keys[e.code] = false; });
 
-      view.onResize((vp) => { beautify.resize(vp.view); Arena.build(); });
+      view.onResize((vp) => { _cRect = view.canvas.getBoundingClientRect(); beautify.resize(vp.view); Arena.build(); });
       const loop = Loop.create({ fixedHz: 60, onUpdate: update, onRender: render, onFlushHUD: () => hud.flush() });
       beautify.attach({ bus, audio: sfx, loop, sparks, rings, floats, viewport: view, eventTypes: Events.Types });
 

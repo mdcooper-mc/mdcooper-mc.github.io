@@ -13,8 +13,8 @@
       version: '2.3.3'
     };
   </script>
-  <script src="../arcade/engine/mdc-core-loader.js?v=2.3.3"
-          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.3';document.head.appendChild(s);})()"></script>
+  <script src="../arcade/engine/mdc-core-loader.js?v=2.3.5"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.5';document.head.appendChild(s);})()"></script>
   <style>
     .bm-meta-pill { position:fixed; left:50%; top:max(8px, env(safe-area-inset-top)); transform:translateX(-50%); z-index:19; pointer-events:none; display:flex; align-items:center; gap:6px; padding:4px 10px; border-radius:99px; background:var(--mdc-core-panel); border:1.5px solid rgba(250,204,21,0.55); font-family:var(--mdc-core-mono); font-variant-numeric:tabular-nums; font-size:9.5px; font-weight:900; white-space:nowrap; }
     .bm-tm { color:#34d399; }
@@ -1084,15 +1084,29 @@
         }
 
         // 3. Reusable Brushed-Titanium Rotating 4-Socket Pods!
+        const podRad = ts * 0.58, podHR = Math.max(5.5, ts * 0.21);
+        if (BoardCam._podGradR !== podRad) {
+          BoardCam._podGradR = podRad;
+          const g0 = ctx.createRadialGradient(-podRad * 0.25, -podRad * 0.25, podRad * 0.1, 0, 0, podRad);
+          g0.addColorStop(0, '#64748b'); g0.addColorStop(0.55, '#1e293b'); g0.addColorStop(1, '#090e1c');
+          BoardCam._podGradNorm = g0;
+          const g1 = ctx.createRadialGradient(-podRad * 0.25, -podRad * 0.25, podRad * 0.1, 0, 0, podRad);
+          g1.addColorStop(0, '#fef08a'); g1.addColorStop(0.55, '#1e293b'); g1.addColorStop(1, '#090e1c');
+          BoardCam._podGradFlash = g1;
+        }
+        if (BoardCam._hubGradR !== podHR) {
+          BoardCam._hubGradR = podHR;
+          const hg = ctx.createRadialGradient(-podHR * 0.3, -podHR * 0.3, 1, 0, 0, podHR);
+          hg.addColorStop(0, '#fef08a'); hg.addColorStop(0.55, '#eab308'); hg.addColorStop(1, '#854d0e');
+          BoardCam._hubGrad = hg;
+        }
         for (const pod of G.pods) {
-          const pos = BoardCam.gridToWorld(pod.c, pod.r), rad = ts * 0.58, sd = ts * 0.405, sR = Math.max(4.5, ts * 0.18), hR = Math.max(5.5, ts * 0.21);
+          const pos = BoardCam.gridToWorld(pod.c, pod.r), rad = podRad, sd = ts * 0.405, sR = Math.max(4.5, ts * 0.18), hR = podHR;
           const hov = G.hoverPod === pod;
           ctx.save(); ctx.translate(pos.x, pos.y);
           ptA.set(2, 3); Vector.drawContactShadow(ctx, ptA, rad * 2.1, rad * 2.0, 0.50);
           ctx.save(); ctx.rotate(pod.visualAngle);
-          const mg = ctx.createRadialGradient(-rad * 0.25, -rad * 0.25, rad * 0.1, 0, 0, rad);
-          mg.addColorStop(0, pod.blastFlash > 0 ? '#fef08a' : '#64748b'); mg.addColorStop(0.55, '#1e293b'); mg.addColorStop(1, '#090e1c');
-          ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(0, 0, rad, 0, TWO_PI); ctx.fill();
+          ctx.fillStyle = pod.blastFlash > 0 ? BoardCam._podGradFlash : BoardCam._podGradNorm; ctx.beginPath(); ctx.arc(0, 0, rad, 0, TWO_PI); ctx.fill();
           ctx.strokeStyle = hov ? '#00f0ff' : (pod.owner === 1 ? '#ff2e93' : '#94a3b8'); ctx.lineWidth = Math.max(1.4, ts * 0.045); ctx.stroke();
           for (let d = 0; d < 4; d++) {
             const sx = DIRS[d].dx * sd, sy = DIRS[d].dy * sd, col = pod.sockets[d], canGo = col !== null && hasPodExit(pod, d);
@@ -1107,9 +1121,7 @@
             }
           }
           ctx.restore();
-          const hg = ctx.createRadialGradient(-hR * 0.3, -hR * 0.3, 1, 0, 0, hR);
-          hg.addColorStop(0, '#fef08a'); hg.addColorStop(0.55, '#eab308'); hg.addColorStop(1, '#854d0e');
-          ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(0, 0, hR, 0, TWO_PI); ctx.fill();
+          ctx.fillStyle = BoardCam._hubGrad; ctx.beginPath(); ctx.arc(0, 0, hR, 0, TWO_PI); ctx.fill();
           ctx.strokeStyle = (hov && G.hoverZone === 'hub') ? '#fff' : '#090e1c'; ctx.lineWidth = 1.6; ctx.stroke();
           ctx.strokeStyle = '#050811'; ctx.lineWidth = Math.max(1.3, hR * 0.18); ctx.beginPath(); ctx.arc(0, 0, hR * 0.48, -Math.PI * 0.8, Math.PI * 0.65); ctx.stroke();
           for (const st of G.ptrs.values()) if (st.pod === pod && st.hp > 0.08 && !st.held) { ctx.strokeStyle = '#ff2e93'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, hR + 4, -Math.PI * 0.5, -Math.PI * 0.5 + TWO_PI * st.hp); ctx.stroke(); }
@@ -1184,12 +1196,14 @@
         return null;
       }
 
+      let _cRect = view.canvas.getBoundingClientRect();
+      view.onResize(() => { _cRect = view.canvas.getBoundingClientRect(); });
       view.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
       view.canvas.addEventListener('pointerdown', (e) => {
         e.preventDefault(); sfx.unlock();
         if (G.mode === 'intro') { G.mode = 'playing'; overlays.hideAll(); return; }
         if (G.mode !== 'playing') return;
-        const rect = view.canvas.getBoundingClientRect(), sx = e.clientX - rect.left, sy = e.clientY - rect.top, wp = BoardCam.screenToWorld(sx, sy);
+        const sx = e.clientX - _cRect.left, sy = e.clientY - _cRect.top, wp = BoardCam.screenToWorld(sx, sy);
         const ow = (settings.get('playMode') === 'duel' && sy < view.view.height * 0.5) ? 1 : 0;
 
         if (G.clashOrb && Math.hypot(wp.x - G.clashOrb.x, wp.y - G.clashOrb.y) <= Math.max(28, BoardCam.tileSize * 0.75)) {
@@ -1219,7 +1233,7 @@
       });
 
       window.addEventListener('pointermove', (e) => {
-        const rect = view.canvas.getBoundingClientRect(), sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+        const sx = e.clientX - _cRect.left, sy = e.clientY - _cRect.top;
         if (G.pan && G.pan.id === e.pointerId) { BoardCam.camX -= (sx - G.pan.lx) / BoardCam.zoom; BoardCam.camY -= (sy - G.pan.ly) / BoardCam.zoom; BoardCam.clamp(); G.pan.lx = sx; G.pan.ly = sy; return; }
         const st = G.ptrs.get(e.pointerId);
         if (st && Math.hypot(sx - st.sx, sy - st.sy) > 14) { st.t0 = 0; st.hp = 0; }
@@ -1229,7 +1243,7 @@
         if (G.pan && G.pan.id === e.pointerId) { G.pan = null; return; }
         const st = G.ptrs.get(e.pointerId); if (!st) return; G.ptrs.delete(e.pointerId);
         if (st.held || G.mode !== 'playing') return;
-        const rect = view.canvas.getBoundingClientRect(), dx = (e.clientX - rect.left) - st.sx, dy = (e.clientY - rect.top) - st.sy;
+        const dx = (e.clientX - _cRect.left) - st.sx, dy = (e.clientY - _cRect.top) - st.sy;
         if (Math.hypot(dx, dy) >= 18) { ejectSocket(st.pod, inferDir(dx, dy), true); return; }
         if (st.zone === 'hub') rotatePod(st.pod);
         else if (st.pod.sockets[st.zone] !== null) ejectSocket(st.pod, st.zone, true);

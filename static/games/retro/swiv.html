@@ -32,7 +32,7 @@
         var base = candidates[i];
         window.MDC_CORE_BOOT.localBase = base;
         var sc = document.createElement('script');
-        sc.src = base + 'mdc-core-loader.js?v=2.3.4';
+        sc.src = base + 'mdc-core-loader.js?v=2.3.5';
         sc.onerror = function () { loadCore(i + 1); };
         document.head.appendChild(sc);
       }
@@ -1290,8 +1290,14 @@
       terrainMesh: null, biomeTexes: [], wallTex: null, waterMesh: null, waterTex: null,
       tileProps: new Map(),
       weatherInst: null, dummy: new THREE.Object3D(), tmpCol: new THREE.Color(),
-      shockwaves: [], beams: [], geo: {}, mats: {}, tex: {},
+      shockwaves: [], beams: [], geo: {}, mats: {}, tex: {}, _sharedSet: null,
       viewW: 1280, viewH: 720, lastSnapZ: 1e9,
+
+      removeAndDispose(mesh) {
+        if (!mesh) return;
+        this.scene.remove(mesh);
+        ThreeD.disposeObject3D(mesh, this._sharedSet);
+      },
 
       init() {
         const st = ThreeD.createStage('#webgl-canvas', {
@@ -1347,6 +1353,7 @@
         this.mats.eBullet  = new THREE.MeshBasicMaterial({ color: 0xff3b5c });
         this.mats.eMortar  = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
         this.mats.shadow   = new THREE.MeshBasicMaterial({ color: 0x020612, transparent: true, opacity: 0.44, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+        this._sharedSet    = new Set([...Object.values(this.geo), ...Object.values(this.mats)]);
 
         this.buildTerrain();
         this.buildWater();
@@ -1777,7 +1784,7 @@
             keep.add(key);
             let entry = this.tileProps.get(key);
             if (!entry || entry.tile !== tile || entry.bIdx !== bIdx) {
-              if (entry) this.scene.remove(entry.mesh);
+              if (entry) this.removeAndDispose(entry.mesh);
               const mesh = this.buildTileProp(tile, bIdx);
               this.scene.add(mesh);
               entry = { mesh, tile, bIdx };
@@ -1792,7 +1799,7 @@
           }
         }
         for (const [k, entry] of this.tileProps.entries()) {
-          if (!keep.has(k)) { this.scene.remove(entry.mesh); this.tileProps.delete(k); }
+          if (!keep.has(k)) { this.removeAndDispose(entry.mesh); this.tileProps.delete(k); }
         }
       },
 
@@ -2285,7 +2292,7 @@
 
       reset() {
         this.grid.fill(0); this.hp.fill(0); this.rowBiome.fill(0); this.lastRow = -1;
-        for (const entry of World3D.tileProps.values()) World3D.scene.remove(entry.mesh);
+        for (const entry of World3D.tileProps.values()) World3D.removeAndDispose(entry.mesh);
         World3D.tileProps.clear();
         World3D.lastSnapZ = 1e9;
       },
@@ -2744,7 +2751,7 @@
       if (!st.el) return;
       const knob = st.el.querySelector('.stick-knob');
       const upd = (e) => {
-        const r = st.el.getBoundingClientRect(), maxR = Math.max(24, r.width * 0.36);
+        const maxR = st.maxR || 36;
         const dx = e.clientX - st.ox, dy = e.clientY - st.oy, d = Math.hypot(dx, dy);
         const c = d > maxR ? maxR / d : 1;
         st.x = (dx * c) / maxR; st.y = (dy * c) / maxR;
@@ -2756,6 +2763,7 @@
         st.id = e.pointerId;
         const r = st.el.getBoundingClientRect();
         st.ox = r.left + r.width * 0.5; st.oy = r.top + r.height * 0.5;
+        st.maxR = Math.max(24, r.width * 0.36);
         st.el.classList.add('active');
         try { st.el.setPointerCapture(e.pointerId); } catch (_) {}
         upd(e);
@@ -3085,12 +3093,12 @@
     // =========================================================================
     function clearWorldEntities() {
       for (const arr of [pBullets, eBullets, mortarShells, enemies, powerups, barrels, autoTurrets, napalmPools]) {
-        for (const it of arr) if (it.mesh) World3D.scene.remove(it.mesh);
+        for (const it of arr) if (it.mesh) World3D.removeAndDispose(it.mesh);
         arr.length = 0;
       }
       for (const p of players) {
-        if (p.mesh) { World3D.scene.remove(p.mesh); p.mesh = null; }
-        for (const dm of p.droneMeshes) World3D.scene.remove(dm);
+        if (p.mesh) { World3D.removeAndDispose(p.mesh); p.mesh = null; }
+        for (const dm of p.droneMeshes) World3D.removeAndDispose(dm);
         p.droneMeshes.length = 0;
       }
       for (const pt of particles) pt.active = false;
@@ -3295,9 +3303,9 @@
       AudioEngine.cue('big_explode', 0.5); haptic(60);
       World3D.spawnShockwave(p.x, 2.0, p.z, 0x00f0ff, 58);
 
-      for (const eb of eBullets) World3D.scene.remove(eb.mesh);
+      for (const eb of eBullets) World3D.removeAndDispose(eb.mesh);
       eBullets.length = 0;
-      for (const ms of mortarShells) World3D.scene.remove(ms.mesh);
+      for (const ms of mortarShells) World3D.removeAndDispose(ms.mesh);
       mortarShells.length = 0;
 
       for (const e of enemies.slice()) {
@@ -3312,8 +3320,8 @@
       if (!br) return;
       const idx = barrels.indexOf(br);
       if (idx === -1) return;
-      World3D.scene.remove(br.mesh);
-      barrels.splice(idx, 1);
+      World3D.removeAndDispose(br.mesh);
+      M.swapPop(barrels, idx);
       spawnExplosion3D(br.x, 1.5, br.z, true, 0xfb923c);
       AudioEngine.cue('big_explode', (br.x + HALF_W) / PLAY_W);
       State.shake = Math.max(State.shake, 2.4);
@@ -3399,8 +3407,8 @@
       if (!e) return;
       const idx = enemies.indexOf(e);
       if (idx === -1) return;
-      World3D.scene.remove(e.mesh);
-      enemies.splice(idx, 1);
+      World3D.removeAndDispose(e.mesh);
+      M.swapPop(enemies, idx);
 
       State.kills++;
       State.combo = State.comboTimer > 0 ? Math.min(5, State.combo + 1) : 1;
@@ -4143,7 +4151,7 @@
             const ebul = eBullets[eb];
             if (ebul && Math.hypot(ebul.x - b.x, ebul.z - b.z) < 6.5) {
               spawnSparks3D(eBullets[eb].x, eBullets[eb].y, eBullets[eb].z, 3, 0xc084fc);
-              World3D.scene.remove(eBullets[eb].mesh); eBullets.splice(eb, 1);
+              World3D.removeAndDispose(eBullets[eb].mesh); M.swapPop(eBullets, eb);
             }
           }
         }
@@ -4186,7 +4194,7 @@
             }
           }
         }
-        if (remove) { World3D.scene.remove(b.mesh); pBullets.splice(i, 1); }
+        if (remove) { World3D.removeAndDispose(b.mesh); M.swapPop(pBullets, i); }
       }
 
       // Update Barrels, Auto-Turrets & Napalm Pools
@@ -4203,11 +4211,11 @@
           }
         }
         if (exploded) continue;
-        if (br.z > HALF_D + 8) { const rm = barrels.indexOf(br); if (rm !== -1) { World3D.scene.remove(br.mesh); barrels.splice(rm, 1); } }
+        if (br.z > HALF_D + 8) { const rm = barrels.indexOf(br); if (rm !== -1) { World3D.removeAndDispose(br.mesh); M.swapPop(barrels, rm); } }
       }
       for (let i = autoTurrets.length - 1; i >= 0; i--) {
         const tr = autoTurrets[i]; tr.life--; tr.z += State.bossActive ? 0 : State.scrollSpeed * 0.45;
-        if (tr.life <= 0 || tr.z > HALF_D + 8) { World3D.scene.remove(tr.mesh); autoTurrets.splice(i, 1); continue; }
+        if (tr.life <= 0 || tr.z > HALF_D + 8) { World3D.removeAndDispose(tr.mesh); M.swapPop(autoTurrets, i); continue; }
         if (tr.fireCd > 0) tr.fireCd--;
         let tgt = null, bd = 52;
         for (const e of enemies) { if (e.z > -HALF_D) { const d = Math.hypot(e.x - tr.x, e.z - tr.z); if (d < bd) { bd = d; tgt = e; } } }
@@ -4222,7 +4230,7 @@
       }
       for (let i = napalmPools.length - 1; i >= 0; i--) {
         const np = napalmPools[i]; np.life--; np.z += State.bossActive ? 0 : State.scrollSpeed;
-        if (np.life <= 0 || np.z > HALF_D + 12) { World3D.scene.remove(np.mesh); napalmPools.splice(i, 1); continue; }
+        if (np.life <= 0 || np.z > HALF_D + 12) { World3D.removeAndDispose(np.mesh); M.swapPop(napalmPools, i); continue; }
         if (State.tick % 8 === 0) {
           spawnParticle3D(np.x + (rand() - 0.5) * np.r, 1.0, np.z + (rand() - 0.5) * np.r, 0, 0.45, 0, 14, 1.1, 0xfb923c);
           for (const e of enemies.slice()) {
@@ -4247,7 +4255,7 @@
             if (p.kind === 'JEEP' && p.jumpY > 3.0) continue; // Jumping over a mortar blast dodges it cleanly!
             if (Math.hypot(p.x - ms.tx, p.z - ms.tz) < ms.r) damagePlayer(p);
           }
-          World3D.scene.remove(ms.mesh); mortarShells.splice(i, 1);
+          World3D.removeAndDispose(ms.mesh); M.swapPop(mortarShells, i);
         }
       }
 
@@ -4263,7 +4271,7 @@
         if (e.empTicks > 0) {
           e.empTicks--;
           if (e.type !== 'boss') e.z += State.bossActive ? 0 : State.scrollSpeed;
-          if (e.z > HALF_D + 12 && e.type !== 'boss') { World3D.scene.remove(e.mesh); enemies.splice(i, 1); }
+          if (e.z > HALF_D + 12 && e.type !== 'boss') { World3D.removeAndDispose(e.mesh); M.swapPop(enemies, i); }
           continue;
         }
 
@@ -4311,7 +4319,7 @@
               spawnEnemyBullet(e.x, e.y + 3.2, e.z, Math.cos(e.angle) * 0.82, Math.sin(e.angle) * 0.82);
             }
           }
-          if (Math.abs(e.x) > HALF_W + 18) { World3D.scene.remove(e.mesh); enemies.splice(i, 1); continue; }
+          if (Math.abs(e.x) > HALF_W + 18) { World3D.removeAndDispose(e.mesh); M.swapPop(enemies, i); continue; }
         } else if (e.type === 'gunboat') {
           // TOWN/RIVER: Fast hydro-cruiser strafing with twin torpedoes!
           e.x += e.vx; e.z += e.vz;
@@ -4566,7 +4574,7 @@
           const gy = World3D.getGroundY(e.x, e.z);
           e.y = e.type === 'sand_worm' ? (e.open ? gy : gy - 5.2) : gy;
         }
-        if (e.z > HALF_D + 12 && e.type !== 'boss') { World3D.scene.remove(e.mesh); enemies.splice(i, 1); continue; }
+        if (e.z > HALF_D + 12 && e.type !== 'boss') { World3D.removeAndDispose(e.mesh); M.swapPop(enemies, i); continue; }
 
         // True 3D Sphere-Sphere Player-Enemy Collision (MDCCore.Collision.D3)
         for (const p of players) {
@@ -4596,18 +4604,18 @@
             if (Math.hypot(p.x - b.x, p.z - b.z) < 2.6) { rem = true; damagePlayer(p); break; }
           }
         }
-        if (rem) { World3D.scene.remove(b.mesh); eBullets.splice(i, 1); }
+        if (rem) { World3D.removeAndDispose(b.mesh); M.swapPop(eBullets, i); }
       }
 
       // Update Power-Up Tokens
       for (let i = powerups.length - 1; i >= 0; i--) {
         const pw = powerups[i];
         pw.prevX = pw.x; pw.prevZ = pw.z; pw.timer++; pw.z += pw.vz;
-        if (pw.z > HALF_D + 8) { World3D.scene.remove(pw.mesh); powerups.splice(i, 1); continue; }
+        if (pw.z > HALF_D + 8) { World3D.removeAndDispose(pw.mesh); M.swapPop(powerups, i); continue; }
         for (const p of players) {
           if (!p.active || p.downed) continue;
           if (Math.hypot(p.x - pw.x, p.z - pw.z) < 5.4) {
-            World3D.scene.remove(pw.mesh); powerups.splice(i, 1);
+            World3D.removeAndDispose(pw.mesh); M.swapPop(powerups, i);
             addScore(500);
             spawnSparks3D(pw.x, 3.0, pw.z, 12, TOKEN_COLS[pw.kind] || 0xfacc15);
             if (pw.kind === 'P') { AudioEngine.cue('powerup', 0.5); p.power = Math.min(5, p.power + 1); spawnPopup(p.power === 5 ? 'MAX LV.5!' : 'POWER LV.' + p.power, pw.x, 5, pw.z, '#fde047'); }
@@ -4636,7 +4644,7 @@
       }
       for (let i = popups.length - 1; i >= 0; i--) {
         popups[i].life--; popups[i].y += 0.14;
-        if (popups[i].life <= 0) popups.splice(i, 1);
+        if (popups[i].life <= 0) M.swapPop(popups, i);
       }
     }
 

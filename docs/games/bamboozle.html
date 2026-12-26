@@ -13,8 +13,8 @@
       version: '2.3.3'
     };
   </script>
-  <script src="../arcade/engine/mdc-core-loader.js?v=2.3.3"
-          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.3';document.head.appendChild(s);})()"></script>
+  <script src="../arcade/engine/mdc-core-loader.js?v=2.3.5"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.5';document.head.appendChild(s);})()"></script>
   <style>
     .bz-meta-pill { position:fixed; left:50%; top:max(8px, env(safe-area-inset-top)); transform:translateX(-50%); z-index:19; pointer-events:none; display:flex; align-items:center; gap:7px; padding:4px 11px; border-radius:99px; background:var(--mdc-core-panel); border:1.5px solid rgba(250,204,21,0.55); font-family:var(--mdc-core-mono); font-variant-numeric:tabular-nums; font-size:9.5px; font-weight:900; white-space:nowrap; }
     .bz-badge { padding:1px 5px; border-radius:5px; font-size:8px; font-weight:900; background:rgba(255,255,255,0.08); color:var(--mdc-core-gold); }
@@ -564,9 +564,13 @@
           if (c.rot180) ctx.rotate(Math.PI);
           ctx.translate(-c.w * 0.5, -c.h * 0.5);
 
-          const bg = ctx.createLinearGradient(0, 0, 0, c.h);
-          bg.addColorStop(0, 'rgba(16,24,44,0.92)'); bg.addColorStop(1, 'rgba(7,11,22,0.96)');
-          ctx.fillStyle = bg; ctx.strokeStyle = p.col; ctx.lineWidth = 2.0;
+          if (c._bgGradH !== c.h) {
+            c._bgGradH = c.h;
+            const bg = ctx.createLinearGradient(0, 0, 0, c.h);
+            bg.addColorStop(0, 'rgba(16,24,44,0.92)'); bg.addColorStop(1, 'rgba(7,11,22,0.96)');
+            c._bgGrad = bg;
+          }
+          ctx.fillStyle = c._bgGrad; ctx.strokeStyle = p.col; ctx.lineWidth = 2.0;
           rrScratch.set(0, 0, c.w, c.h); Viewport.drawRoundRect(ctx, rrScratch, 14); ctx.fill(); ctx.stroke();
 
           // A. Sliding Secret Vault Header
@@ -710,10 +714,12 @@
         }
       }
 
+      let _cRect = view.canvas.getBoundingClientRect();
+      view.onResize(() => { _cRect = view.canvas.getBoundingClientRect(); });
       view.canvas.addEventListener('pointerdown', (e) => {
         e.preventDefault(); sfx.unlock();
         if (State.mode !== 'playing') return;
-        const rect = view.canvas.getBoundingClientRect(), sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+        const sx = e.clientX - _cRect.left, sy = e.clientY - _cRect.top;
 
         if (State.orb.active && Math.hypot(sx - State.orb.x, sy - State.orb.y) <= State.orb.r + 12) {
           claimOrb(isAI() ? 0 : (sy < State.orb.y ? 1 : 0)); return;

@@ -22,8 +22,8 @@
       version: '2.3.4'
     };
   </script>
-  <script src="../engine/mdc-core-loader.js?v=2.3.4"
-          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.4';document.head.appendChild(s);})()"></script>
+  <script src="../engine/mdc-core-loader.js?v=2.3.5"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.5';document.head.appendChild(s);})()"></script>
 </head>
 <body>
   <h1>MDC Core v2.3.4 — Fitness Functions &amp; TFBO Microbenchmarks</h1>
@@ -57,10 +57,11 @@
           catch (err) { failed++; log.push(`FAIL  ${name} -> ${err.message}`); }
         }
 
-        test('Reverse-order load via MDCCoreLoader proves C_e = 0 & version 2.1.1', () => {
-          assert(C.VERSION === '2.1.1', 'expected 2.1.1, got ' + C.VERSION);
+        test('Reverse-order load via MDCCoreLoader proves C_e = 0 & version parity (v2.3.5)', () => {
+          assert(window.MDCCoreLoader && C.VERSION === window.MDCCoreLoader.VERSION, 'Version drift: Core=' + C.VERSION + ' Loader=' + (window.MDCCoreLoader && window.MDCCoreLoader.VERSION));
+          assert(C.VERSION === '2.3.5', 'expected 2.3.5, got ' + C.VERSION);
           assert(window.MDCCoreLoader && window.MDCCoreLoader.status.failed.length === 0, 'Loader reported failures: ' + JSON.stringify(window.MDCCoreLoader && window.MDCCoreLoader.status.failed));
-          ['Types','Math','Pool','Spatial','Particles','Events','Loop','Viewport','Audio','Settings','UI','Vector','Beautify','Controls','AI']
+          ['Types','Math','Pool','Spatial','Particles','Events','Loop','Viewport','Audio','Settings','UI','Vector','Beautify','Controls','AI','Collision','ThreeD','Horde','Lands','Weapons']
             .forEach((k) => assert(Boolean(C[k]), 'Missing module ' + k));
         });
 
@@ -502,9 +503,10 @@
 
 
         // 25. Version Parity & All 21 C_e=0 Core Modules Loaded
-        test('All 21 core modules & v2.3.4 version parity (NS + Loader)', () => {
-          assert(C.VERSION === '2.3.4', 'Expected MDCCore.VERSION === 2.3.4, got ' + C.VERSION);
-          assert(window.MDCCoreLoader && window.MDCCoreLoader.VERSION === '2.3.4', 'Expected Loader VERSION 2.3.4');
+        test('All 21 core modules & v2.3.5 version parity (NS + Loader)', () => {
+          assert(C.VERSION === '2.3.5', 'Expected MDCCore.VERSION === 2.3.5, got ' + C.VERSION);
+          assert(window.MDCCoreLoader && window.MDCCoreLoader.VERSION === '2.3.5', 'Expected Loader VERSION 2.3.5');
+          assert(window.MDCCoreLoader.ALL_MODULES.length === 21, 'Expected 21 core modules, got ' + window.MDCCoreLoader.ALL_MODULES.length);
           assert(C.Collision && C.ThreeD && C.Horde && C.Lands && C.Weapons, 'Missing v2.1-v2.3 core modules');
         });
 
@@ -593,6 +595,60 @@
           aud.setMusicVolume(0.5);
           assert(Math.abs(aud.musicVolume - 0.5) < 1e-6, 'setMusicVolume failed');
           aud.destroy();
+        });
+
+        // 30. Section 5 Gate: Zero-Allocation 3D Raycast Analytical Parity (T05)
+        test('Gate: Collision.D3.segmentAABB scalar slab parity across all 6 faces', () => {
+          const out = C.Collision.createContact3D();
+          assert(C.Collision.D3.segmentAABB(-10, 0, 0, 10, 0, 0, -1, -1, -1, 1, 1, 1, out) && out.nx === -1 && Math.abs(out.t - 0.45) < 1e-6, 'X- slab failed');
+          assert(C.Collision.D3.segmentAABB(0, 10, 0, 0, -10, 0, -1, -1, -1, 1, 1, 1, out) && out.ny === 1, 'Y+ slab failed');
+          assert(C.Collision.D3.segmentAABB(0, 0, -10, 0, 0, 10, -1, -1, -1, 1, 1, 1, out) && out.nz === -1, 'Z- slab failed');
+          assert(!C.Collision.D3.segmentAABB(-10, 5, 0, 10, 5, 0, -1, -1, -1, 1, 1, 1, out), 'Miss ray returned hit');
+        });
+
+        // 31. Section 5 Gate: Settings.bindStandard Reset-to-AUTO & Teardown (T02)
+        test('Gate: Settings.bindStandard reset-to-AUTO produces finite JuiceDirector intensity', () => {
+          const st = C.Settings.createStandard({ storageKey: 'mdc_bench_t02', startMount: false, pauseMount: false });
+          const b = C.Beautify.create({ preset: 'neon-arena', intensity: 1.0 });
+          const unbind = C.Settings.bindStandard(st, { beautify: b });
+          st.set('juice', 1.4);
+          assert(b.juice.intensity === 1.4, 'Expected 1.4');
+          st.set('juice', 'auto');
+          assert(Number.isFinite(b.juice.intensity), 'Reset to auto poisoned JuiceDirector with NaN');
+          b.setIntensity('auto'); b.setIntensity(NaN);
+          assert(Number.isFinite(b.juice.intensity), 'Direct non-finite setIntensity not guarded');
+          unbind();
+        });
+
+        // 32. Section 5 Gate: Teardown & Disposal Contracts (T01, T10, T11, T13)
+        test('Gate: Loop/Overlays/DualBanner destroy, DirtyHUD setProgress, ThreeD.disposeObject3D sharedSet', () => {
+          const lp = C.Loop.create({ onUpdate() {}, onRender() {} });
+          lp.start(); lp.destroy();
+          assert(!lp.running, 'loop.destroy() did not stop loop');
+          const ov = C.UI.createOverlays({});
+          assert(typeof ov.destroy === 'function', 'overlays.destroy missing');
+          ov.destroy();
+          const bn = C.UI.createDualBanner('nonexistent-1', 'nonexistent-2');
+          assert(typeof bn.destroy === 'function', 'banner.destroy missing');
+          bn.destroy();
+          const hud = C.UI.createDirtyHUD();
+          assert(typeof hud.setProgress === 'function', 'DirtyHUD.setProgress missing');
+          const sharedGeo = { disposed: false, dispose() { this.disposed = true; } };
+          const ownedGeo = { disposed: false, dispose() { this.disposed = true; } };
+          const mockMesh = { traverse(fn) { fn({ geometry: sharedGeo }); fn({ geometry: ownedGeo }); } };
+          C.ThreeD.disposeObject3D(mockMesh, new Set([sharedGeo]));
+          assert(!sharedGeo.disposed && ownedGeo.disposed, 'disposeObject3D sharedSet guard failed');
+          C.Lands.clearCaches();
+          C.Weapons.clearCaches();
+        });
+
+        // 33. Section 5 Gate: Types Tolerance, Dual Signatures & UK/US Aliases (T10, T12, T17)
+        test('Gate: Types eps tolerance, Rect.setFromCenter/Centre, Viewport.getColourLUT', () => {
+          assert(new C.Types.Vec2(1, 2).equals(new C.Types.Vec2(1 + 1e-6, 2 - 1e-6)), 'Vec2.equals eps failed');
+          assert(new C.Types.Dimensions(10, 20).equals(new C.Types.Dimensions(10 + 1e-6, 20)), 'Dimensions.equals eps failed');
+          const r = new C.Types.Rect().setFromCentre(50, 60, 20, 10);
+          assert(r.x === 40 && r.y === 55 && r.width === 20 && r.height === 10, 'Rect.setFromCentre scalar failed');
+          assert(C.Viewport.getColourLUT === C.Viewport.getColorLUT, 'Viewport.getColourLUT alias missing');
         });
 
         outTests.textContent = `${passed} passed, ${failed} failed\n\n` + log.join('\n');

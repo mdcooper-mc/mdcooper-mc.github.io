@@ -37,12 +37,21 @@
     };
   }
 
-  // Bounded flyweight glow sprite cache (zero ctx.shadowBlur!)
+  // Bounded flyweight LRU glow sprite cache (zero ctx.shadowBlur!, zero GPU canvas leaks)
   const _glowCache = new Map();
   function getGlow(hex) {
     let cv = _glowCache.get(hex);
-    if (cv) return cv;
-    if (_glowCache.size >= 48) _glowCache.delete(_glowCache.keys().next().value);
+    if (cv) {
+      _glowCache.delete(hex);
+      _glowCache.set(hex, cv);
+      return cv;
+    }
+    if (_glowCache.size >= 48) {
+      const oldKey = _glowCache.keys().next().value;
+      const oldCv = _glowCache.get(oldKey);
+      if (oldCv) { oldCv.width = 0; oldCv.height = 0; }
+      _glowCache.delete(oldKey);
+    }
     cv = document.createElement('canvas');
     cv.width = 48; cv.height = 48;
     const c = cv.getContext('2d');
@@ -409,6 +418,7 @@
 
   function createArsenal(opts = _EMPTY_OPTS) {
     const maxProj = opts.maxProjectiles || 320;
+    const rng = typeof opts.rng === 'function' ? opts.rng : mulberry32(opts.seed || 0xBEEF2026);
     const projectiles = [];
     const arcs = [];
     const zones = [];
@@ -592,7 +602,7 @@
       for (let k = 0; k < count; k++) {
         if (projectiles.length >= maxProj) break;
         const frac = count === 1 ? 0 : (k / (count - 1) - 0.5);
-        const jit = w.jitter ? (Math.random() - 0.5) * w.jitter : 0;
+        const jit = w.jitter ? (rng() - 0.5) * w.jitter : 0;
         const a = dirAngle + frac * spread + jit;
         const side = lateral ? frac * lateral * 2 : 0;
         const offFwd = (w.kind === 'mine' ? -20 : 16) * es;
@@ -652,6 +662,34 @@
       spawnSubmunitions(p);
     }
 
+    let _gP = null, _gPx = 0, _gPy = 0, _gPr = 0, _gIsBoom = false;
+    let _gCanHit = null, _gOnHit = null, _gTargets = null, _gGridList = null, _gCb = null;
+    let _gRemove = false;
+
+    function _gridVisitor(idx) {
+      const t = _gGridList[idx];
+      if (!t || t.dead) return true;
+      const rSum = (t.r || t.radius || 14) + _gPr;
+      const dx = t.x - _gPx;
+      if (dx > rSum || dx < -rSum) return true;
+      const dy = t.y - _gPy;
+      if (dy > rSum || dy < -rSum) return true;
+      if (dx * dx + dy * dy > rSum * rSum) return true;
+      if (_gCanHit && !_gCanHit(_gP, t)) return true;
+      if (!_gIsBoom && _gP.hitSet && _gP.hitSet.has(t)) return true;
+      if (_gP.splashR > 0) {
+        detonateSplash(_gP, _gTargets, _gCb);
+        _gRemove = true;
+        return false;
+      }
+      if (_gOnHit) _gOnHit(t, _gP.dmg, _gP);
+      if (_gIsBoom) { _gP.hitCD = 0.14; return true; }
+      if (_gP.hitSet) { _gP.hitSet.add(t); return true; }
+      if (_gP.splitInto) spawnSubmunitions(_gP);
+      _gRemove = true;
+      return false;
+    }
+
     function update(dt, bounds, targets, cb = _EMPTY_CB) {
       const minX = bounds.x || 0, minY = bounds.y || 0;
       const maxX = minX + (bounds.width || 640), maxY = minY + (bounds.height || 480);
@@ -674,6 +712,9 @@
       const liveCount = _liveTargets.length;
       const canHitFn = cb.canHit || null;
       const onHitFn = cb.onHit || null;
+      const useGrid = !!(cb.grid && typeof cb.grid.query === 'function');
+      const gridList = useGrid ? (cb.gridTargets || targets) : null;
+      const extraTargets = useGrid ? (cb.extraTargets || null) : null;
 
       for (let i = projectiles.length - 1; i >= 0; i--) {
         const p = projectiles[i];
@@ -700,30 +741,44 @@
           const px = p.x, py = p.y, pr = p.r;
           const isBoom = p.mover === 'boomerang';
           if (!isBoom || p.hitCD <= 0) {
-            for (let j = liveCount - 1; j >= 0; j--) {
-              const t = _liveTargets[j];
-              if (t.dead) continue;
-              const rSum = _liveRadii[j] + pr;
-              const dx = t.x - px;
-              if (dx > rSum || dx < -rSum) continue;
-              const dy = t.y - py;
-              if (dy > rSum || dy < -rSum) continue;
-              if (dx * dx + dy * dy > rSum * rSum) continue;
+            if (useGrid && gridList) {
+              _gP = p; _gPx = px; _gPy = py; _gPr = pr; _gIsBoom = isBoom;
+              _gCanHit = canHitFn; _gOnHit = onHitFn; _gTargets = targets; _gGridList = gridList; _gCb = cb;
+              _gRemove = false;
+              cb.grid.query(p, _gridVisitor);
+              if (!_gRemove && extraTargets) {
+                _gGridList = extraTargets;
+                for (let e = 0, en = extraTargets.length; e < en; e++) {
+                  if (_gridVisitor(e) === false) break;
+                }
+              }
+              remove = _gRemove;
+            } else {
+              for (let j = liveCount - 1; j >= 0; j--) {
+                const t = _liveTargets[j];
+                if (t.dead) continue;
+                const rSum = _liveRadii[j] + pr;
+                const dx = t.x - px;
+                if (dx > rSum || dx < -rSum) continue;
+                const dy = t.y - py;
+                if (dy > rSum || dy < -rSum) continue;
+                if (dx * dx + dy * dy > rSum * rSum) continue;
 
-              if (canHitFn && !canHitFn(p, t)) continue;
-              if (!isBoom && p.hitSet && p.hitSet.has(t)) continue;
+                if (canHitFn && !canHitFn(p, t)) continue;
+                if (!isBoom && p.hitSet && p.hitSet.has(t)) continue;
 
-              if (p.splashR > 0) {
-                detonateSplash(p, targets, cb);
-                remove = true;
-                break;
-              } else {
-                if (onHitFn) onHitFn(t, p.dmg, p);
-                if (isBoom) p.hitCD = 0.14;
-                else if (p.hitSet) p.hitSet.add(t);
-                else {
-                  if (p.splitInto) spawnSubmunitions(p);
-                  remove = true; break;
+                if (p.splashR > 0) {
+                  detonateSplash(p, targets, cb);
+                  remove = true;
+                  break;
+                } else {
+                  if (onHitFn) onHitFn(t, p.dmg, p);
+                  if (isBoom) p.hitCD = 0.14;
+                  else if (p.hitSet) p.hitSet.add(t);
+                  else {
+                    if (p.splitInto) spawnSubmunitions(p);
+                    remove = true; break;
+                  }
                 }
               }
             }
@@ -830,8 +885,8 @@
         ctx.globalCompositeOperation = 'lighter';
         for (let i = 0; i < arcs.length; i++) {
           const a = arcs[i], u = Math.max(0, a.life / a.maxLife);
-          const mx = (a.x1 + a.x2) * 0.5 + (Math.random() - 0.5) * 18 * scale;
-          const my = (a.y1 + a.y2) * 0.5 + (Math.random() - 0.5) * 18 * scale;
+          const mx = (a.x1 + a.x2) * 0.5 + (rng() - 0.5) * 18 * scale;
+          const my = (a.y1 + a.y2) * 0.5 + (rng() - 0.5) * 18 * scale;
           ctx.strokeStyle = a.col; ctx.globalAlpha = u * 0.55; ctx.lineWidth = 6 * scale;
           ctx.beginPath(); ctx.moveTo(a.x1, a.y1); ctx.lineTo(mx, my); ctx.lineTo(a.x2, a.y2); ctx.stroke();
           ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = u; ctx.lineWidth = 2.2 * scale;
@@ -866,6 +921,9 @@
     synthesize,
     renderBarrel,
     createArsenal,
-    clearCaches: () => _glowCache.clear()
+    clearCaches: () => {
+      for (const cv of _glowCache.values()) { if (cv) { cv.width = 0; cv.height = 0; } }
+      _glowCache.clear();
+    }
   });
 })(typeof window !== 'undefined' ? window : globalThis);

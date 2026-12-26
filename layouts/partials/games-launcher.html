@@ -349,7 +349,7 @@
           src="{{ (printf "games/%s" .art) | relURL }}"
           alt="{{ .title }}"
           loading="lazy"
-          {{ if .fallbackIcon }}onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"{{ end }}
+          {{ if .fallbackIcon }}data-fallback-art="1"{{ end }}
         >
         {{ if .fallbackIcon }}
         <div class="game-card-art-banner {{ .fallbackTheme }}" style="display:none">
@@ -430,42 +430,59 @@
 </div>
 
 <script>
-  (function() {
-    var btn = document.getElementById("gamesLauncherBtn");
-    var backdrop = document.getElementById("gamesModalBackdrop");
-    var closeBtn = document.getElementById("gamesModalClose");
+  (() => {
+    const btn = document.getElementById("gamesLauncherBtn");
+    const backdrop = document.getElementById("gamesModalBackdrop");
+    const closeBtn = document.getElementById("gamesModalClose");
     if (!btn || !backdrop || !closeBtn) return;
 
+    let lastTrigger = null;
+
     function openModal() {
+      lastTrigger = document.activeElement;
       backdrop.classList.add("is-open");
+      if (closeBtn.focus) closeBtn.focus({ preventScroll: true });
     }
 
     function closeModal() {
       backdrop.classList.remove("is-open");
+      if (lastTrigger && typeof lastTrigger.focus === "function") {
+        lastTrigger.focus({ preventScroll: true });
+      }
+      lastTrigger = null;
     }
+
+    // Delegated capture listener handles fallback cover art cleanly
+    backdrop.addEventListener("error", (e) => {
+      const img = e.target;
+      if (img && img.tagName === "IMG" && img.hasAttribute("data-fallback-art")) {
+        img.style.display = "none";
+        if (img.nextElementSibling) img.nextElementSibling.style.display = "flex";
+      }
+    }, true);
 
     btn.addEventListener("click", openModal);
     closeBtn.addEventListener("click", closeModal);
-    backdrop.addEventListener("click", function(e) {
+    backdrop.addEventListener("click", (e) => {
       if (e.target === backdrop) closeModal();
     });
-    document.addEventListener("keydown", function(e) {
+    document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && backdrop.classList.contains("is-open")) {
         closeModal();
       }
     });
 
-    var tabs = backdrop.querySelectorAll("[data-games-tab]");
-    var panels = backdrop.querySelectorAll("[data-games-panel]");
-    tabs.forEach(function(tab) {
-      tab.addEventListener("click", function() {
-        var target = tab.getAttribute("data-games-tab");
-        tabs.forEach(function(t) {
-          var active = t === tab;
+    const tabs = backdrop.querySelectorAll("[data-games-tab]");
+    const panels = backdrop.querySelectorAll("[data-games-panel]");
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const target = tab.getAttribute("data-games-tab");
+        tabs.forEach((t) => {
+          const active = t === tab;
           t.classList.toggle("is-active", active);
           t.setAttribute("aria-selected", active ? "true" : "false");
         });
-        panels.forEach(function(p) {
+        panels.forEach((p) => {
           p.classList.toggle("is-active", p.getAttribute("data-games-panel") === target);
         });
       });

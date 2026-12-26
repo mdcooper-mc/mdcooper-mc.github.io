@@ -1633,6 +1633,12 @@
     function initThreeJS() {
       renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, powerPreference: 'high-performance' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      glCanvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); State.contextLost = true; });
+      glCanvas.addEventListener('webglcontextrestored', () => {
+        State.contextLost = false;
+        rebuildTerrainMesh();
+        rebuildPlayerTankModel();
+      });
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       if (THREE.ACESFilmicToneMapping !== undefined) {
@@ -1712,7 +1718,14 @@
     }
 
     function rebuildTerrainMesh() {
-      while (terrainGroup.children.length > 0) terrainGroup.remove(terrainGroup.children[0]);
+      if (skyDomeMesh && skyDomeMesh.material && skyDomeMesh.material.map) {
+        skyDomeMesh.material.map.dispose();
+      }
+      while (terrainGroup.children.length > 0) {
+        const ch = terrainGroup.children[0];
+        terrainGroup.remove(ch);
+        disposeObject3D(ch, SHARED_3D_ASSETS);
+      }
       const biome = BIOMES[Settings.biome];
       WORLD_HALF = ARENA_SCALES[Settings.scale].half;
 
@@ -2326,9 +2339,41 @@
     const craterGeo = new THREE.CircleGeometry(1.9, 12);
     craterGeo.rotateX(-Math.PI / 2);
     const craterMat = new THREE.MeshBasicMaterial({ color: 0x161412, transparent: true, opacity: 0.80 });
+    const SHARED_3D_ASSETS = new Set([shellGeo, burstGeo, shockRingGeo, treadGeo, treadMarkMat, craterGeo, craterMat]);
+
+    function disposeObject3D(root, sharedSet) {
+      if (!root) return;
+      root.traverse((obj) => {
+        if (obj.geometry && (!sharedSet || !sharedSet.has(obj.geometry)) && typeof obj.geometry.dispose === 'function') {
+          obj.geometry.dispose();
+        }
+        if (obj.material) {
+          if (Array.isArray(obj.material)) {
+            for (let i = 0; i < obj.material.length; i++) {
+              const m = obj.material[i];
+              if (m && (!sharedSet || !sharedSet.has(m)) && typeof m.dispose === 'function') m.dispose();
+            }
+          } else if ((!sharedSet || !sharedSet.has(obj.material)) && typeof obj.material.dispose === 'function') {
+            obj.material.dispose();
+          }
+        }
+      });
+    }
+
+    function swapPop(arr, i) {
+      const last = arr.length - 1;
+      if (i !== last) arr[i] = arr[last];
+      arr.pop();
+    }
+
+    function removeDynamic(obj) {
+      if (!obj || !dynamicGroup) return;
+      dynamicGroup.remove(obj);
+      disposeObject3D(obj, SHARED_3D_ASSETS);
+    }
 
     function rebuildPlayerTankModel() {
-      if (playerTankMesh && dynamicGroup) dynamicGroup.remove(playerTankMesh);
+      if (playerTankMesh && dynamicGroup) removeDynamic(playerTankMesh);
       playerTankMesh = buildTankMesh(TANKS[Settings.tankIdx], 'player', State.hullTier);
       dynamicGroup.add(playerTankMesh);
       const p = State.player;
@@ -2337,7 +2382,7 @@
     }
 
     function clearDynamicWorld() {
-      while (dynamicGroup.children.length > 0) dynamicGroup.remove(dynamicGroup.children[0]);
+      while (dynamicGroup.children.length > 0) removeDynamic(dynamicGroup.children[0]);
       playerTankMesh = null;
       playerMuzzleLight = null;
       enemies.length = 0; allies.length = 0;
@@ -2395,7 +2440,7 @@
     function deployFieldTurret(x, z) {
       if (fieldTurrets.length >= 3) {
         const old = fieldTurrets.shift();
-        dynamicGroup.remove(old.mesh);
+        removeDynamic(old.mesh);
       }
       const mesh = buildFieldTurretMesh();
       mesh.position.set(x, altAt(x, z), z);
@@ -2440,7 +2485,7 @@
       m.position.set(x, altAt(x, z) + 0.08, z);
       dynamicGroup.add(m);
       craters.push(m);
-      if (craters.length > 48) dynamicGroup.remove(craters.shift());
+      if (craters.length > 48) removeDynamic(craters.shift());
     }
 
     function spawnBossDreadnought() {
@@ -2772,8 +2817,8 @@
       if (isNuke) {
         for (let i = shells.length - 1; i >= 0; i--) {
           if (shells[i].team === 'enemy') {
-            dynamicGroup.remove(shells[i].mesh);
-            shells.splice(i, 1);
+            removeDynamic(shells[i].mesh);
+            swapPop(shells, i);
           }
         }
       }
@@ -3215,7 +3260,7 @@
             tm.rotation.y = p.hull;
             dynamicGroup.add(tm);
             treadMarks.push(tm);
-            if (treadMarks.length > 90) dynamicGroup.remove(treadMarks.shift());
+            if (treadMarks.length > 90) removeDynamic(treadMarks.shift());
           });
         }
       }
@@ -3265,7 +3310,7 @@
       for (let ti = fieldTurrets.length - 1; ti >= 0; ti--) {
         const ft = fieldTurrets[ti];
         ft.life--;
-        if (ft.life <= 0) { dynamicGroup.remove(ft.mesh); fieldTurrets.splice(ti, 1); continue; }
+        if (ft.life <= 0) { removeDynamic(ft.mesh); swapPop(fieldTurrets, ti); continue; }
         let target = null, bestD = 58;
         for (let j = 0; j < enemies.length; j++) {
           if (!enemies[j].alive) continue;
@@ -3300,7 +3345,7 @@
             }
           }
         }
-        if (np.life <= 0) { dynamicGroup.remove(np.mesh); napalmPools.splice(ni, 1); }
+        if (np.life <= 0) { removeDynamic(np.mesh); swapPop(napalmPools, ni); }
       }
 
       // Collect 10 Distinct Illuminated Upgrade & Weapon Crates
@@ -3487,8 +3532,8 @@
         }
 
         if (remove || s.life <= 0) {
-          dynamicGroup.remove(s.mesh);
-          shells.splice(i, 1);
+          removeDynamic(s.mesh);
+          swapPop(shells, i);
         }
       }
 
@@ -3618,22 +3663,21 @@
           f.mesh.scale.setScalar(f.targetScale * (0.35 + t * 0.92));
           f.mesh.material.opacity = Math.max(0, 1 - t);
         }
-        if (f.life <= 0) { dynamicGroup.remove(f.mesh); fxBursts.splice(i, 1); }
+        if (f.life <= 0) { removeDynamic(f.mesh); swapPop(fxBursts, i); }
       }
       for (let i = lightningArcs.length - 1; i >= 0; i--) {
         const l = lightningArcs[i];
         l.life--;
         l.mesh.material.opacity = Math.max(0, l.life / l.maxLife);
         if (l.life <= 0) {
-          dynamicGroup.remove(l.mesh);
-          l.mesh.geometry.dispose();
-          lightningArcs.splice(i, 1);
+          removeDynamic(l.mesh);
+          swapPop(lightningArcs, i);
         }
       }
       for (let i = popups3D.length - 1; i >= 0; i--) {
         popups3D[i].life--;
         popups3D[i].y += 0.06;
-        if (popups3D[i].life <= 0) popups3D.splice(i, 1);
+        if (popups3D[i].life <= 0) swapPop(popups3D, i);
       }
     }
 
@@ -3967,13 +4011,17 @@
       if (State.mapOpen && State.screen === 'PLAYING') {
         renderStrategicMap(w, h);
       } else if (State.screen === 'PLAYING') {
-        // Sniper Scope Vignette
+        // Sniper Scope Vignette (cached by viewport size)
         if (Settings.viewMode === 3) {
-          const grad = hudCtx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.28, w * 0.5, h * 0.5, Math.max(w, h) * 0.62);
-          grad.addColorStop(0, 'rgba(0,0,0,0)');
-          grad.addColorStop(0.75, 'rgba(3,8,16,0.72)');
-          grad.addColorStop(1, 'rgba(2,4,10,0.96)');
-          hudCtx.fillStyle = grad;
+          if (hudCanvas._sgW !== w || hudCanvas._sgH !== h) {
+            hudCanvas._sgW = w; hudCanvas._sgH = h;
+            const grad = hudCtx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.28, w * 0.5, h * 0.5, Math.max(w, h) * 0.62);
+            grad.addColorStop(0, 'rgba(0,0,0,0)');
+            grad.addColorStop(0.75, 'rgba(3,8,16,0.72)');
+            grad.addColorStop(1, 'rgba(2,4,10,0.96)');
+            hudCanvas._sniperGrad = grad;
+          }
+          hudCtx.fillStyle = hudCanvas._sniperGrad;
           hudCtx.fillRect(0, 0, w, h);
         }
 
@@ -4108,10 +4156,10 @@
       legend: document.getElementById('legend-overlay')
     };
 
-    const hudCache = Object.create(null);
+    const hudCache = new Map();
     function setTxt(k, id, v) {
-      if (hudCache[k] === v) return;
-      hudCache[k] = v;
+      if (hudCache.get(k) === v) return;
+      hudCache.set(k, v);
       const el = document.getElementById(id);
       if (el) el.textContent = v;
     }
@@ -4128,7 +4176,7 @@
     }
 
     function updateHudDOM(force) {
-      if (force) for (const k in hudCache) delete hudCache[k];
+      if (force) hudCache.clear();
       const spec = TANKS[Settings.tankIdx];
       const p = State.player;
       const aliveCount = enemies.reduce((acc, e) => acc + (e.alive ? 1 : 0), 0);
@@ -4173,15 +4221,18 @@
         btn.classList.toggle('active', parseInt(btn.dataset.faction, 10) === Settings.faction);
       });
       const grid = document.getElementById('tankGrid');
-      grid.innerHTML = '';
+      grid.textContent = '';
       const list = TANKS.filter((t) => t.faction === Settings.faction);
       if (!list.some((t) => t.id === Settings.tankIdx)) Settings.tankIdx = list[0].id;
 
+      const frag = document.createDocumentFragment();
       list.forEach((t) => {
         const card = document.createElement('button');
         card.type = 'button';
         card.className = 'tank-card' + (Settings.tankIdx === t.id ? ' active' : '');
-        card.innerHTML = `<div class="t-name">${t.name}</div><div class="t-sub">PEN ${t.pen}mm • ARM ${t.front}</div>`;
+        const nm = document.createElement('div'); nm.className = 't-name'; nm.textContent = t.name;
+        const sb = document.createElement('div'); sb.className = 't-sub'; sb.textContent = `PEN ${t.pen}mm • ARM ${t.front}`;
+        card.appendChild(nm); card.appendChild(sb);
         card.addEventListener('click', () => {
           AudioEngine.init();
           Settings.tankIdx = t.id;
@@ -4189,8 +4240,9 @@
           renderTankHangar();
           rebuildPlayerTankModel(); // Live 3D Showroom Update!
         });
-        grid.appendChild(card);
+        frag.appendChild(card);
       });
+      grid.appendChild(frag);
 
       const s = TANKS[Settings.tankIdx];
       document.getElementById('specArmour').textContent = `${s.front} / ${s.side} / ${s.rear}`;

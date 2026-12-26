@@ -13,8 +13,8 @@
       version: '2.3.3'
     };
   </script>
-  <script src="../arcade/engine/mdc-core-loader.js?v=2.3.3"
-          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.3';document.head.appendChild(s);})()"></script>
+  <script src="../arcade/engine/mdc-core-loader.js?v=2.3.5"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.5';document.head.appendChild(s);})()"></script>
   <style>
     .bn-meta-pill { position:fixed; left:50%; top:max(8px, env(safe-area-inset-top)); transform:translateX(-50%); z-index:19; pointer-events:none; display:flex; align-items:center; gap:7px; padding:4px 11px; border-radius:99px; background:var(--mdc-core-panel); border:1.5px solid rgba(250,204,21,0.55); font-family:var(--mdc-core-mono); font-variant-numeric:tabular-nums; font-size:9.5px; font-weight:900; white-space:nowrap; }
     .bn-meta-pill.frenzy { border-color:var(--mdc-core-crimson); background:rgba(130,14,42,0.92); color:#fef08a; }
@@ -662,9 +662,11 @@
         }
       }
 
+      let _cRect = view.canvas.getBoundingClientRect();
+      view.onResize(() => { _cRect = view.canvas.getBoundingClientRect(); });
       view.canvas.addEventListener('pointerdown', (e) => {
         e.preventDefault(); sfx.unlock(); if (G.mode !== 'playing' && G.mode !== 'frenzy') return;
-        const r = view.canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+        const x = e.clientX - _cRect.left, y = e.clientY - _cRect.top;
 
         if (G.mode === 'frenzy') {
           const br = G.lay.bridge, bcx = br.x + br.w * 0.5, bcy = br.y + br.h * 0.5;
@@ -693,12 +695,12 @@
       });
       window.addEventListener('pointermove', (e) => {
         const g = G.ptrs.get(e.pointerId); if (!g) return;
-        const r = view.canvas.getBoundingClientRect(), x = e.clientX - r.left, col = Math.floor((x - G.lay.wells[g.pid].x) / G.lay.cell);
+        const x = e.clientX - _cRect.left, col = Math.floor((x - G.lay.wells[g.pid].x) / G.lay.cell);
         if (col !== g.lastC) { moveP(g.pid, Math.sign(col - g.lastC)); g.lastC = col; g.moved = true; }
       });
       const endG = (e) => {
         const g = G.ptrs.get(e.pointerId); if (!g) return; G.ptrs.delete(e.pointerId);
-        const r = view.canvas.getBoundingClientRect(), dy = (e.clientY - r.top) - g.sy, dropDir = G.lay.wells[g.pid].rot180 ? -dy : dy;
+        const dy = (e.clientY - _cRect.top) - g.sy, dropDir = G.lay.wells[g.pid].rot180 ? -dy : dy;
         if (dropDir > 34) hardP(g.pid); else if (!g.moved) rotP(g.pid);
       };
       window.addEventListener('pointerup', endG); window.addEventListener('pointercancel', endG);

@@ -94,8 +94,11 @@
           outSize.height = Math.max(2, rect.height | 0);
           return;
         }
-        outSize.width  = Math.max(window.visualViewport ? window.visualViewport.width  : 0, window.innerWidth  || 0, 320) | 0;
-        outSize.height = Math.max(window.visualViewport ? window.visualViewport.height : 0, window.innerHeight || 0, 480) | 0;
+        const vv = window.visualViewport;
+        const rawW = (vv && vv.width > 0) ? vv.width : (window.innerWidth || 0);
+        const rawH = (vv && vv.height > 0) ? vv.height : (window.innerHeight || 0);
+        outSize.width  = Math.max(rawW, 320) | 0;
+        outSize.height = Math.max(rawH, 480) | 0;
       },
 
       // Phase 2: Mutate buffer only when dimensions change
@@ -159,6 +162,8 @@
         if (Number.isFinite(zoom) && zoom > 0) {
           camera.zoom += (Math.max(0.25, zoom) - camera.zoom) * k;
           vp.worldScale = camera.zoom;
+          world.width  = Math.round(view.width  * camera.zoom);
+          world.height = Math.round(view.height * camera.zoom);
         }
         return camera;
       },
@@ -246,7 +251,15 @@
       }
     };
 
-    const onRes = () => vp.resize(false);
+    let _resPending = false;
+    const onRes = () => {
+      if (_resPending) return;
+      _resPending = true;
+      vp._raf = requestAnimationFrame(() => {
+        _resPending = false;
+        vp.resize(false);
+      });
+    };
     const onOri = () => { clearTimeout(vp._t); vp._t = setTimeout(() => vp.resize(true), 120); };
     window.addEventListener('resize', onRes, sigOpts);
     window.addEventListener('orientationchange', onOri, sigOpts);
@@ -309,6 +322,7 @@
   NS.Viewport = Object.freeze({
     create: createViewport,
     getColorLUT,
+    getColourLUT: getColorLUT,
     clearCaches: () => _lutCache.clear(),
     rgbaLUT: (lut, alpha) => lut[Math.max(0, Math.min(lut.length - 1, (alpha * (lut.length - 1) + 0.5) | 0))],
     makeOffscreen(size, alpha = true) {

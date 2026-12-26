@@ -32,7 +32,7 @@
         var base = candidates[i];
         window.MDC_CORE_BOOT.localBase = base;
         var sc = document.createElement('script');
-        sc.src = base + 'mdc-core-loader.js?v=2.3.4';
+        sc.src = base + 'mdc-core-loader.js?v=2.3.5';
         sc.onerror = function () { loadCore(i + 1); };
         document.head.appendChild(sc);
       }
@@ -1028,59 +1028,110 @@
     const slashArcs = [];
     const skyPillars = [];
     const groundCraters = [];
+    const _slashPool = [];
+    const _pillarPool = [];
+    const _craterPool = [];
+
+    // Shared unit-scale VFX geometries (zero per-spawn BufferGeometry allocations!)
+    const SLASH_GEO_OUTER  = new THREE.TorusGeometry(1.0, 0.14, 6, 22, Math.PI * 0.95);
+    const SLASH_GEO_INNER  = new THREE.TorusGeometry(0.85, 0.07, 6, 18, Math.PI * 0.85);
+    const PILLAR_GEO_CORE  = new THREE.CylinderGeometry(0.42, 0.55, 28, 10, 1, true);
+    const PILLAR_GEO_SHELL = new THREE.CylinderGeometry(1.15, 1.45, 28, 12, 1, true);
+    const PILLAR_GEO_RING  = new THREE.TorusGeometry(1.9, 0.25, 6, 20);
+    const CRATER_GEO_RING  = new THREE.RingGeometry(0.45, 1.0, 14);
+    const CRATER_GEO_DARK  = new THREE.CircleGeometry(0.55, 12);
+
+    function acquireSlashArc() {
+      if (_slashPool.length > 0) return _slashPool.pop();
+      const g = new THREE.Group();
+      const mat1 = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false });
+      const mat2 = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: false });
+      g.add(new THREE.Mesh(SLASH_GEO_OUTER, mat1));
+      g.add(new THREE.Mesh(SLASH_GEO_INNER, mat2));
+      Stage3D.scene.add(g);
+      return { mesh: g, mat1, mat2, baseRadius: 1, life: 0, maxLife: 0.24, facing: 1 };
+    }
+    function releaseSlashArc(sa) {
+      sa.mesh.visible = false;
+      if (_slashPool.length < 32) _slashPool.push(sa);
+      else { Stage3D.scene.remove(sa.mesh); sa.mat1.dispose(); sa.mat2.dispose(); }
+    }
 
     function spawnSlashArc3D(x, y, facing, radius, colHex, tiltZ, rotY) {
-      if (slashArcs.length >= 30) { const old = slashArcs.shift(); if (old && old.mesh) Stage3D.scene.remove(old.mesh); }
+      if (slashArcs.length >= 30) { releaseSlashArc(slashArcs[0]); M.swapPop(slashArcs, 0); }
+      const sa = acquireSlashArc();
+      sa.mat1.color.setHex(colHex);
+      sa.mat1.opacity = 0.92; sa.mat2.opacity = 0.96;
+      sa.baseRadius = radius || 1.8;
+      sa.life = 0.24; sa.maxLife = 0.24; sa.facing = facing;
+      sa.mesh.position.set(x, y, 0.40);
+      sa.mesh.rotation.set(0, rotY || (facing > 0 ? 0 : Math.PI), tiltZ || -0.35);
+      sa.mesh.scale.setScalar(sa.baseRadius);
+      sa.mesh.visible = true;
+      slashArcs.push(sa);
+    }
+
+    function acquireSkyPillar() {
+      if (_pillarPool.length > 0) return _pillarPool.pop();
       const g = new THREE.Group();
-      const arc1 = new THREE.Mesh(
-        new THREE.TorusGeometry(radius, 0.26, 6, 22, Math.PI * 0.95),
-        new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false })
-      );
-      const arc2 = new THREE.Mesh(
-        new THREE.TorusGeometry(radius * 0.85, 0.12, 6, 18, Math.PI * 0.85),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: false })
-      );
-      g.add(arc1); g.add(arc2);
-      g.position.set(x, y, 0.40);
-      g.rotation.set(0, rotY || (facing > 0 ? 0 : Math.PI), tiltZ || -0.35);
+      const m1 = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false });
+      const core = new THREE.Mesh(PILLAR_GEO_CORE, m1); core.position.y = 14; g.add(core);
+      const m2 = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.58, side: THREE.DoubleSide, depthWrite: false });
+      const shell = new THREE.Mesh(PILLAR_GEO_SHELL, m2); shell.position.y = 14; g.add(shell);
+      const m3 = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+      const baseRing = new THREE.Mesh(PILLAR_GEO_RING, m3); baseRing.rotation.x = Math.PI / 2; baseRing.position.y = 0.25; g.add(baseRing);
       Stage3D.scene.add(g);
-      slashArcs.push({ mesh: g, mat1: arc1.material, mat2: arc2.material, life: 0.24, maxLife: 0.24, facing });
+      return { mesh: g, m1, m2, m3, baseR: 1.35, life: 0, maxLife: 0.42 };
+    }
+    function releaseSkyPillar(sp) {
+      sp.mesh.visible = false;
+      if (_pillarPool.length < 16) _pillarPool.push(sp);
+      else { Stage3D.scene.remove(sp.mesh); sp.m1.dispose(); sp.m2.dispose(); sp.m3.dispose(); }
     }
 
     // 3D Sky Lightning / Orbital Laser Pillar (for Sky-Bolt Specials & Super Arts!)
     function spawnSkyPillar3D(x, colHex, radius) {
-      if (skyPillars.length >= 14) { const old = skyPillars.shift(); if (old && old.mesh) Stage3D.scene.remove(old.mesh); }
+      if (skyPillars.length >= 14) { releaseSkyPillar(skyPillars[0]); M.swapPop(skyPillars, 0); }
       const r = radius || 1.35;
-      const g = new THREE.Group();
-      const core = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.42, r * 0.55, 28, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false }));
-      core.position.y = 14; g.add(core);
-      const shell = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.15, r * 1.45, 28, 12, 1, true), new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: 0.58, side: THREE.DoubleSide, depthWrite: false }));
-      shell.position.y = 14; g.add(shell);
-      const baseRing = new THREE.Mesh(new THREE.TorusGeometry(r * 1.9, 0.25, 6, 20), new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: 0.9 }));
-      baseRing.rotation.x = Math.PI / 2; baseRing.position.y = 0.25; g.add(baseRing);
-      g.position.set(x, 0, 0);
-      Stage3D.scene.add(g);
-      skyPillars.push({ mesh: g, m1: core.material, m2: shell.material, m3: baseRing.material, life: 0.42, maxLife: 0.42 });
+      const sp = acquireSkyPillar();
+      sp.m2.color.setHex(colHex); sp.m3.color.setHex(colHex);
+      sp.m1.opacity = 0.95; sp.m2.opacity = 0.58; sp.m3.opacity = 0.9;
+      sp.baseR = r; sp.life = 0.42; sp.maxLife = 0.42;
+      sp.mesh.position.set(x, 0, 0);
+      sp.mesh.scale.set(r, 1.0, r);
+      sp.mesh.visible = true;
+      skyPillars.push(sp);
       spawnGroundCrater3D(x, r * 2.2, colHex);
+    }
+
+    function acquireGroundCrater() {
+      if (_craterPool.length > 0) return _craterPool.pop();
+      const g = new THREE.Group();
+      const m1 = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false });
+      const ring = new THREE.Mesh(CRATER_GEO_RING, m1); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; g.add(ring);
+      const m2 = new THREE.MeshBasicMaterial({ color: 0x05070e, transparent: true, opacity: 0.55, depthWrite: false });
+      const dark = new THREE.Mesh(CRATER_GEO_DARK, m2); dark.rotation.x = -Math.PI / 2; dark.position.y = 0.05; g.add(dark);
+      Stage3D.scene.add(g);
+      return { mesh: g, m1, m2, life: 0, maxLife: 3.2 };
+    }
+    function releaseGroundCrater(gc) {
+      gc.mesh.visible = false;
+      if (_craterPool.length < 18) _craterPool.push(gc);
+      else { Stage3D.scene.remove(gc.mesh); gc.m1.dispose(); gc.m2.dispose(); }
     }
 
     // 3D Impact Ground-Crater Decal Ring (appears on slams, sweeps, seismic waves & KOs!)
     function spawnGroundCrater3D(x, radius, colHex) {
-      if (groundCraters.length >= 16) { const old = groundCraters.shift(); if (old && old.mesh) Stage3D.scene.remove(old.mesh); }
-      const g = new THREE.Group();
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(radius * 0.45, radius, 14),
-        new THREE.MeshBasicMaterial({ color: colHex || 0xf97316, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false })
-      );
-      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; g.add(ring);
-      const dark = new THREE.Mesh(
-        new THREE.CircleGeometry(radius * 0.55, 12),
-        new THREE.MeshBasicMaterial({ color: 0x05070e, transparent: true, opacity: 0.55, depthWrite: false })
-      );
-      dark.rotation.x = -Math.PI / 2; dark.position.y = 0.05; g.add(dark);
-      g.position.set(x, 0, 0);
-      Stage3D.scene.add(g);
-      groundCraters.push({ mesh: g, m1: ring.material, m2: dark.material, life: 3.2, maxLife: 3.2 });
+      if (groundCraters.length >= 16) { releaseGroundCrater(groundCraters[0]); M.swapPop(groundCraters, 0); }
+      const r = radius || 2.2;
+      const gc = acquireGroundCrater();
+      gc.m1.color.setHex(colHex || 0xf97316);
+      gc.m1.opacity = 0.72; gc.m2.opacity = 0.55;
+      gc.life = 3.2; gc.maxLife = 3.2;
+      gc.mesh.position.set(x, 0, 0);
+      gc.mesh.scale.set(r, 1.0, r);
+      gc.mesh.visible = true;
+      groundCraters.push(gc);
     }
 
     const Stage3D = {
@@ -1209,7 +1260,11 @@
 
       loadStage(idx) {
         const s = STAGES[idx % STAGES.length];
-        while (this.propGroup.children.length > 0) this.propGroup.remove(this.propGroup.children[0]);
+        while (this.propGroup.children.length > 0) {
+          const ch = this.propGroup.children[0];
+          this.propGroup.remove(ch);
+          ThreeD.disposeObject3D(ch);
+        }
         this.animProps.length = 0; this.spectators.length = 0; this.skyLanterns.length = 0;
         this.trainMesh = null; this.radarMesh = null; this.seaMesh = null; this.droneMesh = null;
 
@@ -1441,21 +1496,22 @@
 
         for (let i = slashArcs.length - 1; i >= 0; i--) {
           const sa = slashArcs[i]; sa.life -= dt;
-          if (sa.life <= 0) { this.scene.remove(sa.mesh); slashArcs.splice(i, 1); continue; }
+          if (sa.life <= 0) { releaseSlashArc(sa); M.swapPop(slashArcs, i); continue; }
           const u = clamp(sa.life / sa.maxLife, 0, 1);
-          sa.mesh.scale.setScalar(1.36 - u * 0.44); sa.mesh.rotation.z += dt * 4.8 * sa.facing;
+          sa.mesh.scale.setScalar(sa.baseRadius * (1.36 - u * 0.44)); sa.mesh.rotation.z += dt * 4.8 * sa.facing;
           sa.mat1.opacity = u * 0.92; sa.mat2.opacity = u * 0.96;
         }
         for (let i = skyPillars.length - 1; i >= 0; i--) {
           const sp = skyPillars[i]; sp.life -= dt;
-          if (sp.life <= 0) { this.scene.remove(sp.mesh); skyPillars.splice(i, 1); continue; }
+          if (sp.life <= 0) { releaseSkyPillar(sp); M.swapPop(skyPillars, i); continue; }
           const u = clamp(sp.life / sp.maxLife, 0, 1);
-          sp.mesh.scale.set(0.35 + u * 0.85, 1.0, 0.35 + u * 0.85);
+          const sr = sp.baseR * (0.35 + u * 0.85);
+          sp.mesh.scale.set(sr, 1.0, sr);
           sp.m1.opacity = u * 0.95; sp.m2.opacity = u * 0.58; sp.m3.opacity = u * 0.88;
         }
         for (let i = groundCraters.length - 1; i >= 0; i--) {
           const gc = groundCraters[i]; gc.life -= dt;
-          if (gc.life <= 0) { this.scene.remove(gc.mesh); groundCraters.splice(i, 1); continue; }
+          if (gc.life <= 0) { releaseGroundCrater(gc); M.swapPop(groundCraters, i); continue; }
           const u = clamp(gc.life / 1.2, 0, 1);
           gc.m1.opacity = u * 0.72; gc.m2.opacity = u * 0.52;
         }
@@ -2799,7 +2855,10 @@
     }
 
     function clearCombatFX() {
-      for (let i = 0; i < projectiles.length; i++) Stage3D.scene.remove(projectiles[i].mesh);
+      for (let i = 0; i < projectiles.length; i++) {
+        Stage3D.scene.remove(projectiles[i].mesh);
+        ThreeD.disposeObject3D(projectiles[i].mesh);
+      }
       for (let i = 0; i < slashArcs.length; i++) Stage3D.scene.remove(slashArcs[i].mesh);
       for (let i = 0; i < skyPillars.length; i++) Stage3D.scene.remove(skyPillars[i].mesh);
       for (let i = 0; i < groundCraters.length; i++) Stage3D.scene.remove(groundCraters[i].mesh);
@@ -2953,32 +3012,39 @@
 
     function updateProjectilesAndParticles(dt) {
       let leadProj = null;
-      for (let i = projectiles.length - 1; i >= 0; i--) {
+      for (let i = 0; i < projectiles.length; i++) {
         const pr = projectiles[i];
+        pr.dead = false;
         pr.life -= dt; pr.hitCd = Math.max(0, pr.hitCd - dt);
         pr.x += pr.vx * dt;
         pr.mesh.position.set(pr.x, pr.y, 0);
         if (pr.mesh.userData.r1) pr.mesh.userData.r1.rotation.z += dt * 14;
         if (pr.mesh.userData.r2) pr.mesh.userData.r2.rotation.y -= dt * 11;
         if (Math.random() < dt * 40) spawnSpark3D(pr.x - pr.dir * 0.6, pr.y + (pr.isGround ? 0.7 : (Math.random() - 0.5) * 0.6), 0, -pr.vx * 0.25, (Math.random() - 0.5) * 5 + (pr.isGround ? 5 : 0), (Math.random() - 0.5) * 3, 0.24, 0.58, pr.colHex);
-        if (!leadProj) leadProj = pr;
-
-        let destroyed = pr.life <= 0 || Math.abs(pr.x) > ARENA_HALF_X + 8;
-        if (!destroyed) {
-          for (let j = i - 1; j >= 0; j--) {
-            const o = projectiles[j];
-            if (o.owner !== pr.owner && Math.abs(o.x - pr.x) < pr.r + o.r) {
-              Stage3D.fx.spawnShockwave((pr.x + o.x) * 0.5, Math.max(1.2, pr.y), 0, 0xfacc15, 5.0, 0.28);
-              Stage3D.flashImpactLight((pr.x + o.x) * 0.5, Math.max(1.2, pr.y), 0xfacc15, 5.2);
-              playSFX('block', pr.x / 18);
-              pr.hitsLeft--; o.hitsLeft--;
-              if (pr.hitsLeft <= 0) destroyed = true;
-              if (o.hitsLeft <= 0) { Stage3D.scene.remove(o.mesh); projectiles.splice(j, 1); i--; }
-              break;
-            }
+        if (pr.life <= 0 || Math.abs(pr.x) > ARENA_HALF_X + 8) pr.dead = true;
+      }
+      // Pairwise projectile clash (order-independent, zero mid-loop splice corruption)
+      for (let i = 0; i < projectiles.length; i++) {
+        const pr = projectiles[i];
+        if (pr.dead) continue;
+        for (let j = i + 1; j < projectiles.length; j++) {
+          const o = projectiles[j];
+          if (o.dead || o.owner === pr.owner) continue;
+          if (Math.abs(o.x - pr.x) < pr.r + o.r) {
+            Stage3D.fx.spawnShockwave((pr.x + o.x) * 0.5, Math.max(1.2, pr.y), 0, 0xfacc15, 5.0, 0.28);
+            Stage3D.flashImpactLight((pr.x + o.x) * 0.5, Math.max(1.2, pr.y), 0xfacc15, 5.2);
+            playSFX('block', pr.x / 18);
+            pr.hitsLeft--; o.hitsLeft--;
+            if (pr.hitsLeft <= 0) pr.dead = true;
+            if (o.hitsLeft <= 0) o.dead = true;
+            break;
           }
         }
-        if (!destroyed && pr.hitCd <= 0) {
+      }
+      // Fighter hit checks & O(1) swapPop compaction with GPU disposal
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const pr = projectiles[i];
+        if (!pr.dead && pr.hitCd <= 0) {
           const tgt = pr.owner === 0 ? f2 : f1, atk = pr.owner === 0 ? f1 : f2;
           const immune = tgt.moveDef && tgt.moveDef.projInvuln;
           const yHit = pr.isGround ? (tgt.y < 1.8) : (Math.abs((tgt.y + (tgt.crouching ? 1.2 : 2.1)) - pr.y) < pr.r + 1.3);
@@ -2989,10 +3055,16 @@
               isSpecial: !pr.isSuper, isSuper: pr.isSuper, knockdown: pr.isGround || (pr.isSuper && pr.hitsLeft <= 1)
             }, pr.dmg);
             pr.hitsLeft--; pr.hitCd = 0.10;
-            if (pr.hitsLeft <= 0) destroyed = true;
+            if (pr.hitsLeft <= 0) pr.dead = true;
           }
         }
-        if (destroyed) { Stage3D.scene.remove(pr.mesh); projectiles.splice(i, 1); }
+        if (pr.dead) {
+          Stage3D.scene.remove(pr.mesh);
+          ThreeD.disposeObject3D(pr.mesh);
+          M.swapPop(projectiles, i);
+        } else if (!leadProj) {
+          leadProj = pr;
+        }
       }
 
       if (leadProj) {
@@ -3015,7 +3087,7 @@
 
       for (let i = floats.length - 1; i >= 0; i--) {
         floats[i].life -= dt; floats[i].y += 2.2 * dt;
-        if (floats[i].life <= 0) floats.splice(i, 1);
+        if (floats[i].life <= 0) M.swapPop(floats, i);
       }
     }
 

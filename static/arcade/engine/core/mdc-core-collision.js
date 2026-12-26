@@ -243,33 +243,47 @@
       return true;
     },
 
-    // 3D Ray / Segment vs AABB (Slab Method — ideal for Rail Lasers, Sniper Beams & Projectile Sweeps)
+    // 3D Ray / Segment vs AABB (Zero-Allocation Unrolled Scalar Slab Method)
     segmentAABB(x1, y1, z1, x2, y2, z2, minX, minY, minZ, maxX, maxY, maxZ, out) {
       const dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
       let tMin = 0, tMax = 1, nx = 0, ny = 0, nz = 0;
-      const axes = [
-        [x1, dx, minX, maxX, 0],
-        [y1, dy, minY, maxY, 1],
-        [z1, dz, minZ, maxZ, 2]
-      ];
-      for (let a = 0; a < 3; a++) {
-        const p = axes[a][0], d = axes[a][1], lo = axes[a][2], hi = axes[a][3];
-        if (Math.abs(d) < 1e-8) {
-          if (p < lo || p > hi) { if (out) out.hit = false; return false; }
-        } else {
-          const inv = 1 / d;
-          let t1 = (lo - p) * inv, t2 = (hi - p) * inv, s = -1;
-          if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; s = 1; }
-          if (t1 > tMin) {
-            tMin = t1;
-            nx = a === 0 ? s : 0;
-            ny = a === 1 ? s : 0;
-            nz = a === 2 ? s : 0;
-          }
-          if (t2 < tMax) tMax = t2;
-          if (tMin > tMax) { if (out) out.hit = false; return false; }
-        }
+
+      // X slab
+      if (Math.abs(dx) < 1e-8) {
+        if (x1 < minX || x1 > maxX) { if (out) out.hit = false; return false; }
+      } else {
+        const inv = 1 / dx;
+        let t1 = (minX - x1) * inv, t2 = (maxX - x1) * inv, s = -1;
+        if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; s = 1; }
+        if (t1 > tMin) { tMin = t1; nx = s; ny = 0; nz = 0; }
+        if (t2 < tMax) tMax = t2;
+        if (tMin > tMax) { if (out) out.hit = false; return false; }
       }
+
+      // Y slab
+      if (Math.abs(dy) < 1e-8) {
+        if (y1 < minY || y1 > maxY) { if (out) out.hit = false; return false; }
+      } else {
+        const inv = 1 / dy;
+        let t1 = (minY - y1) * inv, t2 = (maxY - y1) * inv, s = -1;
+        if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; s = 1; }
+        if (t1 > tMin) { tMin = t1; nx = 0; ny = s; nz = 0; }
+        if (t2 < tMax) tMax = t2;
+        if (tMin > tMax) { if (out) out.hit = false; return false; }
+      }
+
+      // Z slab
+      if (Math.abs(dz) < 1e-8) {
+        if (z1 < minZ || z1 > maxZ) { if (out) out.hit = false; return false; }
+      } else {
+        const inv = 1 / dz;
+        let t1 = (minZ - z1) * inv, t2 = (maxZ - z1) * inv, s = -1;
+        if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; s = 1; }
+        if (t1 > tMin) { tMin = t1; nx = 0; ny = 0; nz = s; }
+        if (t2 < tMax) tMax = t2;
+        if (tMin > tMax) { if (out) out.hit = false; return false; }
+      }
+
       if (out) { out.hit = true; out.t = tMin; out.nx = nx; out.ny = ny; out.nz = nz; out.depth = 0; }
       return true;
     }

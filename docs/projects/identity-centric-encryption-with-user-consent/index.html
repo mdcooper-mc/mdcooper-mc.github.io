@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 
-<head>
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload" data-no-instant defer></script>
   <title>
   Identity‑Anchored Encryption · Mark Cooper
 </title>
@@ -34,7 +34,7 @@ Decryption is never an automatic process. Instead, it is governed by a multi‑s
 	<meta name="twitter:description" content="Identity-Centric Security Model Link to heading This project demonstrates how encryption can be made identity‑centric — shifting control from purely key‑based systems to ones anchored in user identity and consent. Each record is encrypted with its own random key, which is then wrapped with the user’s public key. Even if one key is compromised, only that single record is exposed.
 Decryption is never an automatic process. Instead, it is governed by a multi‑step verification sequence that begins with a valid identity token (JWT) issued by Okta. If the actor requesting access is not the original data owner, the system triggers an explicit user approval workflow. Only after identity is verified and consent is granted does the Key Management Service attempt to unwrap the record’s unique encryption key.">
 
-<meta property="og:url" content="https://mdcooper-mc.github.io/projects/identity-centric-encryption-with-user-consent/">
+<meta property="og:url" content="http://localhost:1313/projects/identity-centric-encryption-with-user-consent/">
 	<meta property="og:site_name" content="Mark Cooper">
 	<meta property="og:title" content="Identity‑Anchored Encryption">
 	<meta property="og:description" content="Identity-Centric Security Model Link to heading This project demonstrates how encryption can be made identity‑centric — shifting control from purely key‑based systems to ones anchored in user identity and consent. Each record is encrypted with its own random key, which is then wrapped with the user’s public key. Even if one key is compromised, only that single record is exposed.
@@ -54,7 +54,7 @@ Decryption is never an automatic process. Instead, it is governed by a multi‑s
 
 
 
-<link rel="canonical" href="https://mdcooper-mc.github.io/projects/identity-centric-encryption-with-user-consent/">
+<link rel="canonical" href="http://localhost:1313/projects/identity-centric-encryption-with-user-consent/">
 
 
 <link rel="preload" href="/fonts/fa-brands-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -64,7 +64,7 @@ Decryption is never an automatic process. Instead, it is governed by a multi‑s
 
   
   
-  <link rel="stylesheet" href="/css/coder.min.93bb7bae61530330efdd59944e5685127287cde4d4ba6837ae7f7dda27109818.css" integrity="sha256-k7t7rmFTAzDv3VmUTlaFEnKHzeTUumg3rn992icQmBg=" crossorigin="anonymous" media="screen" />
+  <link rel="stylesheet" href="/css/coder.css" media="screen">
 
 
 
@@ -74,7 +74,7 @@ Decryption is never an automatic process. Instead, it is governed by a multi‑s
   
     
     
-    <link rel="stylesheet" href="/css/coder-dark.min.ad48f476275974885bdc03d5251e3cdbe1678c54a63ff772376b0ed2adc468dd.css" integrity="sha256-rUj0didZdIhb3APVJR482&#43;FnjFSmP/dyN2sO0q3EaN0=" crossorigin="anonymous" media="screen" />
+    <link rel="stylesheet" href="/css/coder-dark.css" media="screen">
   
 
 
@@ -481,7 +481,7 @@ Decryption is never an automatic process. Instead, it is governed by a multi‑s
           src="/games/mythos_flow.html.jpg"
           alt="Mythos Flow 3D"
           loading="lazy"
-          onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+          data-fallback-art="1"
         >
         
         <div class="game-card-art-banner theme-violet" style="display:none">
@@ -1002,42 +1002,59 @@ Decryption is never an automatic process. Instead, it is governed by a multi‑s
 </div>
 
 <script>
-  (function() {
-    var btn = document.getElementById("gamesLauncherBtn");
-    var backdrop = document.getElementById("gamesModalBackdrop");
-    var closeBtn = document.getElementById("gamesModalClose");
+  (() => {
+    const btn = document.getElementById("gamesLauncherBtn");
+    const backdrop = document.getElementById("gamesModalBackdrop");
+    const closeBtn = document.getElementById("gamesModalClose");
     if (!btn || !backdrop || !closeBtn) return;
 
+    let lastTrigger = null;
+
     function openModal() {
+      lastTrigger = document.activeElement;
       backdrop.classList.add("is-open");
+      if (closeBtn.focus) closeBtn.focus({ preventScroll: true });
     }
 
     function closeModal() {
       backdrop.classList.remove("is-open");
+      if (lastTrigger && typeof lastTrigger.focus === "function") {
+        lastTrigger.focus({ preventScroll: true });
+      }
+      lastTrigger = null;
     }
+
+    
+    backdrop.addEventListener("error", (e) => {
+      const img = e.target;
+      if (img && img.tagName === "IMG" && img.hasAttribute("data-fallback-art")) {
+        img.style.display = "none";
+        if (img.nextElementSibling) img.nextElementSibling.style.display = "flex";
+      }
+    }, true);
 
     btn.addEventListener("click", openModal);
     closeBtn.addEventListener("click", closeModal);
-    backdrop.addEventListener("click", function(e) {
+    backdrop.addEventListener("click", (e) => {
       if (e.target === backdrop) closeModal();
     });
-    document.addEventListener("keydown", function(e) {
+    document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && backdrop.classList.contains("is-open")) {
         closeModal();
       }
     });
 
-    var tabs = backdrop.querySelectorAll("[data-games-tab]");
-    var panels = backdrop.querySelectorAll("[data-games-panel]");
-    tabs.forEach(function(tab) {
-      tab.addEventListener("click", function() {
-        var target = tab.getAttribute("data-games-tab");
-        tabs.forEach(function(t) {
-          var active = t === tab;
+    const tabs = backdrop.querySelectorAll("[data-games-tab]");
+    const panels = backdrop.querySelectorAll("[data-games-panel]");
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const target = tab.getAttribute("data-games-tab");
+        tabs.forEach((t) => {
+          const active = t === tab;
           t.classList.toggle("is-active", active);
           t.setAttribute("aria-selected", active ? "true" : "false");
         });
-        panels.forEach(function(p) {
+        panels.forEach((p) => {
           p.classList.toggle("is-active", p.getAttribute("data-games-panel") === target);
         });
       });
@@ -1049,7 +1066,7 @@ Decryption is never an automatic process. Instead, it is governed by a multi‑s
     <nav class="navigation">
   <section class="container">
     
-    <a class="navigation-title" href="https://mdcooper-mc.github.io/">
+    <a class="navigation-title" href="http://localhost:1313/">
       Mark Cooper
     </a>
     
@@ -1095,7 +1112,7 @@ Decryption is never an automatic process. Instead, it is governed by a multi‑s
   <article>
     <header>
       <h1 class="title">
-        <a class="title-link" href="https://mdcooper-mc.github.io/projects/identity-centric-encryption-with-user-consent/">
+        <a class="title-link" href="http://localhost:1313/projects/identity-centric-encryption-with-user-consent/">
           Identity‑Anchored Encryption
         </a>
       </h1>
@@ -1290,7 +1307,7 @@ wrapped with the user’s public key. Even if one key is compromised, only that 
 
   
   
-  <script src="/js/coder.min.6ae284be93d2d19dad1f02b0039508d9aab3180a12a06dcc71b0b0ef7825a317.js" integrity="sha256-auKEvpPS0Z2tHwKwA5UI2aqzGAoSoG3McbCw73gloxc="></script>
+  <script src="/js/coder.js"></script>
   
 
   

@@ -13,8 +13,8 @@
       version: '2.3.3'
     };
   </script>
-  <script src="../arcade/engine/mdc-core-loader.js?v=2.3.3"
-          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.3';document.head.appendChild(s);})()"></script>
+  <script src="../arcade/engine/mdc-core-loader.js?v=2.3.5"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.5';document.head.appendChild(s);})()"></script>
   <style>
     .ot-meta-pill { position:fixed; left:50%; top:max(8px, env(safe-area-inset-top)); transform:translateX(-50%); z-index:19; pointer-events:none; display:flex; align-items:center; gap:7px; padding:4px 11px; border-radius:99px; background:var(--mdc-core-panel); border:1.5px solid rgba(250,204,21,0.55); font-family:var(--mdc-core-mono); font-variant-numeric:tabular-nums; font-size:9.5px; font-weight:900; white-space:nowrap; }
     .ot-meta-pill.panic { border-color:var(--mdc-core-crimson); background:rgba(130,14,40,0.92); color:#fef08a; }
@@ -529,9 +529,14 @@
         rrScratch.set(State.ox - pad + 4, State.oy - pad + 8, State.bw + pad * 2, State.bw + pad * 2);
         Viewport.drawRoundRect(ctx, rrScratch, 18); ctx.fill();
 
-        const fGrad = ctx.createLinearGradient(State.ox, State.oy, State.ox + State.bw, State.oy + State.bw);
-        fGrad.addColorStop(0, '#1e2b4a'); fGrad.addColorStop(0.5, '#0c1326'); fGrad.addColorStop(1, '#070b18');
-        ctx.fillStyle = fGrad;
+        const fgKey = `${State.ox}|${State.oy}|${State.bw}`;
+        if (State._fGradKey !== fgKey) {
+          State._fGradKey = fgKey;
+          const fGrad = ctx.createLinearGradient(State.ox, State.oy, State.ox + State.bw, State.oy + State.bw);
+          fGrad.addColorStop(0, '#1e2b4a'); fGrad.addColorStop(0.5, '#0c1326'); fGrad.addColorStop(1, '#070b18');
+          State._fGrad = fGrad;
+        }
+        ctx.fillStyle = State._fGrad;
         rrScratch.set(State.ox - pad, State.oy - pad, State.bw + pad * 2, State.bw + pad * 2);
         Viewport.drawRoundRect(ctx, rrScratch, 18); ctx.fill();
         ctx.strokeStyle = isPan ? (Math.floor(t * 14) % 2 === 0 ? '#ff2a55' : '#facc15') : lc.accent;
@@ -664,9 +669,10 @@
         hud.setClass('st-1', 'live', isPan || State.turn === WHITE);
       }
 
+      let _cRect = view.canvas.getBoundingClientRect();
+      view.onResize(() => { _cRect = view.canvas.getBoundingClientRect(); });
       function eventToCell(e) {
-        const rect = view.canvas.getBoundingClientRect();
-        const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+        const sx = e.clientX - _cRect.left, sy = e.clientY - _cRect.top;
         const c = Math.floor((sx - State.ox) / State.cell), r = Math.floor((sy - State.oy) / State.cell);
         return inB(r, c) ? { r, c, sy } : null;
       }

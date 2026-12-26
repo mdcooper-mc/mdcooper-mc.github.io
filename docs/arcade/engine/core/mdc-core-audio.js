@@ -96,6 +96,8 @@
       musicVolume: o.musicVolume != null ? o.musicVolume : 0.36,
       useReverb: !!o.reverb,
       unlocked: false,
+      maxVoices: Math.max(4, (o.maxVoices | 0) || 40),
+      activeVoices: 0,
 
       unlock() {
         try {
@@ -227,14 +229,15 @@
           if (api.ctx && api.ctx.createStereoPanner) {
             const p = api.ctx.createStereoPanner();
             p.pan.setValueAtTime(Math.max(-0.85, Math.min(0.85, pan || 0)), api.ctx.currentTime);
-            node.connect(p); p.connect(bus); return;
+            node.connect(p); p.connect(bus); return p;
           }
         } catch (_) {}
         node.connect(bus);
+        return null;
       },
 
       _playToneOnBus(bus, f1, f2, dur, type, vol, pan, delay, detune) {
-        if (!api.ctx || !bus) return;
+        if (!api.ctx || !bus || api.activeVoices >= api.maxVoices) return;
         try {
           const t0 = api.ctx.currentTime + (delay || 0);
           const d = Math.max(0.015, dur || 0.08);
@@ -246,14 +249,22 @@
           g.gain.setValueAtTime(0.0001, t0);
           g.gain.linearRampToValueAtTime(Math.max(0.001, vol != null ? vol : 0.10), t0 + 0.004);
           g.gain.exponentialRampToValueAtTime(0.0008, t0 + d);
-          o.connect(g); api._connectPan(g, bus, pan);
+          o.connect(g);
+          const panner = api._connectPan(g, bus, pan);
+          api.activeVoices++;
+          o.onended = () => {
+            api.activeVoices = Math.max(0, api.activeVoices - 1);
+            try { o.disconnect(); } catch (_) {}
+            try { g.disconnect(); } catch (_) {}
+            if (panner) { try { panner.disconnect(); } catch (_) {} }
+          };
           o.start(t0); o.stop(t0 + d + 0.02);
         } catch (_) {}
       },
 
       _playNoiseOnBus(bus, dur, vol, f0, f1, pan, delay, fType, useLog) {
         const buf = useLog ? (api.logNoiseBuf || api.noiseBuf) : api.noiseBuf;
-        if (!api.ctx || !bus || !buf) return;
+        if (!api.ctx || !bus || !buf || api.activeVoices >= api.maxVoices) return;
         try {
           const t0 = api.ctx.currentTime + (delay || 0);
           const d = Math.max(0.015, dur || 0.14);
@@ -265,7 +276,16 @@
           const g = api.ctx.createGain();
           g.gain.setValueAtTime(Math.max(0.001, vol != null ? vol : 0.11), t0);
           g.gain.exponentialRampToValueAtTime(0.0008, t0 + d);
-          s.connect(flt); flt.connect(g); api._connectPan(g, bus, pan);
+          s.connect(flt); flt.connect(g);
+          const panner = api._connectPan(g, bus, pan);
+          api.activeVoices++;
+          s.onended = () => {
+            api.activeVoices = Math.max(0, api.activeVoices - 1);
+            try { s.disconnect(); } catch (_) {}
+            try { flt.disconnect(); } catch (_) {}
+            try { g.disconnect(); } catch (_) {}
+            if (panner) { try { panner.disconnect(); } catch (_) {} }
+          };
           s.start(t0); s.stop(t0 + d + 0.02);
         } catch (_) {}
       },

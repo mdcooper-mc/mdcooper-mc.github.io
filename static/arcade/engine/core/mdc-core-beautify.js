@@ -896,13 +896,18 @@
   class JuiceDirector {
     constructor(profile, intensity = 1.0) {
       this.profile = profile;
-      this.intensity = intensity;
+      this.intensity = 1.0;
+      this.setIntensity(intensity);
       this._unsubs = [];
       this._sparkSpec = { colour: '#00f0ff', radius: 3, life: 0.4, speed: 160, count: 12 };
       this._ringSpec  = { colour: '#facc15', expandSpeed: 210, life: 0.4, startRadius: 8 };
     }
 
-    setIntensity(val) { this.intensity = val < 0 ? 0 : val > 2 ? 2 : val; }
+    setIntensity(val) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return;
+      this.intensity = n < 0 ? 0 : n > 2 ? 2 : n;
+    }
 
     detach() {
       for (let i = 0; i < this._unsubs.length; i++) this._unsubs[i]();

@@ -1038,6 +1038,8 @@
   function bindStandard(store, deps = {}) {
     const { controls, loop, audio, beautify, lands, view, banner, onWorldChange } = deps;
     const unsubs = [];
+    const ac = typeof AbortController === 'function' ? new AbortController() : null;
+    const btnOpts = ac ? { signal: ac.signal } : undefined;
 
     if (controls) {
       if (controls.mountKeyBinder) controls.mountKeyBinder(store.getSlots('keybinds'));
@@ -1070,7 +1072,7 @@
       syncMute(store.get('audio'));
       unsubs.push(store.subscribe('audio', syncMute));
       unsubs.push(store.subscribe('haptics', (on) => audio.setHaptics(on)));
-      if (muteBtn) muteBtn.addEventListener('click', () => store.toggle('audio'));
+      if (muteBtn) muteBtn.addEventListener('click', () => store.toggle('audio'), btnOpts);
     }
 
     if (loop) {
@@ -1087,7 +1089,7 @@
         syncShake(on);
         if (banner) banner.show(`SCREEN SHAKE: ${on ? 'ON' : 'OFF'}`, on ? '#00f0ff' : '#94a3b8', 1100, store.get('players') >= 2);
       }));
-      if (shakeBtn) shakeBtn.addEventListener('click', () => store.toggle('screenShake'));
+      if (shakeBtn) shakeBtn.addEventListener('click', () => store.toggle('screenShake'), btnOpts);
     }
 
     const syncWorld = () => {
@@ -1105,14 +1107,18 @@
 
     if (beautify) {
       beautify.setCRT(store.get('crt'));
+      beautify.setIntensity(store.resolve('juice'));
       unsubs.push(store.subscribe('crt', (on) => beautify.setCRT(on)));
-      unsubs.push(store.subscribe('juice', (v) => beautify.setIntensity(v)));
+      unsubs.push(store.subscribe('juice', () => beautify.setIntensity(store.resolve('juice'))));
     }
     unsubs.push(store.subscribe('setupPreset', syncWorld));
     unsubs.push(store.subscribe('arenaSize', syncWorld));
     unsubs.push(store.subscribe('land', syncWorld));
 
-    return () => { for (let i = 0; i < unsubs.length; i++) unsubs[i](); };
+    return () => {
+      if (ac) ac.abort();
+      for (let i = 0; i < unsubs.length; i++) unsubs[i]();
+    };
   }
 
   NS.Settings = Object.freeze({

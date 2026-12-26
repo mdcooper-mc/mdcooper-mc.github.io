@@ -87,6 +87,10 @@
         cancelAnimationFrame(state.rafId);
         if (ac) { ac.abort(); ac = null; }
         else document.removeEventListener('visibilitychange', onVis);
+      },
+
+      destroy() {
+        state.stop();
       }
     };
 

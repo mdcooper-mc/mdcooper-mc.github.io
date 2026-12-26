@@ -26,7 +26,9 @@
       if (len > 1e-6) { this.x /= len; this.y /= len; }
       return this;
     }
-    equals(other)   { return this.x === other.x && this.y === other.y; }
+    equals(other, eps = 1e-5) {
+      return Math.abs(this.x - other.x) <= eps && Math.abs(this.y - other.y) <= eps;
+    }
     clone()         { return new Vec2(this.x, this.y); }
   }
   Vec2.ZERO = Object.freeze(new Vec2(0, 0));
@@ -40,7 +42,9 @@
     copy(other)        { this.width = other.width; this.height = other.height; return this; }
     area()             { return this.width * this.height; }
     aspect()           { return this.height > 0 ? this.width / this.height : 1; }
-    equals(other)      { return this.width === other.width && this.height === other.height; }
+    equals(other, eps = 1e-5) {
+      return Math.abs(this.width - other.width) <= eps && Math.abs(this.height - other.height) <= eps;
+    }
     clone()            { return new Dimensions(this.width, this.height); }
   }
   Dimensions.ZERO = Object.freeze(new Dimensions(0, 0));
@@ -56,13 +60,20 @@
       this.x = x; this.y = y; this.width = width; this.height = height;
       return this;
     }
-    setFromCenter(center, size) {
-      this.x = center.x - size.width * 0.5;
-      this.y = center.y - size.height * 0.5;
-      this.width = size.width;
-      this.height = size.height;
+    setFromCenter(a, b, c, d) {
+      if (typeof a === 'number') {
+        this.width = c; this.height = d;
+        this.x = a - c * 0.5; this.y = b - d * 0.5;
+      } else if (typeof b === 'number') {
+        this.width = b; this.height = c;
+        this.x = a.x - b * 0.5; this.y = a.y - c * 0.5;
+      } else {
+        this.width = b.width; this.height = b.height;
+        this.x = a.x - b.width * 0.5; this.y = a.y - b.height * 0.5;
+      }
       return this;
     }
+    setFromCentre(a, b, c, d) { return this.setFromCenter(a, b, c, d); }
     containsPoint(pt) {
       return pt.x >= this.x && pt.x <= this.x + this.width &&
              pt.y >= this.y && pt.y <= this.y + this.height;
@@ -98,13 +109,13 @@
   }
 
   class GameEvent {
-    constructor(type = 0) {
+    constructor(type = 0, position = null, velocity = null, value = 1, colour = 0, flags = 0) {
       this.type = type | 0;
-      this.position = new Vec2(0, 0);
-      this.velocity = new Vec2(0, 0);
-      this.value = 1;
-      this.colour = 0;
-      this.flags = 0;
+      this.position = position ? new Vec2(position.x, position.y) : new Vec2(0, 0);
+      this.velocity = velocity ? new Vec2(velocity.x, velocity.y) : new Vec2(0, 0);
+      this.value = value;
+      this.colour = colour;
+      this.flags = flags;
     }
     set(type, position, velocity = Vec2.ZERO, value = 1, colour = 0, flags = 0) {
       this.type = type | 0;

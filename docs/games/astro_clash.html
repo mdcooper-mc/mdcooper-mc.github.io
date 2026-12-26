@@ -13,8 +13,8 @@
       version: '2.3.3'
     };
   </script>
-  <script src="../arcade/engine/mdc-core-loader.js?v=2.3.3"
-          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.3';document.head.appendChild(s);})()"></script>
+  <script src="../arcade/engine/mdc-core-loader.js?v=2.3.5"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.5';document.head.appendChild(s);})()"></script>
   <style>
     .astro-hull-pill {
       font-family: var(--mdc-core-mono);
@@ -1369,7 +1369,7 @@
         const up = State.upgrades[upIdx];
         const s = State.ships[shipIdx];
         if (!up || !s || !s.alive) return;
-        State.upgrades.splice(upIdx, 1);
+        M.swapPop(State.upgrades, upIdx);
 
         const es = arena.entityScale;
         State.tractorBeams.push({ x1: up.body.x, y1: up.body.y, x2: s.body.x, y2: s.body.y, col: up.col, life: 0.35 });
@@ -1434,7 +1434,7 @@
       function destroyAsteroid(idx, ownerId, chainDepth) {
         const as = State.asteroids[idx];
         if (!as) return;
-        State.asteroids.splice(idx, 1);
+        M.swapPop(State.asteroids, idx);
 
         const es = arena.entityScale, sm = arena.speedScale;
         const owner = State.ships[ownerId];
@@ -1467,7 +1467,7 @@
       function destroyAlien(idx, ownerId, chainDepth) {
         const al = State.aliens[idx];
         if (!al) return;
-        State.aliens.splice(idx, 1);
+        M.swapPop(State.aliens, idx);
 
         const owner = State.ships[ownerId];
         if (owner) owner.score += (al.kind === 'carrier' ? 320 : 160) * Math.min(4, 1 + (chainDepth || 0));
@@ -1517,7 +1517,7 @@
               sparkSpec.colour = '#38bdf8'; sparkSpec.count = 6; sparkSpec.speed = 150 * arena.speedScale; sparkSpec.radius = 2.4 * arena.entityScale;
               sparks.burst(hitPt, sparkSpec, rng);
               if (pl.hp <= 0) {
-                bs.plates.splice(p, 1);
+                M.swapPop(bs.plates, p);
                 floats.add(hitPt, 'SHIELD SHATTERED!', '#38bdf8', false);
                 bus.emit(scratchEvt.set(Events.Types.EXPLOSION, hitPt, Types.Vec2.ZERO, 1.4, 0));
               }
@@ -1549,7 +1549,7 @@
           const pos = bs.body.clone();
           const bName = bs.name;
           const tierBonus = bs.threatTier * 450;
-          State.bosses.splice(idx, 1);
+          M.swapPop(State.bosses, idx);
           bus.emit(scratchEvt.set(Events.Types.EXPLOSION, pos, Types.Vec2.ZERO, 2.8, 4));
           spawnShrapnelBurst(pos, 18, bs.col, ownerId, 1);
           if (State.ships[ownerId]) State.ships[ownerId].score += 1600 + tierBonus;
@@ -2408,7 +2408,7 @@
           const u = State.upgrades[i];
           u.body.x += u.vel.x * dt; u.body.y += u.vel.y * dt; u.life -= dt; u.pulse += dt * 6;
           M.applyBounds(u.body, u.vel, view.world, edgeMode === 'contain' ? 'bounce' : 'wrap', u.body.radius, 0.9);
-          if (u.life <= 0) State.upgrades.splice(i, 1);
+          if (u.life <= 0) M.swapPop(State.upgrades, i);
         }
         for (let i = State.crystals.length - 1; i >= 0; i--) { State.crystals[i].life -= dt; if (State.crystals[i].life <= 0) M.swapPop(State.crystals, i); }
         for (let i = State.laserBeams.length - 1; i >= 0; i--) { State.laserBeams[i].life -= dt; if (State.laserBeams[i].life <= 0) M.swapPop(State.laserBeams, i); }

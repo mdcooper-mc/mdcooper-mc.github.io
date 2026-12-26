@@ -457,7 +457,8 @@
   function createParticleField(scene, maxCount, radiusOrGeo) {
     const THREE = global.THREE;
     const cap = maxCount || 512;
-    const geo = (radiusOrGeo && typeof radiusOrGeo === 'object' && radiusOrGeo.isBufferGeometry)
+    const isSharedGeo = Boolean(radiusOrGeo && typeof radiusOrGeo === 'object' && radiusOrGeo.isBufferGeometry);
+    const geo = isSharedGeo
       ? radiusOrGeo
       : new THREE.OctahedronGeometry((typeof radiusOrGeo === 'number' && radiusOrGeo > 0) ? radiusOrGeo : 0.52, 0);
     const mesh = new THREE.InstancedMesh(
@@ -501,10 +502,29 @@
       },
       destroy() {
         scene.remove(mesh);
-        mesh.geometry.dispose();
-        mesh.material.dispose();
+        if (!isSharedGeo && geo && geo.dispose) geo.dispose();
+        if (mesh.material && mesh.material.dispose) mesh.material.dispose();
       }
     };
+  }
+
+  function disposeObject3D(root, sharedSet) {
+    if (!root) return;
+    const visit = (node) => {
+      if (!node) return;
+      if (node.geometry && (!sharedSet || !sharedSet.has(node.geometry)) && typeof node.geometry.dispose === 'function') {
+        node.geometry.dispose();
+      }
+      if (node.material) {
+        const mats = Array.isArray(node.material) ? node.material : [node.material];
+        for (let i = 0; i < mats.length; i++) {
+          const m = mats[i];
+          if (m && (!sharedSet || !sharedSet.has(m)) && typeof m.dispose === 'function') m.dispose();
+        }
+      }
+    };
+    if (typeof root.traverse === 'function') root.traverse(visit);
+    else visit(root);
   }
 
   NS.ThreeD = Object.freeze({
@@ -518,6 +538,7 @@
     bakeSkyDomeTex,
     bakeEnvMap,
     setGroupFlash,
+    disposeObject3D,
     createStage,
     createFX,
     createParticleField

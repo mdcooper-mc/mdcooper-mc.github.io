@@ -17,6 +17,10 @@
       if (!idOrEl) return null;
       if (typeof idOrEl !== 'string') return idOrEl;
       let el = idToEl.get(idOrEl);
+      if (el && el.isConnected === false) {
+        idToEl.delete(idOrEl);
+        el = null;
+      }
       if (!el) {
         el = document.getElementById(idOrEl);
         if (el) idToEl.set(idOrEl, el);
@@ -27,7 +31,7 @@
     const getState = (el) => {
       let st = elState.get(el);
       if (!st) {
-        st = { text: undefined, width: undefined, classes: null, attrs: null };
+        st = { text: undefined, width: undefined, progress: undefined, classes: null, attrs: null };
         elState.set(el, st);
       }
       return st;
@@ -52,6 +56,17 @@
         if (st.width === p) return;
         st.width = p;
         queue.push(1, el, p + '%', null);
+      },
+
+      setProgress(idOrEl, ratio01) {
+        const el = resolveEl(idOrEl);
+        if (!el) return;
+        const c = ratio01 < 0 ? 0 : ratio01 > 1 ? 1 : ratio01;
+        const r = Math.round(c * 1000) / 1000;
+        const st = getState(el);
+        if (st.progress === r) return;
+        st.progress = r;
+        queue.push(4, el, 'scaleX(' + r + ')', null);
       },
 
       setClass(idOrEl, cls, on) {
@@ -84,6 +99,7 @@
           if (op === 0) el.textContent = queue[i + 2];
           else if (op === 1) el.style.width = queue[i + 2];
           else if (op === 2) el.classList.toggle(queue[i + 2], queue[i + 3]);
+          else if (op === 4) el.style.transform = queue[i + 2];
           else el.setAttribute(queue[i + 2], queue[i + 3]);
         }
         queue.length = 0;
@@ -115,7 +131,11 @@
         if (!key && focusTarget && focusTarget.focus) focusTarget.focus({ preventScroll: true });
       },
       hideAll() { this.show(null); },
-      getActive: () => activeKey
+      getActive: () => activeKey,
+      destroy() {
+        this.show(null);
+        entries.length = 0;
+      }
     };
   }
 
@@ -142,7 +162,7 @@
         if (top) top.classList.remove('show');
       },
       destroy() {
-        clearTimeout(timer);
+        this.hide();
       }
     };
   }

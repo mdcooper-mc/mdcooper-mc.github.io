@@ -334,6 +334,7 @@
     pad.appendChild(center);
 
     let ptrId = null;
+    let ox = 0, oy = 0;
     const lOpts = signal ? { signal } : undefined;
 
     function syncVisual(x, y) {
@@ -344,9 +345,6 @@
     }
 
     function updateFromClient(cx, cy) {
-      const r = pad.getBoundingClientRect();
-      const ox = r.left + r.width * 0.5;
-      const oy = r.top + r.height * 0.5;
       let dx = cx - ox, dy = cy - oy;
       if (rot180) { dx = -dx; dy = -dy; }
       const dist = Math.hypot(dx, dy);
@@ -377,6 +375,9 @@
       if (ptrId !== null) return;
       e.preventDefault(); e.stopPropagation();
       ptrId = e.pointerId;
+      const r = pad.getBoundingClientRect();
+      ox = r.left + r.width * 0.5;
+      oy = r.top + r.height * 0.5;
       if (pad.setPointerCapture) { try { pad.setPointerCapture(ptrId); } catch (_) {} }
       pad.classList.add('active');
       updateFromClient(e.clientX, e.clientY);
@@ -397,7 +398,7 @@
   }
 
   function createActionButton(btnDef, colour, signal, touchBitState) {
-    const btnCol = btnDef.color || colour;
+    const btnCol = btnDef.colour || btnDef.color || colour;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'mdc-core-act-btn';

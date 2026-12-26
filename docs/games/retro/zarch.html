@@ -34,7 +34,7 @@
         var base = candidates[i];
         window.MDC_CORE_BOOT.localBase = base;
         var s = document.createElement('script');
-        s.src = base + 'mdc-core-loader.js?v=2.3.4';
+        s.src = base + 'mdc-core-loader.js?v=2.3.5';
         s.onerror = function () { loadCore(i + 1); };
         document.head.appendChild(s);
       }
@@ -839,6 +839,18 @@
           this.buildWater();
           this.buildLaunchpad();
           this.buildBlueprints();
+          this._sharedSet = new Set([...Object.values(this.geo), ...Object.values(this.mats)]);
+          for (const bp of Object.values(this.blueprints)) {
+            if (bp && typeof bp.traverse === 'function') {
+              bp.traverse((o) => {
+                if (o.geometry) this._sharedSet.add(o.geometry);
+                if (o.material) {
+                  if (Array.isArray(o.material)) o.material.forEach((m) => m && this._sharedSet.add(m));
+                  else this._sharedSet.add(o.material);
+                }
+              });
+            }
+          }
           this.buildLanderShip();
           this.buildAntiGrav();
           this.pField = ThreeD.createParticleField(this.scene, CFG.MAX_PARTICLES, 0.50);
@@ -869,9 +881,15 @@
           this.lastSnapX = 1e9;
         },
 
+        removeAndDispose(mesh) {
+          if (!mesh) return;
+          this.scene.remove(mesh);
+          ThreeD.disposeObject3D(mesh, this._sharedSet);
+        },
+
         buildTerrain(N) {
           this.viewTiles = N;
-          if (this.terrainMesh) { this.scene.remove(this.terrainMesh); this.terrainMesh.geometry.dispose(); }
+          if (this.terrainMesh) { this.removeAndDispose(this.terrainMesh); }
           const geo = new THREE.PlaneGeometry(N * CFG.TILE_SIZE, N * CFG.TILE_SIZE, N, N);
           geo.rotateX(-Math.PI / 2);
           geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3), 3));
@@ -1295,7 +1313,7 @@
             if (type === OBJ.NONE) continue;
             const key = `${wtx},${wtz}`; need.add(key);
             let e = this.objPool.get(key);
-            if (!e || e.type !== type) { if (e) this.scene.remove(e.mesh); const m = this.blueprints[type].clone(); this.scene.add(m); e = { mesh: m, type, timer: 0.8 + Math.random() * 1.4 }; this.objPool.set(key, e); }
+            if (!e || e.type !== type) { if (e) this.removeAndDispose(e.mesh); const m = this.blueprints[type].clone(); this.scene.add(m); e = { mesh: m, type, timer: 0.8 + Math.random() * 1.4 }; this.objPool.set(key, e); }
             const wx = (tx + 0.5) * CFG.TILE_SIZE, wz = (tz + 0.5) * CFG.TILE_SIZE, wy = Landscape.getAltitude(wx, wz), rx = wx - px, rz = wz - pz;
             e.mesh.position.set(rx, wy, rz);
             if (type >= OBJ.SMOKING_RUIN) { if ((e.timer -= dt) <= 0) { e.timer = 0.38 + Math.random() * 0.25; Particles.spawnSmoke(wx, wy + 2, wz); } }
@@ -1303,7 +1321,7 @@
               e.timer = 2.2 + Math.random() * 0.9; Enemies.fireOrb(wx, wy + 4.5, wz, Game.player.x, Game.player.y, Game.player.z, 62);
             }
           }
-          for (const [k, e] of this.objPool.entries()) if (!need.has(k)) { this.scene.remove(e.mesh); this.objPool.delete(k); }
+          for (const [k, e] of this.objPool.entries()) if (!need.has(k)) { this.removeAndDispose(e.mesh); this.objPool.delete(k); }
         }
       };
 
@@ -1339,10 +1357,10 @@
 
       const Debris = {
         list: [],
-        clear() { for (const d of this.list) World3D.scene.remove(d.mesh); this.list.length = 0; },
+        clear() { for (const d of this.list) World3D.removeAndDispose(d.mesh); this.list.length = 0; },
         spawn(wx, wy, wz, color, count) {
           for (let i = 0; i < count; i++) {
-            if (this.list.length >= CFG.MAX_DEBRIS) World3D.scene.remove(this.list.shift().mesh);
+            if (this.list.length >= CFG.MAX_DEBRIS) World3D.removeAndDispose(this.list.shift().mesh);
             const sz = 0.9 + Math.random() * 1.3, m = new THREE.Mesh(World3D.geo.box, new THREE.MeshStandardMaterial({ color, metalness: 0.45, roughness: 0.55 }));
             m.scale.set(sz, sz * 0.7, sz); World3D.scene.add(m);
             const a = Math.random() * M.TWO_PI, sp = 12 + Math.random() * 24;
@@ -1355,7 +1373,7 @@
             const gh = Landscape.getAltitude(d.x, d.z) + 0.6;
             if (d.y < gh) { d.y = gh; d.vy = Math.abs(d.vy) * 0.4; d.vx *= 0.72; d.vz *= 0.72; }
             d.mesh.position.set(wrapDelta(d.x, px), d.y, wrapDelta(d.z, pz)); d.mesh.rotation.x += d.rx * dt; d.mesh.rotation.y += d.ry * dt;
-            if (d.life <= 0) { World3D.scene.remove(d.mesh); M.swapPop(this.list, i); }
+            if (d.life <= 0) { World3D.removeAndDispose(d.mesh); M.swapPop(this.list, i); }
           }
         }
       };
@@ -1375,7 +1393,7 @@
           { id: 'combo',      label: '⭐ MEGA SCORE ×8 STAR!',    color: 0xf472b6 },
           { id: 'mk',         label: '🚀 SHIP MK EVOLUTION!',     color: 0xc084fc }
         ],
-        clear() { for (const pk of this.list) World3D.scene.remove(pk.mesh); this.list.length = 0; },
+        clear() { for (const pk of this.list) World3D.removeAndDispose(pk.mesh); this.list.length = 0; },
         spawn(wx, wy, wz, forcedId) {
           if (this.list.length > 22) return;
           const t = forcedId ? (this.types.find((x) => x.id === forcedId) || this.types[0]) : this.types[(Math.random() * (Math.random() < 0.22 ? 10 : 9)) | 0];
@@ -1400,15 +1418,15 @@
             const pullR = Game.upgrades.magnetR;
             if (d < pullR && d > 0.1) { const pull = (1 - d / pullR) * 105 * dt; pk.x = wrapWorld(pk.x + (dx/d)*pull); pk.y += (dy/d)*pull; pk.z = wrapWorld(pk.z + (dz/d)*pull); }
             pk.mesh.position.set(wrapDelta(pk.x, p.x), pk.y + M.fastSin(Game.time * 4 + i) * 0.8, wrapDelta(pk.z, p.z));
-            if (d < 7.2 && p.alive) { bus.emit(evtScratch.set(Events.Types.PICKUP, Types.Vec2.ZERO, Types.Vec2.ZERO, 4, 0)); Game.applyPickup(pk.type); World3D.scene.remove(pk.mesh); M.swapPop(this.list, i); continue; }
-            if (pk.life <= 0) { World3D.scene.remove(pk.mesh); M.swapPop(this.list, i); }
+            if (d < 7.2 && p.alive) { bus.emit(evtScratch.set(Events.Types.PICKUP, Types.Vec2.ZERO, Types.Vec2.ZERO, 4, 0)); Game.applyPickup(pk.type); World3D.removeAndDispose(pk.mesh); M.swapPop(this.list, i); continue; }
+            if (pk.life <= 0) { World3D.removeAndDispose(pk.mesh); M.swapPop(this.list, i); }
           }
         }
       };
 
       const Wingmen = {
         list: [],
-        clear() { for (const w of this.list) World3D.scene.remove(w.mesh); this.list.length = 0; },
+        clear() { for (const w of this.list) World3D.removeAndDispose(w.mesh); this.list.length = 0; },
         addOne(p) {
           if (this.list.length >= 6) return false;
           const idx = this.list.length, g = new THREE.Group();
@@ -1452,8 +1470,8 @@
         units: [], meteors: [], orbs: [], spores: [], mines: [], boss: null, meteorT: 3.0, currentLock: null,
 
         clear() {
-          for (const arr of [this.units, this.meteors, this.orbs, this.spores, this.mines]) { for (const u of arr) World3D.scene.remove(u.mesh); arr.length = 0; }
-          if (this.boss) { World3D.scene.remove(this.boss.mesh); this.boss = null; }
+          for (const arr of [this.units, this.meteors, this.orbs, this.spores, this.mines]) { for (const u of arr) World3D.removeAndDispose(u.mesh); arr.length = 0; }
+          if (this.boss) { World3D.removeAndDispose(this.boss.mesh); this.boss = null; }
           this.currentLock = null; hud.setClass('boss-bar-p1', 'show', false);
         },
 
@@ -1672,8 +1690,8 @@
             m.mesh.rotation.x += 2.6*dt; m.mesh.position.set(wrapDelta(m.x, p.x), m.y, wrapDelta(m.z, p.z));
             if (Math.random() < 0.45) Particles.spawnTrail(m.x, m.y + 1.2, m.z, 0xff6b2b, 1.3);
             const gh = Landscape.getAltitude(m.x, m.z);
-            if (p.alive && Math.hypot(wrapDelta(m.x, p.x), m.y - p.y, wrapDelta(m.z, p.z)) < 5.5) { Game.damagePlayer(24); Particles.addExplosion(m.x, m.y, m.z, 22); World3D.scene.remove(m.mesh); M.swapPop(this.meteors, i); continue; }
-            if (m.y <= gh + 1.4) { if (Landscape.isSeaAt(m.x, m.z)) Particles.splash(m.x, m.z, 10); else { Landscape.scorchRadius(m.x, m.z, 2); Particles.addExplosion(m.x, gh + 1.5, m.z, 18); } sfx.playExplosion(0, false); World3D.scene.remove(m.mesh); M.swapPop(this.meteors, i); }
+            if (p.alive && Math.hypot(wrapDelta(m.x, p.x), m.y - p.y, wrapDelta(m.z, p.z)) < 5.5) { Game.damagePlayer(24); Particles.addExplosion(m.x, m.y, m.z, 22); World3D.removeAndDispose(m.mesh); M.swapPop(this.meteors, i); continue; }
+            if (m.y <= gh + 1.4) { if (Landscape.isSeaAt(m.x, m.z)) Particles.splash(m.x, m.z, 10); else { Landscape.scorchRadius(m.x, m.z, 2); Particles.addExplosion(m.x, gh + 1.5, m.z, 18); } sfx.playExplosion(0, false); World3D.removeAndDispose(m.mesh); M.swapPop(this.meteors, i); }
           }
 
           for (let i = this.units.length - 1; i >= 0; i--) {
@@ -1777,18 +1795,18 @@
             }
 
             u.mesh.position.set(wrapDelta(u.x, p.x), u.y, wrapDelta(u.z, p.z));
-            if (p.alive && dist < 7.5 && Math.abs(u.y - p.y) < 7.5) { Game.damagePlayer(18); Particles.addExplosion(u.x, u.y, u.z, 18); World3D.scene.remove(u.mesh); M.swapPop(this.units, i); }
+            if (p.alive && dist < 7.5 && Math.abs(u.y - p.y) < 7.5) { Game.damagePlayer(18); Particles.addExplosion(u.x, u.y, u.z, 18); World3D.removeAndDispose(u.mesh); M.swapPop(this.units, i); }
           }
 
           for (let i = this.spores.length - 1; i >= 0; i--) {
             const sp = this.spores[i]; sp.y += sp.vy * dt; sp.mesh.position.set(wrapDelta(sp.x, p.x), sp.y, wrapDelta(sp.z, p.z));
             const gh = Landscape.getAltitude(sp.x, sp.z);
-            if (sp.y <= gh + 0.8) { Landscape.infectAt(sp.x, sp.z, 2); Particles.addExplosion(sp.x, gh + 1.2, sp.z, 10, 0xff1e56); World3D.scene.remove(sp.mesh); M.swapPop(this.spores, i); }
+            if (sp.y <= gh + 0.8) { Landscape.infectAt(sp.x, sp.z, 2); Particles.addExplosion(sp.x, gh + 1.2, sp.z, 10, 0xff1e56); World3D.removeAndDispose(sp.mesh); M.swapPop(this.spores, i); }
           }
           for (let i = this.mines.length - 1; i >= 0; i--) {
             const mn = this.mines[i]; mn.life -= dt; mn.mesh.rotation.y += 4 * dt; mn.mesh.position.set(wrapDelta(mn.x, p.x), mn.y, wrapDelta(mn.z, p.z));
-            if (p.alive && Math.hypot(wrapDelta(mn.x, p.x), mn.y - p.y, wrapDelta(mn.z, p.z)) < 7.5) { Game.damagePlayer(22); Particles.addExplosion(mn.x, mn.y, mn.z, 20); World3D.scene.remove(mn.mesh); M.swapPop(this.mines, i); continue; }
-            if (mn.life <= 0) { World3D.scene.remove(mn.mesh); M.swapPop(this.mines, i); }
+            if (p.alive && Math.hypot(wrapDelta(mn.x, p.x), mn.y - p.y, wrapDelta(mn.z, p.z)) < 7.5) { Game.damagePlayer(22); Particles.addExplosion(mn.x, mn.y, mn.z, 20); World3D.removeAndDispose(mn.mesh); M.swapPop(this.mines, i); continue; }
+            if (mn.life <= 0) { World3D.removeAndDispose(mn.mesh); M.swapPop(this.mines, i); }
           }
           if (this.boss) {
             const b = this.boss, slow = b.cryoT > 0 ? 0.45 : 1.0, bdt = dt * slow;
@@ -1834,8 +1852,8 @@
           for (let i = this.orbs.length - 1; i >= 0; i--) {
             const o = this.orbs[i]; o.life -= dt; o.x = wrapWorld(o.x + o.vx*dt); o.y += o.vy*dt; o.z = wrapWorld(o.z + o.vz*dt);
             o.mesh.position.set(wrapDelta(o.x, p.x), o.y, wrapDelta(o.z, p.z));
-            if (p.alive && Math.hypot(wrapDelta(o.x, p.x), o.y - p.y, wrapDelta(o.z, p.z)) < 4.8) { Game.damagePlayer(14); World3D.scene.remove(o.mesh); M.swapPop(this.orbs, i); continue; }
-            if (o.life <= 0 || o.y <= Landscape.getAltitude(o.x, o.z)) { World3D.scene.remove(o.mesh); M.swapPop(this.orbs, i); }
+            if (p.alive && Math.hypot(wrapDelta(o.x, p.x), o.y - p.y, wrapDelta(o.z, p.z)) < 4.8) { Game.damagePlayer(14); World3D.removeAndDispose(o.mesh); M.swapPop(this.orbs, i); continue; }
+            if (o.life <= 0 || o.y <= Landscape.getAltitude(o.x, o.z)) { World3D.removeAndDispose(o.mesh); M.swapPop(this.orbs, i); }
           }
         }
       };
@@ -1847,8 +1865,8 @@
         bombs: 4, novas: 2, fireCD: 0, projectiles: [], vortices: [],
 
         reset() {
-          for (const pr of this.projectiles) World3D.scene.remove(pr.mesh);
-          for (const vx of this.vortices) World3D.scene.remove(vx.mesh);
+          for (const pr of this.projectiles) World3D.removeAndDispose(pr.mesh);
+          for (const vx of this.vortices) World3D.removeAndDispose(vx.mesh);
           this.projectiles.length = 0; this.vortices.length = 0;
           this.active = 0; this.lv = 1; this.missiles = 10; this.railCD = this.teslaCD = this.cryoCD = this.vortexCD = this.napalmCD = 0;
           this.bombs = 4; this.novas = 2; this.fireCD = 0; this.select(0);
@@ -1905,8 +1923,8 @@
             const range = 250;
             World3D.spawnBeam(_vA.set(0, p.y, 0), _vB.set(_vFwd.x*range, p.y + _vFwd.y*range, _vFwd.z*range), 0x80f8ff, 0.28);
             const hitRay = (tx, ty, tz, rad) => { const rx = wrapDelta(tx, p.x), ry = ty - p.y, rz = wrapDelta(tz, p.z), prj = rx*_vFwd.x + ry*_vFwd.y + rz*_vFwd.z; if (prj < 0 || prj > range) return false; const px2 = rx - _vFwd.x*prj, py2 = ry - _vFwd.y*prj, pz2 = rz - _vFwd.z*prj; return (px2*px2 + py2*py2 + pz2*pz2) <= rad*rad; };
-            for (let i = Enemies.units.length - 1; i >= 0; i--) { const u = Enemies.units[i]; if (hitRay(u.x, u.y, u.z, 9.5)) { Particles.addExplosion(u.x, u.y, u.z, 18, 0x38f2ff); World3D.spawnShockwave(u.x, u.y, u.z, 0x38f2ff, 12); World3D.scene.remove(u.mesh); Enemies.units.splice(i, 1); Game.onUnitKilled(u, u.kind === 'seeder' ? 240 : 180); } }
-            for (let i = Enemies.meteors.length - 1; i >= 0; i--) { const m = Enemies.meteors[i]; if (hitRay(m.x, m.y, m.z, 8.5)) { Particles.addExplosion(m.x, m.y, m.z, 16); World3D.scene.remove(m.mesh); Enemies.meteors.splice(i, 1); Game.addScore(150); } }
+            for (let i = Enemies.units.length - 1; i >= 0; i--) { const u = Enemies.units[i]; if (hitRay(u.x, u.y, u.z, 9.5)) { Particles.addExplosion(u.x, u.y, u.z, 18, 0x38f2ff); World3D.spawnShockwave(u.x, u.y, u.z, 0x38f2ff, 12); World3D.removeAndDispose(u.mesh); M.swapPop(Enemies.units, i); Game.onUnitKilled(u, u.kind === 'seeder' ? 240 : 180); } }
+            for (let i = Enemies.meteors.length - 1; i >= 0; i--) { const m = Enemies.meteors[i]; if (hitRay(m.x, m.y, m.z, 8.5)) { Particles.addExplosion(m.x, m.y, m.z, 16); World3D.removeAndDispose(m.mesh); M.swapPop(Enemies.meteors, i); Game.addScore(150); } }
             if (Enemies.boss && hitRay(Enemies.boss.x, Enemies.boss.y, Enemies.boss.z, 16)) Game.damageBoss(7 * dmgM);
           } else if (this.active === 3) {
             this.dropPurifierBomb(p);
@@ -1921,7 +1939,7 @@
               hitSet.add(best); hits++;
               World3D.spawnBeam(_vA.set(wrapDelta(cx, p.x), cy, wrapDelta(cz, p.z)), _vB.set(wrapDelta(best.x, p.x), best.y, wrapDelta(best.z, p.z)), 0xc084fc, 0.24);
               cx = best.x; cy = best.y; cz = best.z; best.hp -= 3.2 * dmgM; Particles.addExplosion(best.x, best.y, best.z, 12, 0xc084fc);
-              if (best.hp <= 0) { const idx = Enemies.units.indexOf(best); if (idx !== -1) M.swapPop(Enemies.units, idx); World3D.scene.remove(best.mesh); Game.onUnitKilled(best, 200); }
+              if (best.hp <= 0) { const idx = Enemies.units.indexOf(best); if (idx !== -1) M.swapPop(Enemies.units, idx); World3D.removeAndDispose(best.mesh); Game.onUnitKilled(best, 200); }
             }
             if (!hits && Enemies.boss) { World3D.spawnBeam(_vA.set(0, p.y, 0), _vB.set(wrapDelta(Enemies.boss.x, p.x), Enemies.boss.y, wrapDelta(Enemies.boss.z, p.z)), 0xc084fc, 0.24); Game.damageBoss(4.5 * dmgM); }
           } else if (this.active === 5) {
@@ -1972,14 +1990,14 @@
           bus.emit(evtScratch.set(Events.Types.EXPLOSION, Types.Vec2.ZERO, Types.Vec2.ZERO, 1.8, 0));
           World3D.spawnShockwave(p.x, p.y, p.z, 0x00f0ff, 115);
           // Erase all hostile orbs & mines, damage nearby enemies & cleanse ground!
-          for (const o of Enemies.orbs) World3D.scene.remove(o.mesh); Enemies.orbs.length = 0;
-          for (const mn of Enemies.mines) World3D.scene.remove(mn.mesh); Enemies.mines.length = 0;
+          for (const o of Enemies.orbs) World3D.removeAndDispose(o.mesh); Enemies.orbs.length = 0;
+          for (const mn of Enemies.mines) World3D.removeAndDispose(mn.mesh); Enemies.mines.length = 0;
           const cl = Landscape.cleanseRadius(p.x, p.z, 7);
           for (let i = Enemies.units.length - 1; i >= 0; i--) {
             const u = Enemies.units[i];
             if (Math.hypot(wrapDelta(u.x, p.x), u.y - p.y, wrapDelta(u.z, p.z)) < 120) {
               u.hp -= 10 * Game.upgrades.dmgMult; Particles.addExplosion(u.x, u.y, u.z, 18, 0x00f0ff);
-              if (u.hp <= 0) { World3D.scene.remove(u.mesh); M.swapPop(Enemies.units, i); Game.onUnitKilled(u, 220); }
+              if (u.hp <= 0) { World3D.removeAndDispose(u.mesh); M.swapPop(Enemies.units, i); Game.onUnitKilled(u, 220); }
             }
           }
           if (Enemies.boss && Math.hypot(wrapDelta(Enemies.boss.x, p.x), Enemies.boss.y - p.y, wrapDelta(Enemies.boss.z, p.z)) < 140) Game.damageBoss(12 * Game.upgrades.dmgMult);
@@ -2008,11 +2026,11 @@
             for (let j = Enemies.units.length - 1; j >= 0; j--) {
               const u = Enemies.units[j], dx = wrapDelta(vx.x, u.x), dy = vx.y - u.y, dz = wrapDelta(vx.z, u.z), d = Math.hypot(dx, dy, dz);
               if (d < 85 && d > 1) { u.x = wrapWorld(u.x + (dx/d)*62*dt); u.y += (dy/d)*62*dt; u.z = wrapWorld(u.z + (dz/d)*62*dt); }
-              if (d < 14) { u.hp -= vx.dmg * dt * 1.4; if (u.hp <= 0) { Particles.addExplosion(u.x, u.y, u.z, 14, 0xc084fc); World3D.scene.remove(u.mesh); M.swapPop(Enemies.units, j); Game.onUnitKilled(u, 200); } }
+              if (d < 14) { u.hp -= vx.dmg * dt * 1.4; if (u.hp <= 0) { Particles.addExplosion(u.x, u.y, u.z, 14, 0xc084fc); World3D.removeAndDispose(u.mesh); M.swapPop(Enemies.units, j); Game.onUnitKilled(u, 200); } }
             }
             if (vx.life <= 0) {
               World3D.spawnShockwave(vx.x, vx.y, vx.z, 0xc084fc, 38); Particles.addExplosion(vx.x, vx.y, vx.z, 26, 0xc084fc); sfx.playExplosion(0, true);
-              World3D.scene.remove(vx.mesh); M.swapPop(this.vortices, i);
+              World3D.removeAndDispose(vx.mesh); M.swapPop(this.vortices, i);
             }
           }
 
@@ -2032,7 +2050,7 @@
             if (pr.kind === 'cluster' && pr.life <= 0) {
               sfx.playExplosion(0, false); const nB = 5 + this.lv;
               for (let k = 0; k < nB; k++) { const a = (M.TWO_PI * k) / nB; const bm = new THREE.Mesh(World3D.geo.sphere, World3D.mats.bomblet); bm.scale.setScalar(0.95); World3D.scene.add(bm); this.projectiles.push({ kind: 'bomblet', dmg: 4.5, x: pr.x, y: pr.y, z: pr.z, vx: pr.vx + Math.cos(a)*28, vy: pr.vy - 4, vz: pr.vz + Math.sin(a)*28, life: 2.5, mesh: bm }); }
-              World3D.scene.remove(pr.mesh); M.swapPop(this.projectiles, i); continue;
+              World3D.removeAndDispose(pr.mesh); M.swapPop(this.projectiles, i); continue;
             }
 
             let hit = false;
@@ -2046,7 +2064,7 @@
               if (Math.hypot(wrapDelta(u.x, pr.x), u.y - pr.y, wrapDelta(u.z, pr.z)) < hitR) {
                 u.hp -= (pr.dmg || 1); if (pr.kind === 'cryo') u.cryoT = 5.5;
                 hit = true; Particles.addExplosion(u.x, u.y, u.z, 12, pr.kind === 'cryo' ? 0x7dd3fc : 0);
-                if (u.hp <= 0) { sfx.playExplosion(0, false); World3D.spawnShockwave(u.x, u.y, u.z, u.kind === 'seeder' ? 0x39ff14 : 0xff2e63, 14); World3D.scene.remove(u.mesh); M.swapPop(Enemies.units, j); Game.onUnitKilled(u, u.kind === 'seeder' ? 240 : 160, true); }
+                if (u.hp <= 0) { sfx.playExplosion(0, false); World3D.spawnShockwave(u.x, u.y, u.z, u.kind === 'seeder' ? 0x39ff14 : 0xff2e63, 14); World3D.removeAndDispose(u.mesh); M.swapPop(Enemies.units, j); Game.onUnitKilled(u, u.kind === 'seeder' ? 240 : 160, true); }
                 break;
               }
             }
@@ -2054,7 +2072,7 @@
               const m = Enemies.meteors[j];
               if (Math.hypot(wrapDelta(m.x, pr.x), m.y - pr.y, wrapDelta(m.z, pr.z)) < 6.5) {
                 m.hp -= (pr.dmg || 1); hit = true; Particles.addExplosion(m.x, m.y, m.z, 12);
-                if (m.hp <= 0) { sfx.playExplosion(0, false); World3D.scene.remove(m.mesh); M.swapPop(Enemies.meteors, j); Game.addScore(140); }
+                if (m.hp <= 0) { sfx.playExplosion(0, false); World3D.removeAndDispose(m.mesh); M.swapPop(Enemies.meteors, j); Game.addScore(140); }
                 break;
               }
             }
@@ -2074,7 +2092,7 @@
                 hit = true;
               }
             }
-            if (hit || pr.life <= 0) { World3D.scene.remove(pr.mesh); M.swapPop(this.projectiles, i); }
+            if (hit || pr.life <= 0) { World3D.removeAndDispose(pr.mesh); M.swapPop(this.projectiles, i); }
           }
         }
       };
@@ -2625,7 +2643,7 @@
               const o = Enemies.units[k];
               if (Math.hypot(wrapDelta(o.x, u.x), o.y - u.y, wrapDelta(o.z, u.z)) < rad) {
                 o.hp -= dmg;
-                if (o.hp <= 0) { Particles.addExplosion(o.x, o.y, o.z, 10, 0xffb830); World3D.scene.remove(o.mesh); M.swapPop(Enemies.units, k); this.addScore(140); }
+                if (o.hp <= 0) { Particles.addExplosion(o.x, o.y, o.z, 10, 0xffb830); World3D.removeAndDispose(o.mesh); M.swapPop(Enemies.units, k); this.addScore(140); }
               }
             }
           }
@@ -2744,7 +2762,7 @@
             Debris.spawn(b.x, b.y, b.z, 0x3b4d6b, 16);
             bus.emit(evtScratch.set(Events.Types.EXPLOSION, Types.Vec2.ZERO, Types.Vec2.ZERO, 2.0, 0));
             Pickups.spawn(b.x, b.y, b.z, 'mk'); Pickups.spawn(b.x + 10, b.y, b.z, 'weapon'); Pickups.spawn(b.x - 10, b.y, b.z, 'wingman');
-            World3D.scene.remove(b.mesh); Enemies.boss = null; hud.setClass('boss-bar-p1', 'show', false);
+            World3D.removeAndDispose(b.mesh); Enemies.boss = null; hud.setClass('boss-bar-p1', 'show', false);
             this.addScore(1800); banner.show('🏆 DREADNOUGHT DESTROYED! SALVAGE DROPPED!', '#facc15', 2400, false);
           }
         },
@@ -3005,7 +3023,7 @@
                 if (d < 78) {
                   World3D.spawnBeam(_vA.set(0, p.y + 1.5, 0), _vB.set(wrapDelta(o.x, p.x), o.y, wrapDelta(o.z, p.z)), 0x39ff14, 0.14);
                   Particles.addExplosion(o.x, o.y, o.z, 6, 0x39ff14);
-                  World3D.scene.remove(o.mesh); M.swapPop(Enemies.orbs, i);
+                  World3D.removeAndDispose(o.mesh); M.swapPop(Enemies.orbs, i);
                   this.turretCD = Math.max(0.18, 0.56 - effTurret * 0.11);
                   intercepted = true; break;
                 }
@@ -3020,7 +3038,7 @@
                     tgt.hp -= 1.2 * effTurret * this.upgrades.dmgMult;
                     if (tgt.hp <= 0) {
                       const idx = Enemies.units.indexOf(tgt);
-                      if (idx !== -1) { World3D.scene.remove(tgt.mesh); M.swapPop(Enemies.units, idx); this.onUnitKilled(tgt, 160, true); }
+                      if (idx !== -1) { World3D.removeAndDispose(tgt.mesh); M.swapPop(Enemies.units, idx); this.onUnitKilled(tgt, 160, true); }
                     }
                   }
                   this.turretCD = Math.max(0.24, 0.68 - effTurret * 0.12);
@@ -3040,7 +3058,7 @@
               const o = Enemies.orbs[i];
               if (Math.hypot(wrapDelta(o.x, p.x), o.y - p.y, wrapDelta(o.z, p.z)) < 10.5) {
                 Particles.addExplosion(o.x, o.y, o.z, 8, 0x00f0ff);
-                World3D.scene.remove(o.mesh); M.swapPop(Enemies.orbs, i);
+                World3D.removeAndDispose(o.mesh); M.swapPop(Enemies.orbs, i);
                 sfx.playPop(7);
               }
             }

@@ -32,7 +32,7 @@
         var base = candidates[i];
         window.MDC_CORE_BOOT.localBase = base;
         var sc = document.createElement('script');
-        sc.src = base + 'mdc-core-loader.js?v=2.3.4';
+        sc.src = base + 'mdc-core-loader.js?v=2.3.5';
         sc.onerror = function () { loadCore(i + 1); };
         document.head.appendChild(sc);
       }
@@ -1506,11 +1506,20 @@
         return g;
       },
 
+      disposeMesh(mesh) {
+        if (!mesh) return;
+        this.scene.remove(mesh);
+        const shared = new Set();
+        if (this.geo) { const gv = Object.values(this.geo); for (let i = 0; i < gv.length; i++) if (gv[i]) shared.add(gv[i]); }
+        if (this.mats) { const mv = Object.values(this.mats); for (let i = 0; i < mv.length; i++) if (mv[i]) shared.add(mv[i]); }
+        ThreeD.disposeObject3D(mesh, shared);
+      },
+
       populateRealm(realmIdx, rngW) {
-        for (const p of worldProps) if (p.mesh) this.scene.remove(p.mesh);
-        for (const b of bushes) if (b.mesh) this.scene.remove(b.mesh);
-        for (const pl of plateaus) if (pl.mesh) this.scene.remove(pl.mesh);
-        for (const h of hazards) if (h.mesh) this.scene.remove(h.mesh);
+        for (const p of worldProps) if (p.mesh) this.disposeMesh(p.mesh);
+        for (const b of bushes) if (b.mesh) this.disposeMesh(b.mesh);
+        for (const pl of plateaus) if (pl.mesh) this.disposeMesh(pl.mesh);
+        for (const h of hazards) if (h.mesh) this.disposeMesh(h.mesh);
         worldProps.length = 0; bushes.length = 0; plateaus.length = 0; hazards.length = 0; lakes.length = 0;
 
         this.buildRealmMaterials(realmIdx);
@@ -1955,7 +1964,7 @@
     function spawnSlashArc3D(x, y, z, ang, reach, colHex, secHex, isCone) {
       if (attackFxList.length >= 42) {
         const old = attackFxList.shift();
-        if (old && old.mesh) World3D.scene.remove(old.mesh);
+        if (old && old.mesh) World3D.disposeMesh(old.mesh);
       }
       const g = new THREE.Group();
       const span = isCone ? Math.PI * 0.65 : Math.PI * 0.85;
@@ -1981,7 +1990,7 @@
     function spawnLaser3D(x, y, z, ang, reach, colHex, secHex) {
       if (attackFxList.length >= 42) {
         const old = attackFxList.shift();
-        if (old && old.mesh) World3D.scene.remove(old.mesh);
+        if (old && old.mesh) World3D.disposeMesh(old.mesh);
       }
       const g = new THREE.Group();
       // Thick luminous 3D cylinder laser core + outer plasma sheath (100% visible on every GPU!)
@@ -3356,8 +3365,8 @@
       }
 
       destroyMesh() {
-        if (this.root) World3D.scene.remove(this.root);
-        for (const wm of this.wispMeshes) World3D.scene.remove(wm);
+        if (this.root) World3D.disposeMesh(this.root);
+        for (const wm of this.wispMeshes) World3D.disposeMesh(wm);
         this.wispMeshes.length = 0;
       }
 
@@ -4555,7 +4564,7 @@
       for (const b of beasts) b.destroyMesh();
       beasts.length = 0;
       for (const arr of [preyList, pickupList, boltList, powerFxList, attackFxList]) {
-        for (const it of arr) if (it.mesh) World3D.scene.remove(it.mesh);
+        for (const it of arr) if (it.mesh) World3D.disposeMesh(it.mesh);
         arr.length = 0;
       }
       for (const pt of particles) pt.active = false;
@@ -4760,7 +4769,7 @@
             pr.vz += (dz / d) * (pr.species === 'scarab' ? 14 : 34) * dt;
           }
         }
-        if (eaten) { World3D.scene.remove(pr.mesh); preyList.splice(i, 1); continue; }
+        if (eaten) { World3D.disposeMesh(pr.mesh); M.swapPop(preyList, i); continue; }
 
         const wA = Math.sin(State.time * 2.1 + pr.phase) * 1.4;
         pr.vx += Math.cos(wA) * 10 * dt; pr.vz += Math.sin(wA) * 10 * dt;
@@ -4782,7 +4791,7 @@
       for (let i = pickupList.length - 1; i >= 0; i--) {
         const pk = pickupList[i];
         pk.life -= dt;
-        if (pk.life <= 0) { World3D.scene.remove(pk.mesh); pickupList.splice(i, 1); continue; }
+        if (pk.life <= 0) { World3D.disposeMesh(pk.mesh); M.swapPop(pickupList, i); continue; }
         pk.x = wrapVal(pk.x + pk.vx * dt, WORLD_W);
         pk.z = wrapVal(pk.z + pk.vz * dt, WORLD_H);
         pk.vx *= Math.pow(0.08, dt); pk.vz *= Math.pow(0.08, dt);
@@ -4851,7 +4860,7 @@
             break;
           }
         }
-        if (taken) { World3D.scene.remove(pk.mesh); pickupList.splice(i, 1); }
+        if (taken) { World3D.disposeMesh(pk.mesh); M.swapPop(pickupList, i); }
       }
 
       // 3. Frenzy Events
@@ -5017,7 +5026,7 @@
               }
             }
           }
-          World3D.scene.remove(bl.mesh); boltList.splice(i, 1); continue;
+          World3D.disposeMesh(bl.mesh); M.swapPop(boltList, i); continue;
         }
         if (bl.homing) {
           // Real gentle homing onto nearest rival ahead!
@@ -5054,7 +5063,7 @@
             hit = true; break;
           }
         }
-        if (hit) { World3D.scene.remove(bl.mesh); boltList.splice(i, 1); }
+        if (hit) { World3D.disposeMesh(bl.mesh); M.swapPop(boltList, i); }
       }
 
       // 7. World Powers
@@ -5087,7 +5096,7 @@
               if (d < 22 * fx.scale) applyBeastDamage(rv, getBeastBySlot(fx.owner), 18 + fx.tier * 4.5, (dx / Math.max(1, d)) * 60, (dz / Math.max(1, d)) * 60, 'CATACLYSM', rng);
             }
           }
-          World3D.scene.remove(fx.mesh); powerFxList.splice(i, 1);
+          World3D.disposeMesh(fx.mesh); M.swapPop(powerFxList, i);
         }
       }
 
@@ -5096,7 +5105,7 @@
         af.life -= dt;
         af.x = wrapVal(af.x + af.vx * dt, WORLD_W);
         af.z = wrapVal(af.z + af.vz * dt, WORLD_H);
-        if (af.life <= 0) { World3D.scene.remove(af.mesh); attackFxList.splice(i, 1); }
+        if (af.life <= 0) { World3D.disposeMesh(af.mesh); M.swapPop(attackFxList, i); }
       }
 
       // 8. 3D Particles & Callouts

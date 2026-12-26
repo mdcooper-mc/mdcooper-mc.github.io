@@ -13,8 +13,8 @@
       version: '2.3.3'
     };
   </script>
-  <script src="../arcade/engine/mdc-core-loader.js?v=2.3.3"
-          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.3';document.head.appendChild(s);})()"></script>
+  <script src="../arcade/engine/mdc-core-loader.js?v=2.3.5"
+          onerror="(function(){var s=document.createElement('script');s.src='https://mdcooper-mc.github.io/arcade/engine/mdc-core-loader.js?v=2.3.5';document.head.appendChild(s);})()"></script>
   <style>
     .fa-meta-pill { position:fixed; left:50%; top:max(8px, env(safe-area-inset-top)); transform:translateX(-50%); z-index:21; pointer-events:none; display:flex; align-items:center; gap:6px; padding:4px 10px; border-radius:99px; background:var(--mdc-core-panel); border:1.5px solid rgba(250,204,21,0.55); font-family:var(--mdc-core-mono); font-variant-numeric:tabular-nums; font-size:9.5px; font-weight:900; white-space:nowrap; }
     .fa-meta-pill.chaos { border-color:var(--mdc-core-crimson); color:#fecdd3; }
@@ -587,7 +587,7 @@
         if (pl.crateMode) {
           const ck = pl.crateMode, idx = pl.powerups.indexOf(ck); pl.crateMode = null;
           if (idx !== -1) {
-            pl.powerups.splice(idx, 1);
+            M.swapPop(pl.powerups, idx);
             const sh = getAliveShips(pl.id)[0];
             if (sh) {
               if (ck === 'MINI_NUKE') spawnProj({ kind: 'NUKE', ownerId: pl.id, ship: sh, x: sh.x, y: sh.y, tx: wx, ty: wy, speed: 340 * sm, col: '#facc15', r: 120 * es, over: true, arc: true, dmg: 5 });
@@ -685,7 +685,7 @@
         if (!isFAW() && (pl.id !== State.turnIdx || State.phase !== 'SELECT')) return;
         const idx = pl.powerups.indexOf(key), spec = CRATES[key]; if (idx === -1 || !spec) return;
         if (!spec.instant) { pl.crateMode = pl.crateMode === key ? null : key; pl.turretMode = false; pl.baseMode = false; renderDecks(); return; }
-        pl.powerups.splice(idx, 1);
+        M.swapPop(pl.powerups, idx);
         if (key === 'NANO_REPAIR') { for (const s of getAliveShips(pl.id)) { s.hull = Math.min(s.maxHull, s.hull + 3); s.arm = Math.min(s.maxArm, s.arm + 2); } sfx.playPickup(3); banner.show(`🔧 ${pl.name} NANO-REPAIR!`, '#34d399', 1800, State.players.length >= 2); }
         else { for (const s of State.ships) if (s.alive && s.ownerId !== pl.id) s.revealT = Math.max(s.revealT, 6); sfx.playPickup(4); banner.show(`📡 ${pl.name} SATELLITE SCAN!`, '#38bdf8', 1800, State.players.length >= 2); }
         renderDecks();

@@ -2783,15 +2783,33 @@
         }
       }
 
-      // 4. Trapdoors (with Volumetric Light Beams) & Torch-Lit Exit Portals
+      // 4. Trapdoors (with Cached Volumetric Light Beams) & Torch-Lit Exit Portals
+      const _fxCache = render._fxCache || (render._fxCache = new Map());
+      const getGlowSprite = (key, c0, c1, c2) => {
+        let s = _fxCache.get(key);
+        if (!s) {
+          s = document.createElement('canvas'); s.width = 32; s.height = 32;
+          const sg = s.getContext('2d'), gr = sg.createRadialGradient(16, 16, 1, 16, 16, 16);
+          gr.addColorStop(0, c0);
+          if (c2) { gr.addColorStop(0.45, c1); gr.addColorStop(1, c2); }
+          else gr.addColorStop(1, c1);
+          sg.fillStyle = gr; sg.fillRect(0, 0, 32, 32);
+          _fxCache.set(key, s);
+        }
+        return s;
+      };
+      let _beamSprite = _fxCache.get('trapBeam');
+      if (!_beamSprite) {
+        _beamSprite = document.createElement('canvas'); _beamSprite.width = 20; _beamSprite.height = 24;
+        const bg = _beamSprite.getContext('2d'), gr = bg.createLinearGradient(0, 0, 0, 24);
+        gr.addColorStop(0, 'rgba(0, 240, 255, 0.28)'); gr.addColorStop(1, 'rgba(0, 240, 255, 0)');
+        bg.fillStyle = gr; bg.fillRect(0, 0, 20, 24);
+        _fxCache.set('trapBeam', _beamSprite);
+      }
       for (let i = 0; i < trapdoors.length; i++) {
         const td = trapdoors[i];
-        // Volumetric beam
-        const beam = ctx.createLinearGradient(0, td.y, 0, td.y + 28);
-        beam.addColorStop(0, 'rgba(0, 240, 255, 0.28)');
-        beam.addColorStop(1, 'rgba(0, 240, 255, 0)');
-        ctx.fillStyle = beam;
-        ctx.fillRect(td.x - 10, td.y + 4, 20, 24);
+        // Volumetric beam (pre-baked sprite)
+        ctx.drawImage(_beamSprite, td.x - 10, td.y + 4, 20, 24);
         // Wooden / Steel Hatch Frame
         ctx.fillStyle = '#1e293b'; ctx.fillRect(td.x - 13, td.y - 2, 26, 7);
         ctx.fillStyle = '#94a3b8'; ctx.fillRect(td.x - 11, td.y, 22, 3);
@@ -2801,14 +2819,11 @@
         ctx.fillRect(td.x + 9, td.y + 3, 2, flap);
       }
 
+      const exitGlow = getGlowSprite('exitGlow', 'rgba(52, 211, 153, 0.85)', 'rgba(52, 211, 153, 0)');
       for (let i = 0; i < exits.length; i++) {
         const ex = exits[i];
-        // Swirling Emerald Portal Core
-        const pGlow = ctx.createRadialGradient(ex.x, ex.y - 10, 2, ex.x, ex.y - 10, 16);
-        pGlow.addColorStop(0, 'rgba(52, 211, 153, 0.85)');
-        pGlow.addColorStop(1, 'rgba(52, 211, 153, 0)');
-        ctx.fillStyle = pGlow;
-        ctx.beginPath(); ctx.arc(ex.x, ex.y - 10, 16, 0, Math.PI * 2); ctx.fill();
+        // Swirling Emerald Portal Core (pre-baked sprite)
+        ctx.drawImage(exitGlow, ex.x - 16, ex.y - 26, 32, 32);
 
         // Stone Archway
         ctx.fillStyle = '#334155'; ctx.fillRect(ex.x - 12, ex.y - 22, 24, 22);
@@ -2831,13 +2846,9 @@
       // 5. Interactive Gadgets: Warp Portals, Springs, Laser Gates, Skill Crates & Traps
       for (let i = 0; i < portals.length; i++) {
         const pt = portals[i];
+        const ptGlow = getGlowSprite('portal:' + pt.colour, '#ffffff', pt.colour, 'rgba(0,0,0,0)');
         [[pt.x1, pt.y1], [pt.x2, pt.y2]].forEach(([px, py]) => {
-          const pGlow = ctx.createRadialGradient(px, py, 1, px, py, 12);
-          pGlow.addColorStop(0, '#ffffff');
-          pGlow.addColorStop(0.45, pt.colour);
-          pGlow.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = pGlow;
-          ctx.beginPath(); ctx.arc(px, py, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.drawImage(ptGlow, px - 12, py - 12, 24, 24);
           ctx.save();
           ctx.translate(px, py); ctx.rotate(State.tick * 0.14);
           ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2;
@@ -2874,15 +2885,12 @@
         }
       }
 
+      const crateGlow = getGlowSprite('crateGlow', 'rgba(250, 204, 21, 0.72)', 'rgba(250, 204, 21, 0)');
       for (let i = 0; i < skillCrates.length; i++) {
         const cr = skillCrates[i];
         if (cr.collected) continue;
         const bob = Math.sin(State.tick * 0.1 + i) * 2.2;
-        const cGlow = ctx.createRadialGradient(cr.x, cr.y + bob, 1, cr.x, cr.y + bob, 10);
-        cGlow.addColorStop(0, 'rgba(250, 204, 21, 0.72)');
-        cGlow.addColorStop(1, 'rgba(250, 204, 21, 0)');
-        ctx.fillStyle = cGlow;
-        ctx.beginPath(); ctx.arc(cr.x, cr.y + bob, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.drawImage(crateGlow, cr.x - 10, cr.y + bob - 10, 20, 20);
         ctx.fillStyle = '#0f172a'; ctx.fillRect(cr.x - 5.5, cr.y - 5.5 + bob, 11, 11);
         ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.2;
         ctx.strokeRect(cr.x - 5.5, cr.y - 5.5 + bob, 11, 11);
@@ -2985,11 +2993,8 @@
           ctx.restore();
         }
         const ready = rescueDrone.cooldown <= 0;
-        const dGlow = ctx.createRadialGradient(dx, dy, 1, dx, dy, 9);
-        dGlow.addColorStop(0, ready ? 'rgba(0,240,255,0.65)' : 'rgba(148,163,184,0.35)');
-        dGlow.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = dGlow;
-        ctx.beginPath(); ctx.arc(dx, dy, 9, 0, Math.PI * 2); ctx.fill();
+        const dGlow = getGlowSprite(ready ? 'droneReady' : 'droneCool', ready ? 'rgba(0,240,255,0.65)' : 'rgba(148,163,184,0.35)', 'rgba(0,0,0,0)');
+        ctx.drawImage(dGlow, dx - 9, dy - 9, 18, 18);
         ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(dx, dy, 4.2, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = ready ? '#00f0ff' : '#94a3b8'; ctx.beginPath(); ctx.arc(dx, dy, 2.5, 0, Math.PI * 2); ctx.fill();
         if (!ready) {
@@ -3271,16 +3276,16 @@
       legend: document.getElementById('legend-overlay')
     };
 
-    const hudCache = Object.create(null);
+    const hudCache = new Map();
     function setTxt(k, id, v) {
-      if (hudCache[k] === v) return;
-      hudCache[k] = v;
+      if (hudCache.get(k) === v) return;
+      hudCache.set(k, v);
       const el = document.getElementById(id);
       if (el) el.textContent = v;
     }
 
     function updateHudDOM(force) {
-      if (force) for (const k in hudCache) delete hudCache[k];
+      if (force) hudCache.clear();
       const lvl = LEVELS[State.levelIdx];
       let activeOut = 0;
       for (let i = 0; i < MAX_LEMMINGS; i++) if (lemmings[i].active) activeOut++;
@@ -3309,21 +3314,27 @@
 
     function buildSkillButtons() {
       const container = document.getElementById('skillButtons');
-      container.innerHTML = '';
+      container.textContent = '';
+      const frag = document.createDocumentFragment();
       SKILLS.forEach((sk) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'skill-btn';
         btn.dataset.skill = sk.id;
-        btn.innerHTML = `<span class="sk-key">${sk.key}</span><span class="sk-icon">${sk.icon}</span><span class="sk-name">${sk.short}</span><span class="sk-cnt" id="cnt_${sk.id}">0</span>`;
+        const kEl = document.createElement('span'); kEl.className = 'sk-key'; kEl.textContent = sk.key;
+        const iEl = document.createElement('span'); iEl.className = 'sk-icon'; iEl.textContent = sk.icon;
+        const nEl = document.createElement('span'); nEl.className = 'sk-name'; nEl.textContent = sk.short;
+        const cEl = document.createElement('span'); cEl.className = 'sk-cnt'; cEl.id = 'cnt_' + sk.id; cEl.textContent = '0';
+        btn.appendChild(kEl); btn.appendChild(iEl); btn.appendChild(nEl); btn.appendChild(cEl);
         btn.addEventListener('click', () => {
           AudioEngine.init();
           State.selectedSkill = sk.id;
           AudioEngine.cue('click', 0);
           syncSkillButtonsUI();
         });
-        container.appendChild(btn);
+        frag.appendChild(btn);
       });
+      container.appendChild(frag);
     }
 
     function syncSkillButtonsUI() {
@@ -3339,21 +3350,26 @@
 
     function renderLevelSelectGrid() {
       const grid = document.getElementById('startLevelGrid');
-      grid.innerHTML = '';
+      grid.textContent = '';
+      const frag = document.createDocumentFragment();
       LEVELS.forEach((lvl, idx) => {
         const done = State.completedLevels.has(lvl.id);
         const card = document.createElement('button');
         card.type = 'button';
         card.className = 'lvl-card' + (State.levelIdx === idx ? ' active' : '') + (done ? ' done' : '');
-        card.innerHTML = `<div class="lvl-tier">${lvl.tier}</div><div class="lvl-name">${lvl.name}</div><div class="lvl-check">${done ? '★ CLEARED' : lvl.theme}</div>`;
+        const tEl = document.createElement('div'); tEl.className = 'lvl-tier'; tEl.textContent = lvl.tier;
+        const nEl = document.createElement('div'); nEl.className = 'lvl-name'; nEl.textContent = lvl.name;
+        const cEl = document.createElement('div'); cEl.className = 'lvl-check'; cEl.textContent = done ? '★ CLEARED' : lvl.theme;
+        card.appendChild(tEl); card.appendChild(nEl); card.appendChild(cEl);
         card.addEventListener('click', () => {
           AudioEngine.init();
           AudioEngine.cue('click', 0);
           loadLevel(idx, true);
           renderLevelSelectGrid();
         });
-        grid.appendChild(card);
+        frag.appendChild(card);
       });
+      grid.appendChild(frag);
     }
 
     function setScreen(next) {
